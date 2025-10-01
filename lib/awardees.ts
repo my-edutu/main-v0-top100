@@ -1,6 +1,5 @@
-import fs from "fs";
-import path from "path";
-import { read, utils } from "xlsx";
+import { createClient } from '@/lib/supabase/server';
+import { read, utils } from 'xlsx';
 
 export type Awardee = {
   id: string;
@@ -11,6 +10,8 @@ export type Awardee = {
   cgpa?: string | number;
   course?: string;
   bio?: string; // leadership description
+  year?: number;
+  image_url?: string;
 };
 
 // simple slugify
@@ -18,84 +19,135 @@ function slugify(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-");
 }
 
-let _cache: Awardee[] | null = null;
-
+// Fetch awardees from Supabase database
 export async function getAwardees(): Promise<Awardee[]> {
-  if (_cache) return _cache;
-  const file = path.join(process.cwd(), "public", "top100 Africa future Leaders 2025.xlsx");
-  if (!fs.existsSync(file)) {
-    // For development: create fallback data for 400+ awardees
-    const awardees = [];
-    const firstNames = ["Adaeze", "Kwame", "Zinhle", "Fatima", "Chiamaka", "Samuel", "Lerato", "Yusuf", "Aisha", "Tendai", "Nomsa", "Amara", "Grace", "Kofi", "Zara", "Nneka", "Thabo", "Aminata", "Salma", "Bright", "Ugonna", "Modibo", "Khadija", "Emeka", "Leyla", "Sipho", "Mariam", "Hassan", "Bukola", "Kagiso", "David", "Sarah", "Michael", "Grace", "James", "Fatoumata", "Moses", "Ngozi", "Emmanuel", "Amina", "Omar", "Zara", "Daniel", "Grace", "Kwesi", "Akosua", "Thabo", "Nomthandazo", "Sizani", "Lungelo"];
-    const lastNames = ["Okafor", "Mensah", "Dlamini", "Al-Zahra", "Nzube", "Osei", "Mokoena", "Diallo", "Bakari", "Muzenda", "Mbeki", "Okello", "Nkomo", "Asante", "Jallow", "Eze", "Molefe", "Diallo", "Hassan", "Asiedu", "Okonkwo", "Keita", "Alami", "Chukwu", "Osman", "Ndlovu", "Diallo", "Juma", "Salako", "Molepo", "Johnson", "Williams", "Brown", "Davis", "Miller", "Wilson", "Moore", "Taylor", "Anderson", "Thomas", "Jackson", "White", "Harris", "Martin", "Thompson", "Garcia", "Martinez", "Robinson", "Clark", "Rodriguez"];
+  try {
+    // In the server component, we use the server-side Supabase client
+    const supabase = createClient();
     
-    // Generate 400+ awardees
-    for (let i = 0; i < 412; i++) {
-      const firstName = firstNames[i % firstNames.length];
-      const lastName = lastNames[i % lastNames.length];
-      const name = `${firstName} ${lastName} ${i > 29 ? i + 1 : ''}`.trim();
-      
-      awardees.push({
-        id: `${i + 1}`,
-        slug: slugify(name),
-        name: name,
-        email: `${firstName.toLowerCase()}.${lastName.toLowerCase()}${i > 29 ? i + 1 : ''}@example.com`,
-        country: ["Nigeria", "Ghana", "South Africa", "Morocco", "Mali", "Tanzania", "Zimbabwe", "Uganda", "Gambia", "Somalia", "Kenya", "Ethiopia", "Egypt", "Algeria", "Senegal", "Tunisia", "Zambia", "Cameroon", "Chad", "Niger"][i % 20],
-        cgpa: Number((Math.random() * 1.5 + 3.5).toFixed(2)), // Random CGPA between 3.5 and 5.0
-        course: ["Computer Science", "Engineering", "Medicine", "Law", "Business", "Agriculture", "Education", "Arts", "Social Sciences", "Environmental Science", "Mathematics", "Physics", "Chemistry", "Biology", "Economics", "Political Science", "Psychology", "Sociology", "History", "Geography"][i % 20],
-        bio: `Outstanding leader and innovator in their field, making significant contributions to ${
-          ["technology", "healthcare", "education", "environment", "social impact", "business", "research", "community development", "entrepreneurship", "public policy"][i % 10]
-        }.`
-      });
+    // Check if there are any awardees in the database
+    const { count, error: countError } = await supabase
+      .from('awardees')
+      .select('*', { count: 'exact', head: true });
+    
+    if (countError) {
+      console.error('Error counting awardees:', countError);
     }
     
-    return awardees;
+    // If no awardees exist in the database, try to initialize from the Excel file
+    if (!countError && count === 0) {
+      await initializeAwardeesFromExcel();
+    }
+    
+    const { data, error } = await supabase
+      .from('awardees')
+      .select('*')
+      .order('name', { ascending: true });
+    
+    if (error) {
+      console.error('Error fetching awardees:', error);
+      throw new Error('Failed to fetch awardees');
+    }
+    
+    return data as Awardee[];
+  } catch (error) {
+    console.error('Error in getAwardees:', error);
+    // Return empty array in case of error, or you could throw the error
+    return [];
   }
-  
-  const buf = fs.readFileSync(file);
-  const wb = read(buf, { type: "buffer" });
-  const sheet = wb.Sheets[wb.SheetNames[0]];
-  const rows: any[] = utils.sheet_to_json(sheet, { defval: "" });
+}
 
-  const norm = (k: string) => String(k).toLowerCase().replace(/\s+/g, "");
-  const out: Awardee[] = [];
-  const seen = new Map<string, number>();
+// Initialize awardees from the Excel file
+async function initializeAwardeesFromExcel() {
+  try {
+    const supabase = createClient();
+    
+    // Fetch the Excel file from public directory
+    const excelResponse = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || ''}/top100 Africa future Leaders 2025.xlsx`);
+    
+    if (!excelResponse.ok) {
+      console.warn('Excel file not found, skipping initialization');
+      return;
+    }
+    
+    const buffer = await excelResponse.arrayBuffer();
+    const workbook = read(buffer, { type: 'array' });
+    const firstSheetName = workbook.SheetNames[0];
+    const worksheet = workbook.Sheets[firstSheetName];
+    const jsonData = utils.sheet_to_json(worksheet);
+    
+    if (!jsonData || jsonData.length === 0) {
+      console.warn('Excel file is empty, skipping initialization');
+      return;
+    }
+    
+    // Process the Excel data to match our schema
+    const awardeesToInsert = jsonData.map((row: any, index: number) => {
+      // Normalize keys to handle different possible column names
+      const normalizeKey = (obj: any, keyVariants: string[]): any => {
+        for (const variant of keyVariants) {
+          const foundKey = Object.keys(obj).find(k => 
+            k.toLowerCase().replace(/\s+/g, '').includes(variant.toLowerCase().replace(/\s+/g, ''))
+          );
+          if (foundKey && obj[foundKey]) {
+            return obj[foundKey];
+          }
+        }
+        return null;
+      };
 
-  for (let i = 0; i < rows.length; i++) {
-    const r = rows[i];
-    // try flexible column names
-    const entries = Object.fromEntries(
-      Object.entries(r).map(([k, v]) => [norm(k), v])
-    );
-    const name = (entries.name || entries.fullname || entries.awardee || "").toString().trim();
-    if (!name) continue;
-
-    const baseSlug = slugify(name);
-    const count = (seen.get(baseSlug) ?? 0) + 1;
-    seen.set(baseSlug, count);
-    const slug = count > 1 ? `${baseSlug}-${count}` : baseSlug;
-
-    // Extract country name properly - remove abbreviations like "NG Nigeria", keep only "Nigeria"
-    let country = (entries.country || entries.nationality || "").toString().trim();
-    if (country && country.includes(' ')) {
-      // If it looks like "XX CountryName", extract just the country name
-      const parts = country.split(' ');
-      if (parts.length >= 2 && parts[0].length === 2) { // Two-letter abbreviation
-        country = parts.slice(1).join(' '); // Take everything after the abbreviation
+      // Extract country name properly - remove abbreviations like "NG Nigeria", keep only "Nigeria"
+      let country = normalizeKey(row, ['country', 'nationality']) || '';
+      if (country && typeof country === 'string' && country.includes(' ')) {
+        // If it looks like "XX CountryName", extract just the country name
+        const parts = country.split(' ');
+        if (parts.length >= 2 && parts[0].length === 2) { // Two-letter abbreviation
+          country = parts.slice(1).join(' '); // Take everything after the abbreviation
+        }
       }
-    }
+      
+      // Extract year properly
+      let year = normalizeKey(row, ['year', 'batch']);
+      if (typeof year === 'string') {
+        year = parseInt(year);
+      }
 
-    out.push({
-      id: String(i + 1),
-      slug,
-      name,
-      email: (entries.email || entries.mail || entries["e-mail"] || entries.e_mail || "").toString().trim(),
-      country: country,
-      cgpa: entries.cgpa || entries.gpa || entries.grade || entries["cgpa/gpa"] || entries["overall cgpa"] || entries["overall gpa"] || "",
-      course: (entries.course || entries.program || entries.department || entries.fieldofstudy || "").toString().trim(),
-      bio: (entries.description || entries.leadership || entries.bio || entries.about || entries["descriptionaboutleadership"] || entries["about section"] || "").toString().trim(),
+      return {
+        id: row.id || `awardee-${index + 1}`,
+        name: normalizeKey(row, ['name', 'fullname', 'awardee']) || `Awardee ${index + 1}`,
+        email: normalizeKey(row, ['email', 'mail', 'e-mail']) || null,
+        country: country || null,
+        cgpa: normalizeKey(row, ['cgpa', 'gpa', 'grade']) || null,
+        course: normalizeKey(row, ['course', 'program', 'department']) || null,
+        bio: normalizeKey(row, ['bio', 'description', 'about', 'leadership', 'bio30']) || null,
+        year: year ? parseInt(year.toString()) : 2024,
+        slug: generateSlug(normalizeKey(row, ['name', 'fullname', 'awardee']) || `Awardee ${index + 1}`)
+      };
     });
+
+    // Insert the data into Supabase
+    const { error } = await supabase
+      .from('awardees')
+      .insert(awardeesToInsert)
+      .select();
+    
+    if (error) {
+      console.error('Error initializing awardees from Excel:', error);
+      throw error;
+    }
+    
+    console.log(`Successfully initialized ${awardeesToInsert.length} awardees from Excel`);
+  } catch (error) {
+    console.error('Error during Excel initialization:', error);
   }
-  _cache = out;
-  return out;
+}
+
+// Helper function to generate slug
+function generateSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
 }
