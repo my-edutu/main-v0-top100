@@ -2,11 +2,10 @@
 
 import { Truck } from 'lucide-react'
 import Link from 'next/link'
-import type { MemberProfile } from '@/lib/member-hub'
 
 import { AwardCertificateCard } from '../award-certificate-card'
 
-export function AwardOptions({ member }: { member: Pick<MemberProfile, 'name'> }) {
+export function AwardOptions() {
   return (
     <div id="my-award-options" className="scroll-mt-6 space-y-6 text-white">
       <header className="space-y-2">
@@ -52,7 +51,7 @@ export function AwardOptions({ member }: { member: Pick<MemberProfile, 'name'> }
         </div>
       </section>
 
-      <AwardCertificateCard member={member} />
+      <AwardCertificateCard />
     </div>
   )
 }

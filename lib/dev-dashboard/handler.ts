@@ -984,6 +984,11 @@ export async function handleDemoMemberRequest(
       const { handleDemoRecommendations } = await import('@/lib/award-letters/recommendations-demo')
       return handleDemoRecommendations(request, store, pickupPaymentState(store.awardPayment))
     }
+    case 'award-certificate': {
+      if (path.length !== 1 || request.method !== 'GET') break
+      const { renderAwardCertificate } = await import('@/lib/award-certificates/pdf')
+      return renderAwardCertificate(store.profile.name, true)
+    }
     case 'award-letters': {
       if (path.length !== 1 || request.method !== 'POST') break
       const { parseLetterRequest } = await import('@/lib/award-letters/request')

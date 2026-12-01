@@ -2,7 +2,9 @@
 
 import Link from 'next/link'
 import Image from '@/components/safe-image'
-import { ArrowRight, Files } from 'lucide-react'
+import { ArrowRight, Download, Files } from 'lucide-react'
+import { awardCertificateDownloadPath } from '@/lib/award-certificates/download'
+import { project100Path } from '@/lib/project100/impact/navigation'
 import { awardLettersPath, canCreateAwardLetters, letterOptions } from '../_lib/award-letters'
 import { useDashboardMember } from '../_providers/dashboard-member'
 
@@ -27,17 +29,26 @@ const letterBanners = [
   },
   {
     title: 'Digital award certificate',
-    href: '/dashboard/me/award/payment',
+    href: awardCertificateDownloadPath,
     surface: 'bg-[linear-gradient(108deg,#AFE6D4_0%,#C9EDE1_57%,#E6F6EF_100%)] text-[#173830]',
     artwork: '/illustrations/promo-award.svg',
-    description: 'Download your personalized certificate once your award payment is confirmed.',
-    action: 'Open certificate',
+    description: 'Download your personalized Top100 Africa Future Leaders certificate.',
+    action: 'Download certificate',
+    download: true,
+  },
+  {
+    title: 'Project100 Scholarship Certificate of Service',
+    href: `${project100Path}/certificates`,
+    surface: 'bg-[linear-gradient(108deg,#F8DEB3_0%,#FBE8CE_57%,#FFF2E2_100%)] text-[#3C2A17]',
+    artwork: '/images/award-letters/certificate.webp',
+    description: 'Find certificates for your verified Project100 Scholarship service.',
+    action: 'View service certificates',
   },
 ] as const
 
 export function AwardLettersHomeCard() {
   const { member } = useDashboardMember()
-  if (!canCreateAwardLetters(member)) return null
+  const canCreateLetters = canCreateAwardLetters(member)
 
   return (
     <Link href={awardLettersPath} className={`group flex min-w-0 items-center gap-4 rounded-2xl border border-[#EBDDCA] bg-[#FFF8E7] p-4 text-[#171412] transition-colors hover:border-[#D68A38] hover:bg-[#FFF1D0] sm:p-5 ${focus}`}>
@@ -45,8 +56,8 @@ export function AwardLettersHomeCard() {
         <Files size={23} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-lg font-semibold leading-tight tracking-tight">Your award letters</span>
-        <span className="mt-1 block text-sm leading-5 text-[#625449]">Recommendation and festival invitation PDFs</span>
+        <span className="block text-lg font-semibold leading-tight tracking-tight">{canCreateLetters ? 'Your award letters and certificates' : 'Your certificates'}</span>
+        <span className="mt-1 block text-sm leading-5 text-[#625449]">{canCreateLetters ? 'Recommendation letters, invitations and certificate PDFs' : 'Top100 award and Project100 service certificates'}</span>
       </span>
       <ArrowRight size={20} className="shrink-0" aria-hidden="true" />
     </Link>
@@ -55,15 +66,24 @@ export function AwardLettersHomeCard() {
 
 export function AwardLetterCards() {
   const { member } = useDashboardMember()
+  const canCreateLetters = canCreateAwardLetters(member)
+  const banners = canCreateLetters ? letterBanners : letterBanners.slice(2)
   return (
-    <section className="mx-auto max-w-4xl py-1 text-[#171412]" aria-label="Letter options">
-      {canCreateAwardLetters(member) ? <>
-        <p className="text-sm leading-6 text-[#625449] sm:text-base">Create letters on Top100 letterhead or access your digital award certificate.</p>
-        <div className="mt-4 grid gap-3 sm:gap-4">
-          {letterBanners.map(({ title, href, surface, artwork, description, action }) => (
-            <Link
+    <section className="mx-auto max-w-4xl py-1 text-[#171412]" aria-label="Letters and certificates">
+      <p className="text-sm leading-6 text-[#625449] sm:text-base">
+        {canCreateLetters ? 'Create letters on Top100 letterhead or download your certificates.' : 'Download your Top100 award and Project100 service certificates.'}
+      </p>
+      <div className="mt-4 grid gap-3 sm:gap-4">
+        {banners.map(banner => {
+          const { title, href, surface, artwork, description, action } = banner
+          const download = 'download' in banner && banner.download
+          const Card = download ? 'a' : Link
+          const ActionIcon = download ? Download : ArrowRight
+          return (
+            <Card
               key={href}
               href={href}
+              download={download || undefined}
               className={`group relative isolate grid min-h-[172px] min-w-0 grid-cols-[minmax(0,1fr)_minmax(76px,30%)] items-center overflow-hidden rounded-[24px] px-4 py-5 sm:min-h-[205px] sm:grid-cols-[minmax(0,1fr)_minmax(130px,33%)] sm:px-8 sm:py-6 ${surface} ${focus}`}
             >
               <div className="relative z-10 min-w-0">
@@ -71,16 +91,16 @@ export function AwardLetterCards() {
                 <p className="mt-2 max-w-md text-sm leading-5 sm:text-base sm:leading-6">{description}</p>
                 <span className="mt-4 inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold leading-tight text-[#171412] sm:gap-2 sm:px-4 sm:text-sm">
                   {action}
-                  <ArrowRight size={15} className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
+                  <ActionIcon size={15} className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
                 </span>
               </div>
               <div className="pointer-events-none absolute inset-y-1 right-0 w-[29%] sm:inset-y-0 sm:right-3 sm:w-[34%]" aria-hidden="true">
                 <Image src={artwork} alt="" fill sizes="(max-width: 639px) 29vw, 305px" className="object-contain motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.04]" />
               </div>
-            </Link>
-          ))}
-        </div>
-      </> : <p className="mt-2 text-sm text-[#625449]">Letters are available to Top100 awardees.</p>}
+            </Card>
+          )
+        })}
+      </div>
     </section>
   )
 }

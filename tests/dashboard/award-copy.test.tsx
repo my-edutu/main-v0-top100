@@ -68,7 +68,7 @@ describe('award payment copy', () => {
         payment={{ currency: 'NGN', amountMinor: 2_500_000, paidAt: '2026-09-08T10:00:00.000Z' }}
       />,
     )
-    const options = renderToStaticMarkup(<AwardOptions member={{ name: 'Amara Okafor' }} />)
+    const options = renderToStaticMarkup(<AwardOptions />)
 
     expect(success).toContain('/illustrations/award-payment-confirmed.svg')
     expect(success).toContain('View my award')
@@ -78,5 +78,6 @@ describe('award payment copy', () => {
     expect(options).toContain('bg-[#211C24]')
     expect(options).toContain('text-white')
     expect(options).toContain('href="/dashboard/me/award/delivery"')
+    expect(options).toContain('href="/api/member/award-certificate"')
   })
 })

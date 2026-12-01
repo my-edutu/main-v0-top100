@@ -42,6 +42,7 @@ const nextConfig = {
   ...(process.env.NEXT_OUTPUT_STANDALONE === 'true' ? { output: 'standalone' } : {}),
   outputFileTracingIncludes: {
     '/api/member/project100/impact/documents': ['./node_modules/geist/dist/fonts/geist-sans/Geist-Variable.ttf'],
+    '/api/member/award-certificate': ['./private/award-certificates/top100-2026.pdf', './node_modules/geist/dist/fonts/geist-sans/Geist-Variable.ttf'],
     '/api/member/award-letters': ['./private/award-letters/*.png', './node_modules/geist/dist/fonts/geist-sans/Geist-Variable.ttf'],
     '/api/member/recommendation-letters': ['./private/award-letters/*.png', './node_modules/geist/dist/fonts/geist-sans/Geist-Variable.ttf'],
     '/api/session-materials/beyond-the-paycheck/presentation': ['./private/session-materials/beyond-the-paycheck.pptx'],

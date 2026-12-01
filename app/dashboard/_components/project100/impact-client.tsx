@@ -21,6 +21,7 @@ import {
   useImpact,
 } from "./shared";
 import { Project100GroupWorkspace, type WorkspaceScreen } from "./group-workspace";
+import { Project100ImpactJourney } from "./impact-journey";
 import { Project100GroupNavigation } from "./group-navigation";
 import "./impact.css";
 import "./group-workspace.css";
@@ -30,7 +31,7 @@ export function Project100Impact({
   groupId,
   contributionId, recordKey,
 }: {
-  screen?: "overview" | "groups" | "group" | "support" | "community" | Project100GroupDetail;
+  screen?: "overview" | "groups" | "group" | "support" | "community" | "certificates" | Project100GroupDetail;
   groupId?: string;
   contributionId?: string;
   recordKey?: RecordKey;
@@ -52,7 +53,7 @@ export function Project100Impact({
   useEffect(() => {
     if (returningToGroup && groupPath) router.replace(groupPath);
   }, [groupPath, returningToGroup, router]);
-  const workspaceScreen: WorkspaceScreen | null = screen === "overview" || screen === "groups" ? null
+  const workspaceScreen: WorkspaceScreen | null = screen === "overview" || screen === "groups" || screen === "certificates" ? null
     : screen === "group" ? "overview" : screen === "support" ? "contribute" : screen;
 
   if (workspaceScreen) {
@@ -79,13 +80,14 @@ export function Project100Impact({
   return (
     <RouteSection
       className="p100"
-      title="Project100 Scholarship"
+      title={screen === "certificates" ? "Project100 Scholarship Certificate of Service" : "Project100 Scholarship"}
     >
       <LoadState
         loading={(loading && !view) || returningToGroup}
         error={error}
         retry={() => void reload()}
       />
+      {view && screen === "certificates" && <Project100ImpactJourney groupPath={groupPath ?? base} view={view} serviceOnly />}
       {isWelcomeEntry && view && welcome.completed !== true && (
         <>
           {welcome.completed === null ? (

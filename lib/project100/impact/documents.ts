@@ -42,7 +42,9 @@ export async function impactDocumentResponse({
   await line("Project100 Scholarship", 27, 0, true);
   top = 252;
   if (preview) await line("Local preview · Sample document", 19, 36, true, "#8b4523");
-  await line(receipt ? "Contribution receipt" : "Certificate of contribution", 54, 47, true);
+  const title = entry.source === "candidate" ? "Certificate of Service"
+    : receipt ? "Contribution receipt" : "Certificate of contribution";
+  await line(title, 54, 47, true);
   await line(receipt ? "Received from" : "Presented to", 23, 13);
   await line(name.replace(/\s+/g, " ").slice(0, 140), 40, 39, true);
   const action = entry.source === "contribution"

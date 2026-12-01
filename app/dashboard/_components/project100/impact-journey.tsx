@@ -10,8 +10,8 @@ import {
 import { impactMoney, type ImpactView } from "@/lib/project100/impact/types";
 import { impactRequest, LoadState, shortDate } from "./shared";
 
-export function Project100ImpactJourney({ groupPath, view, recordKey }: {
-  groupPath: string; view: ImpactView; recordKey?: RecordKey;
+export function Project100ImpactJourney({ groupPath, view, recordKey, serviceOnly = false }: {
+  groupPath: string; view: ImpactView; recordKey?: RecordKey; serviceOnly?: boolean;
 }) {
   const [data, setData] = useState<{ candidates?: CandidateRecord[]; entry?: JourneyEntry } | null>(null);
   const [error, setError] = useState("");
@@ -34,10 +34,14 @@ export function Project100ImpactJourney({ groupPath, view, recordKey }: {
     </>
   );
 
+  const candidates = serviceOnly
+    ? data?.candidates?.filter(record => documentAvailable("certificate", { source: "candidate", record }))
+    : data?.candidates;
+
   return (
     <div className="p100-journey">
       {view.checkoutPreview && <p className="p100-fine">Local preview shows sample contributions and documents.</p>}
-      <section className="p100-journey-section" aria-labelledby="p100-journey-contributions">
+      {!serviceOnly && <section className="p100-journey-section" aria-labelledby="p100-journey-contributions">
         <h2 id="p100-journey-contributions">Contributions</h2>
         {view.contributions.length ? view.contributions.map(record => (
           <RecordCard key={record.id} entry={{ source: "contribution", record }} groups={view.groups} />
@@ -47,14 +51,14 @@ export function Project100ImpactJourney({ groupPath, view, recordKey }: {
             <Link className="p100-secondary" href={`${groupPath}/support`}>Go to Give</Link>
           </div>
         )}
-      </section>
+      </section>}
       <section className="p100-journey-section" aria-labelledby="p100-journey-candidates">
-        <h2 id="p100-journey-candidates">Candidate referrals</h2>
+        <h2 id="p100-journey-candidates">{serviceOnly ? "Your service certificates" : "Candidate referrals"}</h2>
         <LoadState loading={!data && !error} error={error} retry={retry} />
-        {data?.candidates?.map(record => (
+        {candidates?.map(record => (
           <RecordCard key={record.id} entry={{ source: "candidate", record }} groups={view.groups} />
         ))}
-        {data?.candidates?.length === 0 && <p className="p100-muted">No candidate referrals yet.</p>}
+        {candidates?.length === 0 && <p className="p100-muted">{serviceOnly ? "Your certificate will appear here after Project100 verifies your service." : "No candidate referrals yet."}</p>}
       </section>
     </div>
   );
