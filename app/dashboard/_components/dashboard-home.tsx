@@ -30,7 +30,7 @@ import { dashboardCelebrationStorageKey } from '@/lib/dashboard/celebration'
 import { AwardeeOnboardingJourney } from './awardee-onboarding-journey'
 import { DashboardCelebration } from './dashboard-celebration'
 import { AflCalendarAnnouncement } from './afl-calendar-announcement'
-import { AwardLettersHomeCard } from './award-letter-cards'
+import { AwardHomeCards } from './award-letter-cards'
 import { Project100LaunchCard } from './project100-launch-card'
 import { HomeOpportunities } from './home-opportunities'
 
@@ -218,7 +218,7 @@ export function DashboardHome({ futureProgrammes }: { futureProgrammes: ReactNod
       </Dialog> : null}
       <AflCalendarAnnouncement memberId={member.id} dashboardLoginCount={member.dashboardLoginCount ?? 0} />
       <Project100LaunchCard />
-      <AwardLettersHomeCard />
+      <AwardHomeCards />
       <AwardeeOnboardingJourney name={member.name} />
       {loadError && <p role="status" className="hub-status rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm leading-5 text-neutral-700">Some events couldn’t load. We’ll retry automatically; you can also open Events directly.</p>}
 

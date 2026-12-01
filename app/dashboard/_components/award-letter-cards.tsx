@@ -2,13 +2,28 @@
 
 import Link from 'next/link'
 import Image from '@/components/safe-image'
-import { ArrowRight, Download, Files } from 'lucide-react'
+import { ArrowRight, Download, Medal, ScrollText } from 'lucide-react'
 import { awardCertificateDownloadPath } from '@/lib/award-certificates/download'
 import { project100Path } from '@/lib/project100/impact/navigation'
 import { awardLettersPath, canCreateAwardLetters, letterOptions } from '../_lib/award-letters'
 import { useDashboardMember } from '../_providers/dashboard-member'
 
 const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2'
+
+const awardHomeLinks = [
+  {
+    href: awardLettersPath,
+    icon: ScrollText,
+    title: 'Your award letters and certificates',
+    description: 'Recommendation letters, invitations and certificate PDFs',
+  },
+  {
+    href: '/dashboard/me/award',
+    icon: Medal,
+    title: 'Get your award',
+    description: 'Physical award and delivery options',
+  },
+]
 
 const letterBanners = [
   {
@@ -46,21 +61,29 @@ const letterBanners = [
   },
 ] as const
 
-export function AwardLettersHomeCard() {
+export function AwardHomeCards() {
   const { member } = useDashboardMember()
-  const canCreateLetters = canCreateAwardLetters(member)
+  const links = canCreateAwardLetters(member) ? awardHomeLinks : [{
+    ...awardHomeLinks[0],
+    title: 'Your certificates',
+    description: 'Top100 award and Project100 service certificates',
+  }]
 
   return (
-    <Link href={awardLettersPath} className={`group flex min-w-0 items-center gap-4 rounded-2xl border border-[#EBDDCA] bg-[#FFF8E7] p-4 text-[#171412] transition-colors hover:border-[#D68A38] hover:bg-[#FFF1D0] sm:p-5 ${focus}`}>
-      <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#FFDF45]">
-        <Files size={23} aria-hidden="true" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-lg font-semibold leading-tight tracking-tight">{canCreateLetters ? 'Your award letters and certificates' : 'Your certificates'}</span>
-        <span className="mt-1 block text-sm leading-5 text-[#625449]">{canCreateLetters ? 'Recommendation letters, invitations and certificate PDFs' : 'Top100 award and Project100 service certificates'}</span>
-      </span>
-      <ArrowRight size={20} className="shrink-0" aria-hidden="true" />
-    </Link>
+    <div className="col-span-full grid auto-rows-fr gap-3">
+      {links.map(({ href, icon: Icon, title, description }) => (
+        <Link key={href} href={href} className={`group flex min-w-0 items-center gap-4 rounded-2xl border border-[#EBDDCA] bg-[#FFF8E7] p-4 text-[#171412] transition-colors hover:border-[#D68A38] hover:bg-[#FFF1D0] sm:p-5 ${focus}`}>
+          <span className="grid size-12 shrink-0 place-items-center rounded-[14px] border border-[#E9CB68] bg-[#FFE991] text-[#674413]">
+            <Icon size={25} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-semibold leading-tight tracking-tight">{title}</span>
+            <span className="mt-1 block text-sm leading-5 text-[#625449]">{description}</span>
+          </span>
+          <ArrowRight size={20} className="shrink-0" aria-hidden="true" />
+        </Link>
+      ))}
+    </div>
   )
 }
 

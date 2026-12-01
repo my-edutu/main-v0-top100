@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { candidateStatusLabels, candidateSupportOptions, type CandidateRecord } from "@/lib/project100/impact/candidates";
+import { project100Path } from "@/lib/project100/impact/navigation";
 import {
   contributionStatus, documentAvailable, documentHref, impactCandidatesEndpoint, journeyRecordHref,
   type JourneyEntry, type RecordKey,
@@ -40,7 +42,9 @@ export function Project100ImpactJourney({ groupPath, view, recordKey, serviceOnl
 
   return (
     <div className="p100-journey">
-      {view.checkoutPreview && <p className="p100-fine">Local preview shows sample contributions and documents.</p>}
+      {view.checkoutPreview && (!serviceOnly || Boolean(candidates?.length)) && (
+        <p className="p100-fine">{serviceOnly ? "Local preview shows sample certificates." : "Local preview shows sample contributions and documents."}</p>
+      )}
       {!serviceOnly && <section className="p100-journey-section" aria-labelledby="p100-journey-contributions">
         <h2 id="p100-journey-contributions">Contributions</h2>
         {view.contributions.length ? view.contributions.map(record => (
@@ -58,7 +62,14 @@ export function Project100ImpactJourney({ groupPath, view, recordKey, serviceOnl
         {candidates?.map(record => (
           <RecordCard key={record.id} entry={{ source: "candidate", record }} groups={view.groups} />
         ))}
-        {candidates?.length === 0 && <p className="p100-muted">{serviceOnly ? "Your certificate will appear here after Project100 verifies your service." : "No candidate referrals yet."}</p>}
+        {candidates?.length === 0 && (serviceOnly ? (
+          <div className="p100-panel p100-choice p100-journey-panel">
+            <p className="p100-muted">Your Project100 impact certificate isn’t ready yet. It will be available here after your group completes its school support work and Project100 verifies your service.</p>
+            <Link className="p100-primary" href={project100Path}>
+              Go to Project100 Scholarship <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </div>
+        ) : <p className="p100-muted">No candidate referrals yet.</p>)}
       </section>
     </div>
   );
