@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { ArrowUpRight, BookOpen, ChevronLeft, ChevronRight, Trophy } from 'lucide-react'
+import { ArrowUpRight, BookOpen, ChevronLeft, ChevronRight, Lock, Trophy } from 'lucide-react'
 import SafeImage from '@/components/safe-image'
 import type { DirectoryCard } from '@/lib/awardees/directory-cards'
 import { fetchPublicDirectory, peekPublicDirectory } from '@/lib/awardees/directory-client'
 import { DashboardLoading } from '../_components/dashboard-loading'
 import { resolveStoryCover } from '@/lib/story-covers'
 import { discoverNav } from '../_lib/navigation'
+import { FOUNDERS_NETWORK_PATH } from '@/lib/founders-network'
 import { useDashboardMember } from '../_providers/dashboard-member'
 import { DashboardFeaturedPromotions } from '../_components/dashboard-featured-promotions'
 
@@ -135,8 +136,15 @@ export function DiscoverFeed({ posts, calendar }: { posts: Story[]; calendar: Pr
     <DashboardFeaturedPromotions />
     <header><h1 className="text-xl font-semibold tracking-tight">Find your people. Make an impact.</h1></header>
     <nav aria-label="Discover shortcuts" className="discover-shortcuts">
-      {shortcutItems.map(({ href, label, icon: Icon }) =>
-        <Link key={href} href={href}><Icon size={18} /><span>{label}</span><ArrowUpRight size={14} /></Link>)}
+      {shortcutItems.map(({ href, label, icon: Icon }) => href === FOUNDERS_NETWORK_PATH ? (
+        <span key={href} className="discover-shortcut-locked" role="link" aria-disabled="true">
+          <Icon size={18} aria-hidden="true" />
+          <span>{label}</span>
+          <Lock size={14} aria-hidden="true" />
+        </span>
+      ) : (
+        <Link key={href} href={href}><Icon size={18} aria-hidden="true" /><span>{label}</span><ArrowUpRight size={14} aria-hidden="true" /></Link>
+      ))}
     </nav>
     <Rail title="2027 programmes" href={`${programmePath}#2027-roadmap`} showArrows={false}>
       {programmes.map(programme => <ProgrammeCard key={programme.id} programme={programme} inRail />)}
