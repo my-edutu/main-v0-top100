@@ -1,7 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ProgrammeEventDetail } from '@/app/dashboard/discover/events/_components/programme-event-detail'
+import ProgrammeDetails from '@/app/dashboard/discover/programmes/[slug]/page'
 import type { MemberProgrammeEvent } from '@/lib/events/programme-api'
+
+vi.mock('server-only', () => ({}))
 
 const event: MemberProgrammeEvent = {
   id: 'event-1', slug: 'global-talent-playbook', title: 'The Global Talent Playbook', subtitle: null,
@@ -19,5 +22,15 @@ describe('ProgrammeEventDetail', () => {
     expect(markup).toContain('See the competitive landscape')
     expect(markup).toContain('Speaker to be unveiled')
     expect(markup).toContain('Add full calendar')
+  })
+})
+
+describe('Project100 programme details', () => {
+  it('links members to the launched scholarship from the programme footer', async () => {
+    const page = await ProgrammeDetails({ params: Promise.resolve({ slug: 'project100-education-access' }) })
+    const markup = renderToStaticMarkup(page)
+
+    const footer = markup.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0]
+    expect(footer).toContain('href="/dashboard/me/project100-scholarship"')
   })
 })

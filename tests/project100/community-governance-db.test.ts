@@ -1,0 +1,173 @@
+import { readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { Pool } from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+const database = process.env.TOP100_COMMUNITY_TEST_DB;
+const pool = database ? new Pool({ host: "/tmp", database }) : null;
+
+describe.runIf(Boolean(database))("Project100 community database", () => {
+  const [amara, bola, outsider, staff] = Array.from({ length: 4 }, () => randomUUID());
+  let group: string;
+  let other: string;
+  beforeAll(async () => {
+    if (!database?.startsWith("top100_community_test_")) throw new Error("Use an isolated local community test database.");
+    await pool!.query(`create table public.profiles(
+      id uuid primary key, full_name text, membership_status text, notification_prefs jsonb, email text, role text not null default 'user'
+    );
+    create table public.dm_conversations(id uuid primary key);
+    create table public.awardees(name text, profile_id uuid);
+    create table public.user_notifications(
+      id uuid primary key default gen_random_uuid(), user_id uuid not null references public.profiles(id),
+      title text, body text, category text, cta_label text, cta_url text, delivered_at timestamptz, metadata jsonb
+    );
+    grant select, insert on public.user_notifications to service_role;
+    grant select, update on public.profiles to service_role;`);
+
+    for (const migration of [
+      "20261001100000_onboarding_burst_safety.sql",
+      "20261031012629_project100_impact_groups.sql",
+      "20261201071339_project100_community_governance.sql",
+      "20261201120000_project100_community_reminders.sql",
+      "20261201120500_project100_lock_member_goals.sql",
+      "20261201121000_project100_community_announcements.sql",
+    ]) {
+      await pool!.query(readFileSync(`supabase/migrations/${migration}`, "utf8"));
+    }
+    await pool!.query("insert into public.profiles(id,full_name,membership_status,email) values ($1,'Amara','approved','amara@example.test'),($2,'Bola','approved','bola@example.test'),($3,'Outsider','approved','outside@example.test')", [amara, bola, outsider]);
+    await pool!.query("insert into public.profiles(id,full_name,role) values ($1,'Programme staff','admin')", [staff]);
+    group = (await pool!.query("select id from project100_support_groups where state='Lagos'")).rows[0].id;
+    other = (await pool!.query("select id from project100_support_groups where state='Kaduna'")).rows[0].id;
+    await pool!.query("insert into project100_support_memberships(member_id,group_id,residence_country) values ($1,$4,'Nigeria'),($2,$4,'Nigeria'),($3,$5,'Nigeria')", [amara, bola, outsider, group, other]);
+  });
+  afterAll(async () => { await pool?.end(); });
+
+  async function snapshot(member: string, groupId: string | null = group) {
+    return (await pool!.query("select project100_community_snapshot($1,$2) as result", [member, groupId])).rows[0].result;
+  }
+
+  function act(member: string, action: string, details: object = {}, groupId: string | null = group) {
+    return pool!.query("select project100_community_action($1,$2,$3,$4)", [member, groupId, action, details]);
+  }
+
+  it("records completion once per account", async () => {
+    expect(await snapshot(amara, null)).toEqual({ completed: false });
+    await Promise.all([act(amara, "complete-welcome", {}, null), act(amara, "complete-welcome", {}, null)]);
+    expect(await snapshot(amara, null)).toEqual({ completed: true });
+    expect(await snapshot(bola, null)).toEqual({ completed: false });
+  });
+
+  it("computes the target and protects a shared goal against stale concurrent changes", async () => {
+    const goal = { children: 10, costMinor: 3040, currency: "USD", revision: 0 };
+    const results = await Promise.allSettled([act(amara, "set-goal", goal), act(bola, "set-goal", goal)]);
+    expect(results.map(entry => entry.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect((await snapshot(amara)).goal).toEqual({ ...goal, targetMinor: 30400, revision: 1 });
+    await expect(act(outsider, "set-goal", { ...goal, revision: 1 })).rejects.toThrow(/Join this community/);
+    await expect(snapshot(outsider)).rejects.toThrow(/Join this community/);
+  });
+
+  it("locks a saved goal to members and lets staff correct it with a current revision", async () => {
+    const correction = { children: 12, costMinor: 3040, currency: "USD", revision: 1 };
+    await expect(act(amara, "set-goal", correction)).rejects.toThrow(/already been set/);
+
+    const update = (actor: string, input: object) => pool!.query(
+      "select project100_admin_update_community_goal($1,$2,$3)", [actor, group, input],
+    );
+    await expect(update(amara, correction)).rejects.toThrow(/Administrator access/);
+    await update(staff, correction);
+    expect((await snapshot(amara)).goal).toEqual({ ...correction, targetMinor: 36480, revision: 2 });
+    await expect(update(staff, correction)).rejects.toThrow(/changed/);
+  });
+
+  it("atomically limits reminders to opted-in group peers with a rolling cooldown", async () => {
+    const send = async (actor: string) => {
+      const client = await pool!.connect();
+      try {
+        await client.query("set role service_role");
+        return (await client.query("select enqueue_project100_community_reminders($1,$2) as result", [actor, group])).rows[0].result;
+      } finally {
+        await client.query("reset role");
+        client.release();
+      }
+    };
+    expect(await send(amara)).toEqual({ queued: 0, onCooldown: false });
+    await expect(send(outsider)).rejects.toThrow(/Join this community/);
+    await pool!.query(`update profiles set notification_prefs = '{"project100CommunityReminders":true}' where id in ($1,$2)`, [bola, outsider]);
+    const attempts = await Promise.all([send(amara), send(amara)]);
+    expect(attempts).toContainEqual({ queued: 1, onCooldown: false });
+    expect(attempts).toContainEqual({ queued: 0, onCooldown: true });
+    const jobs = await pool!.query("select recipient_id, conversation_id from member_email_outbox where kind = 'project100_community_reminder'");
+    expect(jobs.rows).toEqual([{ recipient_id: bola, conversation_id: null }]);
+    await pool!.query("update member_email_outbox set created_at = now() - interval '8 days'");
+    expect(await send(amara)).toEqual({ queued: 1, onCooldown: false });
+  });
+
+  it("publishes announcements exactly once, scoped by group and live email consent", async () => {
+    const invoke = async (actor: string, input: object, preview = false) => {
+      const client = await pool!.connect();
+      try {
+        await client.query("set role service_role");
+        return (await client.query("select project100_community_announcement($1,$2,$3,$4) as result", [actor, group, input, preview])).rows[0].result;
+      } finally {
+        await client.query("reset role");
+        client.release();
+      }
+    };
+    const setEmail = (member: string, enabled: boolean) => pool!.query(
+      "update profiles set notification_prefs=jsonb_build_object('project100CommunityReminders',$2::boolean) where id=$1", [member, enabled],
+    );
+    await Promise.all([setEmail(amara, false), setEmail(bola, true), setEmail(outsider, true)]);
+    await expect(invoke(amara, {}, true)).rejects.toThrow(/Administrator access/);
+    const audience = await invoke(staff, {}, true);
+    expect(audience).toMatchObject({ members: 2, emailOptIns: 1 });
+    const draft = { requestId: randomUUID(), audienceVersion: audience.audienceVersion, subject: "Meetup", message: "Bring your suggestions.", inApp: true, email: true };
+    await setEmail(bola, false);
+    await expect(invoke(staff, draft)).rejects.toThrow(/audience changed/);
+    await setEmail(bola, true);
+    expect(await Promise.all([invoke(staff, draft), invoke(staff, draft)])).toEqual([{ notified: 2, queued: 1 }, { notified: 2, queued: 1 }]);
+    await expect(invoke(staff, { ...draft, subject: "A different message" })).rejects.toThrow(/different details/);
+    const alerts = await pool!.query("select user_id,title,category from user_notifications order by user_id");
+    expect(alerts.rows).toEqual([amara, bola].sort().map(user_id => ({ user_id, title: "Meetup", category: "project100" })));
+    const emails = await pool!.query("select recipient_id, metadata->>'message' as message from member_email_outbox where metadata->>'announcementId'=$1", [draft.requestId]);
+    expect(emails.rows).toEqual([{ recipient_id: bola, message: draft.message }]);
+  });
+
+  it("shows journey uploads only inside the uploader's community", async () => {
+    await pool!.query(`insert into project100_support_updates(group_id,author_id,author_name,caption,image_path,members_only)
+      values ($1,$2,'Amara','Journey photo','private.webp',true), ($1,$2,'Amara','Published story',null,false)`, [group, amara]);
+    const captions = async (member: string, admin = false) => {
+      const result = await pool!.query("select project100_impact_snapshot($1,$2,$3) as result", [member, group, admin]);
+      return result.rows[0].result.updates.map((update: { caption: string }) => update.caption).sort();
+    };
+    expect(await captions(amara)).toEqual(["Journey photo", "Published story"]);
+    expect(await captions(outsider)).toEqual(["Published story"]);
+    expect(await captions(staff, true)).toEqual(["Journey photo", "Published story"]);
+  });
+
+  it("keeps one private vote per member and only counts eligible local candidates and voters", async () => {
+    await act(amara, "stand");
+    await act(bola, "stand");
+    await act(outsider, "stand", {}, other);
+    await expect(act(amara, "vote", { candidateId: outsider })).rejects.toThrow(/active candidate/);
+    await act(amara, "vote", { candidateId: bola });
+    await act(amara, "vote", { candidateId: amara });
+    await act(bola, "vote", { candidateId: amara });
+    expect((await snapshot(amara)).candidates).toEqual([
+      { id: amara, name: "Amara", votes: 2 }, { id: bola, name: "Bola", votes: 0 },
+    ]);
+    expect((await snapshot(amara)).myVote).toBe(amara);
+    await pool!.query("update project100_support_memberships set group_id=$1 where member_id=$2", [other, bola]);
+    expect((await snapshot(amara)).candidates).toEqual([{ id: amara, name: "Amara", votes: 1 }]);
+    await act(amara, "withdraw");
+    expect((await snapshot(amara)).myVote).toBeNull();
+    expect((await snapshot(amara)).candidates).toEqual([]);
+  });
+
+  it("keeps community controls off the public database API", async () => {
+    const result = await pool!.query(`select
+      has_function_privilege('authenticated','public.project100_community_snapshot(uuid,uuid)','execute') as member_rpc,
+      has_table_privilege('anon','public.project100_community_votes','select') as anon_votes,
+      has_function_privilege('service_role','public.project100_community_action(uuid,uuid,text,jsonb)','execute') as service_rpc`);
+    expect(result.rows[0]).toEqual({ member_rpc: false, anon_votes: false, service_rpc: true });
+  });
+});

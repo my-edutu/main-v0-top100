@@ -7,7 +7,6 @@ import { project100OutreachPhotos, project100OutreachSource } from '@/lib/projec
 import { ProgrammeDetailHeader } from '../../../_components/programme-card'
 import { ProgrammeActionBar, programmeActionClass } from '../programme-action-bar'
 import { programmes } from '../roadmap'
-import { Project100Countdown } from './project100-countdown'
 
 const base = '/dashboard/discover/programmes'
 const featuredOutreachPhotos = project100OutreachPhotos.slice(0, 4)
@@ -20,11 +19,10 @@ export default async function ProgrammeDetails({ params }: { params: Promise<{ s
 
   const isCommunity = programme.id === 'community-impact-network'
   const isProject100 = slug === 'project100-education-access'
-  const previewProject100 = process.env.NODE_ENV === 'development' && process.env.PROJECT100_LAUNCH_PREVIEW === 'true'
 
   return (
     <article className="mx-auto max-w-3xl space-y-6 pb-[calc(6rem+env(safe-area-inset-bottom))]">
-      <ProgrammeDetailHeader programme={programme} format={programme.format} />
+      <ProgrammeDetailHeader programme={programme} format={programme.format} titleOnly={isProject100} />
 
       <section className="space-y-2" aria-labelledby="about-programme">
         <h2 id="about-programme" className="text-xl font-bold text-[#211d19]">About this programme</h2>
@@ -34,7 +32,7 @@ export default async function ProgrammeDetails({ params }: { params: Promise<{ s
         </> : programme.description && <p className="text-base leading-7 text-[#514940]">{programme.description}</p>}
         {isProject100 && <>
           <p className="text-base leading-7 text-[#514940]">Top100 plans to work with a local education partner and families to find out what each child needs. That could mean help with fees, a uniform or school supplies. After children return, the team plans to check in with families and schools to see how they’re doing and help with barriers that come up.</p>
-          <p className="text-sm leading-6 text-[#625b52]">The campaign launches on December 1, 2026. The school-return pilot is planned for January 2027, pending partner approval and child safety checks.</p>
+          <p className="text-sm leading-6 text-[#625b52]">The campaign launched on December 1, 2026. The school-return pilot is planned for January 2027, pending partner approval and child safety checks.</p>
         </>}
       </section>
 
@@ -76,9 +74,9 @@ export default async function ProgrammeDetails({ params }: { params: Promise<{ s
           Express your interest <ArrowRight size={18} aria-hidden="true" />
         </Link>
       </ProgrammeActionBar> : isProject100 ? <ProgrammeActionBar>
-        {previewProject100 ? <Link href="/dashboard/me/project100-scholarship" className={programmeActionClass}>
-          Preview Project100 <ArrowRight size={18} aria-hidden="true" />
-        </Link> : <Project100Countdown />}
+        <Link href="/dashboard/me/project100-scholarship" className={programmeActionClass}>
+          Explore Project100 Scholarship <ArrowRight size={18} aria-hidden="true" />
+        </Link>
       </ProgrammeActionBar> : <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5" aria-labelledby="take-part">
         <h2 id="take-part" className="text-lg font-bold text-[#211d19]">Taking part</h2>
         <p className="text-sm leading-6 text-[#625b52]">Top100 will share dates and participation details once this programme is confirmed.</p>

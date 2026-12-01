@@ -15,11 +15,24 @@ export async function impactRequest(url: string, init?: RequestInit) {
     );
   return body;
 }
-export function useImpact(groupId?: string, admin = false) {
+export const communityEndpoint = "/api/member/project100/impact/community";
+
+export function saveCommunityAction(action: Record<string, unknown>) {
+  return impactRequest(communityEndpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(action),
+  });
+}
+
+export function useImpact(groupId?: string, admin = false, includeReport = false) {
   const endpoint = admin
     ? "/api/admin/project100/impact"
     : "/api/member/project100/impact";
-  const key = `${endpoint}${groupId ? `?group=${encodeURIComponent(groupId)}` : ""}`;
+  const params = new URLSearchParams();
+  if (groupId) params.set("group", groupId);
+  if (includeReport) params.set("report", "1");
+  const key = params.size ? `${endpoint}?${params}` : endpoint;
   const [state, setState] = useState<{
     key: string;
     view: ImpactView | null;
@@ -126,7 +139,7 @@ export function Progress({
   label: string;
 }) {
   const percent =
-    target > 0 ? Math.min(100, Math.round((raised / target) * 100)) : 0;
+    target > 0 ? Math.min(100, Math.floor((raised / target) * 100)) : 0;
   return (
     <div
       className="p100-progress"

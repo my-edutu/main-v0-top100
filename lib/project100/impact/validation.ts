@@ -3,7 +3,7 @@ import { matchNigeriaState } from "./grouping";
 
 const uuid = z.guid();
 export const currencySchema = z.enum(["NGN", "USD"]);
-const amount = z
+export const impactAmountSchema = z
   .string()
   .trim()
   .regex(
@@ -40,7 +40,7 @@ export const joinSchema = z
 export const contributionSchema = z
   .object({
     groupId: uuid,
-    amount,
+    amount: impactAmountSchema,
     currency: currencySchema,
     attribution: z.enum(["personal", "organisation"]),
     organisation: z.string().trim().max(120).optional(),
@@ -73,7 +73,7 @@ export const projectSchema = z
     title: z.string().trim().min(3).max(160),
     description: z.string().trim().min(10).max(2000),
     plan: z.string().trim().min(10).max(4000),
-    amount,
+    amount: impactAmountSchema,
     currency: currencySchema,
     status: z.enum(["planned", "active", "completed"]).default("planned"),
   })
@@ -83,7 +83,7 @@ export const spendingSchema = z
   .object({
     groupId: uuid,
     projectId: uuid.nullable().optional(),
-    amount,
+    amount: impactAmountSchema,
     currency: currencySchema,
     description: z.string().trim().min(5).max(1000),
     evidence: z
@@ -98,7 +98,14 @@ export const spendingSchema = z
 export const updateSchema = z
   .object({
     groupId: uuid,
-    caption: z.string().trim().min(3).max(2000),
+    caption: z.string().trim().min(3, "Add a short caption.").max(2000),
     imagePath: z.string().max(500).nullable().optional(),
   })
   .strict();
+
+export function readImpactUpdateDraft(form: FormData) {
+  const draft = updateSchema.parse({ groupId: form.get("groupId"), caption: form.get("caption") });
+  const journeyPhoto = form.get("purpose") === "journey-photo";
+  if (journeyPhoto) z.literal("confirmed", { error: "Confirm you have permission to share the photo." }).parse(form.get("photoPermission"));
+  return { ...draft, journeyPhoto };
+}

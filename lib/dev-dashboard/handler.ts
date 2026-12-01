@@ -5,6 +5,7 @@ import { canAttendFestival } from '@/lib/festival/config'
 import { nigeriaStates } from '@/lib/awards/locations'
 import { IMPACT_COUNTRIES, type ImpactView } from '@/lib/project100/impact/types'
 import { joinSchema } from '@/lib/project100/impact/validation'
+import { androidCheckoutRejection, isAndroidPlayRequest } from '@/lib/play-distribution'
 import { deliveryPreviewSchema } from '@/lib/awards/delivery-preview'
 import { getLiveDeliveryPreview, getLiveDeliveryCentres } from '@/lib/awards/delivery-preview-server'
 import { checkRateLimit, createRateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
@@ -893,7 +894,26 @@ export async function handleDemoMemberRequest(
       break
     }
     case 'project100': {
+      if (path.length === 3 && path[1] === 'impact' && path[2] === 'community') {
+        const { demoProject100Community } = await import('./project100-community')
+        return demoProject100Community(request, store)
+      }
+      if (path.length === 3 && path[1] === 'impact' && path[2] === 'reminders') {
+        const { demoProject100Reminders } = await import('./project100-community')
+        return demoProject100Reminders(request, store)
+      }
+      if (path.length === 3 && path[1] === 'impact' && path[2] === 'updates') {
+        const { demoProject100Updates } = await import('./project100-updates')
+        return demoProject100Updates(request, store)
+      }
+      if (path.length === 3 && path[1] === 'impact' && (path[2] === 'candidates' || path[2] === 'documents')) {
+        const { demoProject100Candidates, demoProject100Documents } = await import('./project100-records')
+        return path[2] === 'candidates' ? demoProject100Candidates(request, store) : demoProject100Documents(request, store)
+      }
       if (path.length !== 2 || path[1] !== 'impact') break
+      const { demoProject100Funding, simulateProject100Checkout, reconcileDemoProject100Checkout } = await import('./project100-payments')
+      const selectedGroup = request.nextUrl.searchParams.get('group')
+      const funding = demoProject100Funding(store, selectedGroup)
       const locations = [
         ...nigeriaStates.map(state => {
           const name = state.name === 'FCT' ? 'Federal Capital Territory' : state.name
@@ -908,14 +928,17 @@ export async function handleDemoMemberRequest(
           id,
           name: `${location.name} impact group`,
           slug: location.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-          active: true, raised: { NGN: 0, USD: 0 }, spent: { NGN: 0, USD: 0 },
+          active: true, raised: funding.raisedByGroup.get(id) ?? { NGN: 0, USD: 0 }, spent: { NGN: 0, USD: 0 },
           members: store.project100Membership?.group_id === id ? 1 : 0,
         }
       })
       if (request.method === 'POST') {
         const body = await request.json().catch(() => null)
-        if (body?.action !== 'join')
-          return json({ message: 'Payments are unavailable in local preview.' }, 503)
+        if (body?.action === 'checkout')
+          return androidCheckoutRejection(request) ?? simulateProject100Checkout(store, body.input)
+        if (body?.action === 'reconcile')
+          return reconcileDemoProject100Checkout(store, body.input)
+        if (body?.action !== 'join') return json({ message: 'Choose a supported Project100 action.' }, 400)
         const parsed = joinSchema.safeParse(body.input)
         if (!parsed.success || !groups.some(group => group.id === parsed.data.groupId))
           return json({ message: 'Choose an available impact group.' }, 400)
@@ -932,9 +955,19 @@ export async function handleDemoMemberRequest(
       if (request.method !== 'GET') break
       const view: ImpactView = {
         groups, membership: store.project100Membership ?? null,
-        projects: [], supporters: [], memberNames: [], updates: [], spending: [], contributions: [],
-        totals: { raised: { NGN: 0, USD: 0 }, spent: { NGN: 0, USD: 0 } },
-        checkoutEnabled: false, canSupportAnyGroup: false,
+        projects: [], supporters: funding.supporters, memberNames: [], spending: [], contributions: funding.contributions,
+        updates: (store.project100Updates ?? [])
+          .filter(({ update, membersOnly }) => update.group_id === selectedGroup && (!membersOnly || selectedGroup === store.project100Membership?.group_id))
+          .map(({ update }) => update),
+        totals: { raised: funding.totals, spent: { NGN: 0, USD: 0 } },
+        checkoutEnabled: !isAndroidPlayRequest(request), checkoutPreview: true, canSupportAnyGroup: false,
+      }
+      if (request.nextUrl.searchParams.get("report") === "1") {
+        const groupId = store.project100Membership?.group_id
+        const goal = store.project100Community?.goal
+        view.reportGoals = groupId && goal ? {
+          [groupId]: { children: goal.children, targetMinor: goal.targetMinor, currency: goal.currency },
+        } : {}
       }
       response = json(view)
       break
@@ -1071,6 +1104,7 @@ export async function handleDemoMemberRequest(
       response = await routeConversations(request, path, store)
       break
     case 'notifications':
+      if (request.method === 'GET') return json({ unreadCount: store.notifications.filter(item => !item.readBy.includes(DEMO_MEMBER_ID)).length })
       if (request.method === 'PATCH') {
         const body = await readBody(request)
         const ids = body?.all === true ? null : new Set([String(body?.notificationId ?? '')])

@@ -12,19 +12,24 @@ const config = {
   siteUrl: "https://www.top100afl.com",
 };
 describe("Project100 hosted contribution", () => {
-  it("charges the chosen amount and currency without deriving an exchange rate", () => {
+  it.each([
+    { currency: "NGN", amountMinor: 125050, amount: "1250.50", billingCurrency: "NGN" },
+    { currency: "USD", amountMinor: 250, amount: "2.50", billingCurrency: undefined },
+  ] as const)("passes the chosen $currency amount to Bachs without deriving an exchange rate", ({ currency, amountMinor, amount, billingCurrency }) => {
     const request = buildCheckoutRequest({
       orderId: "contribution",
       attemptId: "contribution",
       idempotencyKey: "stable",
       reference: "AFL-P100-contribution",
-      currency: "NGN",
+      currency,
+      adaptivePricing: currency === "USD",
       purpose: "afl_project100_support_v1",
-      supportAmountMinor: 10000001,
+      supportAmountMinor: amountMinor,
       customer: { email: "member@example.test" },
       config,
     });
-    expect(request.pricing).toEqual({ currency: "NGN", amount: "100000.01" });
+    expect(request.pricing).toEqual({ currency, amount });
+    expect(request.billing_currency).toBe(billingCurrency);
     expect(request.metadata.purpose).toBe("afl_project100_support_v1");
   });
   const contribution = {

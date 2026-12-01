@@ -1,5 +1,11 @@
 export type ImpactCurrency = "NGN" | "USD";
 export type ImpactTotals = Record<ImpactCurrency, number>;
+export type ImpactReportGoal = {
+  children: number;
+  targetMinor: number;
+  currency: ImpactCurrency;
+};
+export type ImpactReportGoals = Partial<Record<string, ImpactReportGoal>>;
 export type ImpactGroup = {
   id: string;
   slug: string;
@@ -77,8 +83,11 @@ export type ImpactView = {
   spending: ImpactSpending[];
   contributions: ImpactContribution[];
   totals: { raised: ImpactTotals; spent: ImpactTotals };
+  reportGoals?: ImpactReportGoals | null;
   checkoutEnabled: boolean;
+  checkoutPreview?: boolean;
   canSupportAnyGroup?: boolean;
+  canManageCommunity?: boolean;
 };
 export const IMPACT_COUNTRIES = [
   "Ethiopia",

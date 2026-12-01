@@ -19,7 +19,7 @@ describe("Project100 impact access boundaries", () => {
     expect(
       (
         await GET(
-          new NextRequest("http://localhost/api/member/project100/impact"),
+          new NextRequest("http://localhost/api/member/project100/impact?report=1"),
         )
       ).status,
     ).toBe(401);

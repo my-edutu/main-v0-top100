@@ -1,0 +1,269 @@
+.p100-impact-report {
+  display: grid;
+  min-width: 0;
+}
+
+.p100-report-back,
+.p100-report-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: #81421f;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.p100-report-back {
+  justify-self: start;
+  color: #51493e;
+}
+
+.p100-report-back:hover,
+.p100-report-text-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.p100-report-lead {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 25px;
+}
+
+.p100-report-hero,
+.p100-report-goal,
+.p100-report-state {
+  min-width: 0;
+  border: 1px solid #e9e3d9;
+  border-radius: 20px;
+}
+
+.p100-report-hero,
+.p100-report-state {
+  overflow: hidden;
+  background: #fff;
+}
+
+.p100-report-hero-cover,
+.p100-report-state-cover {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  background: #f8ebd7;
+  color: #2e2318;
+}
+
+.p100-report-hero-cover {
+  min-height: 104px;
+  padding: 20px clamp(16px, 4vw, 24px) 16px;
+}
+
+.p100-report-hero-cover[data-photo] {
+  min-height: clamp(164px, 42vw, 215px);
+}
+
+.p100-report-hero-cover[data-photo],
+.p100-report-state-cover[data-photo] {
+  background: #23180e;
+  color: #fff;
+}
+
+.p100-report-hero-cover[data-photo]::before,
+.p100-report-state-cover[data-photo]::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(0deg, #16130eef, #16130e70 50%, transparent 85%);
+  content: "";
+}
+
+.p100-report-hero-cover img,
+.p100-report-state-cover img {
+  z-index: -2;
+  object-fit: cover;
+  object-position: center 44%;
+}
+
+.p100-report-hero-cover img {
+  object-position: center 62%;
+}
+
+.p100-report-hero-cover h1 {
+  font-size: clamp(26px, 7vw, 37px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.p100-report-hero-cover p,
+.p100-report-state-cover p {
+  color: #f5eade;
+  font-size: 11px;
+}
+
+.p100-report-campaign {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px;
+  padding: 14px clamp(16px, 4vw, 24px) 10px;
+}
+
+.p100-report-campaign dt {
+  color: #635b50;
+  font-size: 12px;
+}
+
+.p100-report-campaign dd {
+  margin-top: 2px;
+  font-size: clamp(17px, 4.6vw, 23px);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.p100 .p100-report-campaign-note {
+  padding: 9px clamp(16px, 4vw, 24px) 11px;
+  border-top: 1px solid #eee9e0;
+  color: #5d544a;
+  font-size: 12px;
+}
+
+.p100-report-goal {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  padding: 15px clamp(16px, 4vw, 24px);
+  border-color: #efe1bd;
+  background: #fff8e7;
+}
+
+.p100 .p100-report-local-target {
+  color: #32291f;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.p100-report-goal .p100-progress {
+  background: #eae1cb;
+}
+
+.p100 .p100-report-funding-line,
+.p100 .p100-report-other-funding {
+  color: #564b3e;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.p100-report-funding-line strong {
+  color: #282116;
+}
+
+.p100-report-neighbours {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin-bottom: 20px;
+}
+
+.p100-impact-report .p100-report-rail {
+  gap: 12px;
+  padding: 0 0 8px;
+  list-style: none;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+}
+
+.p100-report-rail > li {
+  display: flex;
+  flex: 0 0 min(74%, 298px);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.p100-report-state {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  width: 100%;
+  color: var(--p100-ink);
+  text-decoration: none;
+}
+
+.p100-impact-report .p100-report-state:focus-visible {
+  outline-offset: -3px;
+}
+
+.p100-report-state-cover {
+  min-height: 118px;
+  padding: 11px 13px;
+}
+
+.p100-report-state-cover h3 {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.p100-report-state-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 13px 11px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.p100 .p100-report-state-target {
+  font-weight: 600;
+}
+
+.p100-report-state-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 5px;
+  color: #81421f;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.p100-report-state:hover .p100-report-state-action {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.p100-report-deliveries {
+  min-width: 0;
+  border-top: 1px solid #e9e3d9;
+  padding-top: 3px;
+}
+
+.p100-report-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 10px;
+}
+
+.p100-report-deliveries .p100-tab-content {
+  padding: 0;
+  margin-top: 5px;
+}
+
+@media (min-width: 768px) {
+  .p100-report-lead {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+
+  .p100-impact-report .p100-report-rail {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+    padding-bottom: 0;
+  }
+}

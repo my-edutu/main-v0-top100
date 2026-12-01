@@ -1,20 +1,19 @@
 import { NextResponse } from "next/server";
 import { ZodError, z } from "zod";
-import { prepareImpactPhoto } from "./images";
+import { ImpactPhotoError, readImpactPhoto } from "./images";
 import { randomUUID } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/server";
 import { isAdminRole } from "@/lib/types/roles";
 import { signedMediaUrl, uploadMedia, deleteMedia } from "@/lib/media/storage";
-import { validateUpload } from "@/lib/uploads/validate";
 import {
   canonicalCountry,
   matchNigeriaState,
   planImpactGroups,
   rankImpactCountries,
 } from "./grouping";
-import { joinSchema, projectSchema, spendingSchema } from "./validation";
+import { joinSchema, projectSchema, readImpactUpdateDraft, spendingSchema } from "./validation";
 import { AFRICAN_APPLICANT_COUNTRIES } from "@/lib/dashboard/top100-moment-countries";
-import type { ImpactView } from "./types";
+import type { ImpactCurrency, ImpactReportGoals, ImpactView } from "./types";
 
 export type ImpactDB = ReturnType<typeof createAdminClient>;
 export class ImpactError extends Error {
@@ -158,6 +157,27 @@ export async function loadImpact(
       Boolean(process.env.BACHS_PROJECT100_WEBHOOK_SECRET),
   };
 }
+
+export async function loadImpactReportGoals(db: ImpactDB): Promise<ImpactReportGoals | null> {
+  const { data, error } = await db.from("project100_community_goals")
+    .select("group_id,children,target_minor,currency")
+    .overrideTypes<{
+      group_id: string;
+      children: number;
+      target_minor: number;
+      currency: ImpactCurrency;
+    }[], { merge: false }>();
+  if (error) {
+    console.error("[project100-impact] Community goals unavailable for the impact report.");
+    return null;
+  }
+  return Object.fromEntries(data.map(goal => [goal.group_id, {
+    children: goal.children,
+    targetMinor: goal.target_minor,
+    currency: goal.currency,
+  }]));
+}
+
 export async function joinImpact(
   db: ImpactDB,
   memberId: string,
@@ -417,29 +437,15 @@ export async function publishImpactUpdate(
   form: FormData,
   admin = false,
 ) {
-  const groupId = z.guid().parse(form.get("groupId"));
-  const caption = z
-    .string()
-    .trim()
-    .min(3, "Add a short caption.")
-    .max(2000)
-    .parse(form.get("caption"));
+  const { groupId, caption, journeyPhoto } = readImpactUpdateDraft(form);
   await assertCanPostImpact(db, memberId, groupId, admin);
-  const file = form.get("file");
+  const image = await readImpactPhoto(form.get("file")).catch((error: unknown) => {
+    if (error instanceof ImpactPhotoError) throw new ImpactError(error.message);
+    throw error;
+  });
+  if (journeyPhoto && !image) throw new ImpactError("Choose a photo to upload.");
   let imagePath: string | null = null;
-  if (file instanceof File && file.size > 0) {
-    const validation = validateUpload({
-      name: file.name,
-      size: file.size,
-      type: file.type,
-    });
-    if (!validation.ok) throw new ImpactError(validation.reason);
-    let image: Buffer;
-    try {
-      image = await prepareImpactPhoto(Buffer.from(await file.arrayBuffer()));
-    } catch {
-      throw new ImpactError("That file could not be read as an image.");
-    }
+  if (image) {
     imagePath = `groups/${groupId}/${memberId}/${randomUUID()}.webp`;
     await uploadMedia({
       bucket: "project100-images",
@@ -455,6 +461,7 @@ export async function publishImpactUpdate(
     author_name: author,
     caption,
     image_path: imagePath,
+    ...(journeyPhoto ? { members_only: true } : {}),
   });
   if (error && imagePath) {
     try {

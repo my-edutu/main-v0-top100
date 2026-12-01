@@ -76,18 +76,19 @@ export function ProgrammeCard({ programme, inRail = false }: { programme: Progra
   )
 }
 
-export function ProgrammeDetailHeader({ programme, format }: {
+export function ProgrammeDetailHeader({ programme, format, titleOnly = false }: {
   programme: ProgrammeCardData
   format: string
+  titleOnly?: boolean
 }) {
   const [, tone] = illustration[themes[programme.slug] ?? "community"]
 
   return (
     <header data-programme-tone={tone} className="programme-roadmap-card programme-detail-header">
       <div className="programme-roadmap-copy">
-        <p className="programme-roadmap-status">{programme.month} 2027 · {format} · {programme.status}</p>
+        {!titleOnly && <p className="programme-roadmap-status">{programme.month} 2027 · {format} · {programme.status}</p>}
         <h1 className="programme-roadmap-title">{programme.title}</h1>
-        {programme.summary && <p className="programme-roadmap-summary">{programme.summary}</p>}
+        {!titleOnly && programme.summary && <p className="programme-roadmap-summary">{programme.summary}</p>}
       </div>
       <ProgrammeArtwork slug={programme.slug} />
     </header>

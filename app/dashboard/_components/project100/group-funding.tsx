@@ -5,9 +5,11 @@ import { Progress, Totals } from "./shared";
 export function GroupFunding({
   group,
   view,
+  compact = false,
 }: {
   group: ImpactGroup;
   view: ImpactView;
+  compact?: boolean;
 }) {
   const targets = view.projects.reduce(
     (sum, p) => ({ ...sum, [p.currency]: sum[p.currency] + p.target_minor }),
@@ -16,9 +18,7 @@ export function GroupFunding({
   return (
     <section className="p100-funding">
       <div className="p100-funding-main">
-        <span className="p100-kicker">
-          What this community is making possible
-        </span>
+        {!compact && <span className="p100-kicker">What this community is making possible</span>}
         <Totals value={group.raised} className="p100-funding-total" />
         <p>confirmed support raised</p>
         {(["NGN", "USD"] as const).map(

@@ -10,6 +10,7 @@ import {
   impactProfile,
   joinImpact,
   loadImpact,
+  loadImpactReportGoals,
 } from "@/lib/project100/impact/server";
 import {
   reconcileImpactContribution,
@@ -26,12 +27,19 @@ export async function GET(request: NextRequest) {
   try {
     const db = createAdminClient();
     const profile = await impactProfile(db, session.user.id);
-    const view = await loadImpact(db, session.user.id, request.nextUrl.searchParams.get("group") ?? undefined);
+    const query = request.nextUrl.searchParams;
+    const [view, reportGoals] = await Promise.all([
+      loadImpact(db, session.user.id, query.get("group") ?? undefined),
+      query.get("report") === "1" ? loadImpactReportGoals(db) : undefined,
+    ]);
+    const administrator = isAdminRole(profile.role);
     return NextResponse.json(
       {
         ...view,
+        reportGoals,
         checkoutEnabled: view.checkoutEnabled && !isAndroidPlayRequest(request),
-        canSupportAnyGroup: isAdminRole(profile.role),
+        canSupportAnyGroup: administrator,
+        canManageCommunity: administrator,
       },
       { headers: { "Cache-Control": "private, no-store" } },
     );

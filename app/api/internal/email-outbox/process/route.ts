@@ -3,16 +3,18 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { buildDmNotification, shouldNotify } from '@/lib/email/dm-notification'
 import { sendTransactionalEmail } from '@/lib/email/send'
+import { buildCommunityAnnouncement, buildCommunityReminder } from '@/lib/project100/impact/reminders'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
 type OutboxJob = {
   id: string
-  kind: 'welcome' | 'direct_message'
+  kind: 'welcome' | 'direct_message' | 'project100_community_reminder'
   recipient_id: string
   conversation_id: string | null
   sender_name: string
+  metadata: Record<string, unknown> | null
 }
 
 function authorized(request: NextRequest) {
@@ -52,13 +54,13 @@ export async function POST(request: NextRequest) {
     try {
       const { data: recipient, error: recipientError } = await db
         .from('profiles')
-        .select('email,full_name,notification_prefs')
+        .select('email,full_name,notification_prefs,membership_status')
         .eq('id', job.recipient_id)
         .maybeSingle()
       if (recipientError) throw new Error(`Could not load recipient: ${recipientError.message}`)
 
       const prefs = (recipient?.notification_prefs ?? {}) as Record<string, unknown>
-      if (!recipient?.email || (job.kind === 'direct_message' && prefs.messageAlerts === false)) {
+      if (!recipient?.email || (job.kind === 'direct_message' && prefs.messageAlerts === false) || (job.kind === 'project100_community_reminder' && (prefs.project100CommunityReminders !== true || recipient.membership_status !== 'approved'))) {
         await finish(db, job.id, true)
         deferred += 1
         continue
@@ -83,6 +85,36 @@ export async function POST(request: NextRequest) {
           senderName: job.sender_name,
           siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://top100afl.com',
         })
+      } else if (job.kind === 'project100_community_reminder') {
+        const groupId = typeof job.metadata?.groupId === 'string' ? job.metadata.groupId : null
+        const { data: membership, error: membershipError } = groupId
+          ? await db.from('project100_support_memberships')
+            .select('project100_support_groups!inner(name,active)')
+            .eq('member_id', job.recipient_id)
+            .eq('group_id', groupId)
+            .eq('project100_support_groups.active', true)
+            .maybeSingle()
+          : { data: null, error: null }
+        if (membershipError) throw new Error('Could not check Project100 reminder eligibility.')
+        const group = membership?.project100_support_groups as { name: string } | undefined
+        if (!groupId || !group) {
+          await finish(db, job.id, true)
+          deferred += 1
+          continue
+        }
+        const context = {
+          recipientName: recipient.full_name ?? 'there',
+          groupId,
+          groupName: group.name,
+          siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://top100afl.com',
+        }
+        if (job.metadata?.announcementId) {
+          const { subject, message: body } = job.metadata
+          if (typeof subject !== 'string' || typeof body !== 'string') throw new Error('Project100 announcement content is missing.')
+          message = buildCommunityAnnouncement({ ...context, subject, message: body })
+        } else {
+          message = buildCommunityReminder({ ...context, senderName: job.sender_name })
+        }
       } else {
         const firstName = (recipient.full_name ?? '').trim().split(/\s+/)[0] || 'there'
         const dashboardUrl = `${(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://top100afl.com').replace(/\/$/, '')}/dashboard`

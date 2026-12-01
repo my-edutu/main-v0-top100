@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import type { MemberProject100Application } from '@/lib/project100/server'
 import type { Project100ApplicationDraft } from '@/lib/project100/types'
 import { normalizeProject100Phone } from '@/lib/project100/validation'
+import { Project100StepProgress } from './project100-step-progress'
 
 type Props = {
   application: MemberProject100Application | null
@@ -23,6 +24,7 @@ const steps = [
   { label: 'Your participation', fields: ['interest', 'areaOfFunction', 'teamLeadPreference'] as Field[] },
   { label: 'Support and consent', fields: ['resourceSupportNeeds', 'consent'] as Field[] },
 ]
+const stepLabels = steps.map(item => item.label)
 
 function answersFrom(application: MemberProject100Application | null): Answers {
   return {
@@ -57,7 +59,6 @@ export function Project100ApplicationStepper({ application, canEdit, saving = fa
   const [saveError, setSaveError] = useState('')
   const disabled = !canEdit || saving || submitting
   const current = steps[step]
-  const progress = `${step + 1} of ${steps.length}`
   const stepFields = useMemo(() => current.fields, [current.fields])
 
   function update(field: Field, value: string | boolean) {
@@ -92,10 +93,7 @@ export function Project100ApplicationStepper({ application, canEdit, saving = fa
 
   return (
     <section className="project100-stepper rounded-[22px] border border-[#E7DDCF] bg-white p-4 sm:p-6" aria-label="Project100 scholarship application">
-      <ol className="project100-progress" aria-label={`Application progress: ${progress}`}>
-        {steps.map((item, index) => <li key={item.label} className={index === step ? 'is-active' : index < step ? 'is-complete' : ''}><span>{index + 1}</span><span>{item.label}</span></li>)}
-      </ol>
-      <p className="mt-4 text-sm text-[#625B52]">Step {progress}</p>
+      <Project100StepProgress steps={stepLabels} step={step} label="Application progress" />
       <form className="mt-5 space-y-5" onSubmit={event => { event.preventDefault(); void (step === steps.length - 1 ? submit() : next()) }} noValidate>
         <fieldset disabled={disabled} className="space-y-4">
           <legend className="text-xl font-semibold tracking-tight text-[#171412]">{current.label}</legend>

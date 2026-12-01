@@ -18,6 +18,7 @@ import {
 } from '@/lib/awards/delivery/member-ui'
 import { deliveryRecoveryWaybill, deliveryReviewReason } from '@/lib/awards/delivery/admin-ui'
 import { DeliveryCostChecker } from '@/app/dashboard/_components/delivery-cost-checker'
+import { INTERNATIONAL_DISPATCH_PATH } from '@/lib/festival/international-dispatch'
 import type { DeliveryOrderView } from '@/lib/awards/delivery/types'
 
 const now = Date.parse('2026-11-01T12:00:00.000Z')
@@ -27,6 +28,19 @@ function delivery(status: 'quoted' | 'open' | 'paid' | 'booking' | 'needs_review
 }
 
 describe('separate award delivery UI rules', () => {
+  it('offers a manual request for destinations abroad and keeps Nigerian quotes available', () => {
+    const international = renderToStaticMarkup(<DeliveryCostChecker
+      initialDraft={{ country: 'Kenya' }}
+      internationalRequestHref={INTERNATIONAL_DISPATCH_PATH}
+    />)
+    expect(international).toContain(`${INTERNATIONAL_DISPATCH_PATH}?country=KE`)
+    expect(international).not.toContain('type="submit"')
+
+    const domestic = renderToStaticMarkup(<DeliveryCostChecker internationalRequestHref={INTERNATIONAL_DISPATCH_PATH} />)
+    expect(domestic).toContain('Check delivery cost')
+    expect(domestic).not.toContain('Enter international delivery details')
+  })
+
   it('offers payment only for a live quoted delivery, never for pending, paid, review, or expired rows', () => {
     expect(canPayDelivery(delivery('quoted'), now)).toBe(true)
     expect(canPayDelivery(delivery('quoted', '2026-11-01T11:59:59.000Z'), now)).toBe(false)

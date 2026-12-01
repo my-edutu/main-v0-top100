@@ -53,7 +53,7 @@ html.light .awardee-dashboard .hub-count, .awardee-dashboard .hub-count { color:
 .awardee-dashboard .hub-shortcuts .hub-card > svg { position: absolute; top: 18px; right: 12px; width: 16px; }
 /* Floating liquid-glass navigation. */
 html.light .awardee-dashboard .hub-bottom-nav, .awardee-dashboard .hub-bottom-nav {
- inset-inline:16px; bottom:max(16px, env(safe-area-inset-bottom)); padding:6px; border:1px solid rgba(255,255,255,.9); border-radius:40px;
+ inset-inline:var(--hub-nav-inset-start, 16px) 16px; bottom:max(16px, env(safe-area-inset-bottom)); padding:6px; border:1px solid rgba(255,255,255,.9); border-radius:40px;
  background:linear-gradient(155deg,rgba(255,255,255,.92),rgba(255,255,255,.78) 45%,rgba(248,248,250,.86))!important;
  backdrop-filter:blur(18px) saturate(190%); -webkit-backdrop-filter:blur(18px) saturate(190%);
  box-shadow:inset 0 2px 2px #ffffffed, inset 1px 0 1px #ffffffb3, inset 0 -1px 2px #ffffffa6, 0 12px 32px #10182824, 0 2px 6px #10182814;
@@ -77,6 +77,44 @@ html.light .hub-whatsapp-dark .hub-bottom-nav a[aria-current=page] > span:first-
 @supports not (backdrop-filter:blur(1px)) { html.light .hub-whatsapp-dark .hub-bottom-nav,.hub-whatsapp-dark .hub-bottom-nav { background:#0a382d!important; } }
 @media(prefers-reduced-transparency:reduce) { html.light .hub-whatsapp-dark .hub-bottom-nav,.hub-whatsapp-dark .hub-bottom-nav { background:#0a382d!important; backdrop-filter:none; -webkit-backdrop-filter:none; } }
 
+html.light .awardee-dashboard .hub-bottom-nav.p100-bottom-nav,
+.awardee-dashboard .hub-bottom-nav.p100-bottom-nav {
+  max-width: 388px;
+  margin-inline: auto;
+  border-color: #ffffffe0;
+  background: var(--p100-nav-surface,
+    radial-gradient(ellipse at 14% 0%, #ffffffa6, transparent 55%),
+    linear-gradient(155deg, #ffffff64, #fff9ed4d 55%, #e9e4d580)) !important;
+  -webkit-backdrop-filter: var(--p100-nav-filter, blur(22px) saturate(155%));
+  backdrop-filter: var(--p100-nav-filter, blur(22px) saturate(155%));
+  box-shadow:
+    inset 0 1px 1px #fff,
+    inset 0 -1px 2px #fff9,
+    0 0 0 1px #4a371221,
+    0 8px 24px #392c1e26,
+    0 2px 5px #392c1e17;
+}
+
+.awardee-dashboard .p100-bottom-nav a[aria-current=page] {
+  background: linear-gradient(155deg, #fffdf3e8, #ffe3b6b3 65%, #fff1d5d9);
+  box-shadow: inset 0 1px 1px #fff, inset 0 0 0 1px #b8792b36, 0 2px 6px #5235191c;
+}
+
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .awardee-dashboard .p100-bottom-nav { --p100-nav-surface:#fbf8f1; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .awardee-dashboard .p100-bottom-nav { --p100-nav-surface:#fbf8f1; --p100-nav-filter:none; }
+}
+
+@media (forced-colors: active) {
+  .awardee-dashboard .p100-bottom-nav a[aria-current=page] { border:1px solid Highlight; }
+}
+
+@media (min-width:1024px) { .awardee-dashboard .hub-bottom-nav.p100-bottom-nav { --hub-nav-inset-start:104px; } }
+@media (min-width:1280px) { .awardee-dashboard .hub-bottom-nav.p100-bottom-nav { --hub-nav-inset-start:256px; } }
+
 .awardee-dashboard :is(.font-black, .font-extrabold) { font-weight: 650; }
 .awardee-dashboard :is(a, button, input, textarea, select):focus-visible { outline: 2px solid #171717; outline-offset: 4px; }
 @media (min-width: 768px) {
@@ -95,7 +133,7 @@ html.light .hub-whatsapp-dark .hub-bottom-nav a[aria-current=page] > span:first-
 .awardee-dashboard .project100-hero-content { width:100%; padding:24px; }
 .awardee-dashboard .project100-status-row { display:flex; gap:12px; align-items:flex-start; }
 .awardee-dashboard .project100-primary { background:linear-gradient(110deg,#f97316,#fb923c,#f59e0b); color:#171412; }
-.awardee-dashboard .project100-progress { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; list-style:none; margin:0; padding:0; }
+.awardee-dashboard .project100-progress { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:8px; list-style:none; margin:0; padding:0; }
 .awardee-dashboard .project100-progress li { min-width:0; color:#756e66; font-size:12px; line-height:1.25; }
 .awardee-dashboard .project100-progress li>span:first-child { display:grid; place-items:center; width:28px; height:28px; margin-bottom:7px; border:1px solid #d9d0c5; border-radius:999px; background:#fff; }
 .awardee-dashboard .project100-progress .is-active, .awardee-dashboard .project100-progress .is-complete { color:#171412; font-weight:600; }

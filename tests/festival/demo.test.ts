@@ -16,7 +16,7 @@ describe('local festival preview', () => {
     }), ['festival-interest'], store, 'development')
     expect(response.status).toBe(403)
   })
-  it('loads the Project100 preview without a missing-route error or live checkout', async () => {
+  it('loads the Project100 preview with simulated checkout', async () => {
     const store = createDemoDashboardStore()
     const call = (method = 'GET', body?: unknown) => handleDemoMemberRequest(new NextRequest('http://localhost:3025/api/member/project100/impact', {
       method,
@@ -28,8 +28,9 @@ describe('local festival preview', () => {
     const view = await response.json()
     expect(view.groups).toHaveLength(43)
     expect(view.totals.raised).toEqual({ NGN: 0, USD: 0 })
-    expect(view.checkoutEnabled).toBe(false)
-    expect((await call('POST', { action: 'checkout', input: {} })).status).toBe(503)
+    expect(view).toMatchObject({ checkoutEnabled: true, checkoutPreview: true })
+    expect((await call('POST', { action: 'checkout', input: {} })).status).toBe(400)
+    expect(store.project100Payments).toBeUndefined()
   })
   it('checks the sample payment without manufacturing a successful payment', async () => {
     const store = createDemoDashboardStore()

@@ -1,25 +1,31 @@
 "use client";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Image from "@/components/safe-image";
-import { Camera, CheckCircle2, ImagePlus, Trash2 } from "lucide-react";
+import { Camera, CheckCircle2, Trash2 } from "lucide-react";
 import type { ImpactGroup, ImpactView } from "@/lib/project100/impact/types";
 import { impactMoney } from "@/lib/project100/impact/types";
 import { impactRequest, shortDate } from "./shared";
+import { UpdateComposer } from "./update-composer";
+
+type GroupPanel = "plan" | "supporters" | "updates";
 
 export function GroupContent({
   view,
   group,
   memberId,
   admin = false,
+  panel,
   reload,
 }: {
   view: ImpactView;
   group: ImpactGroup;
   memberId?: string;
   admin?: boolean;
+  panel?: GroupPanel;
   reload: () => Promise<void>;
 }) {
-  const [tab, setTab] = useState("plan");
+  const [selected, setSelected] = useState("plan");
+  const tab = panel ?? selected;
   const tabs = [
     { id: "plan", label: "The plan" },
     { id: "supporters", label: "Our supporters" },
@@ -27,7 +33,7 @@ export function GroupContent({
   ];
   return (
     <div>
-      <div className="p100-tabs" role="tablist" aria-label="Explore your group">
+      {!panel && <div className="p100-tabs" role="tablist" aria-label="Explore your group">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -52,26 +58,26 @@ export function GroupContent({
                           (event.key === "ArrowRight" ? 1 : -1) +
                           tabs.length) %
                         tabs.length;
-                setTab(tabs[next].id);
+                setSelected(tabs[next].id);
                 document.getElementById(`p100-tab-${tabs[next].id}`)?.focus();
               }
             }}
-            onClick={() => setTab(t.id)}
+            onClick={() => setSelected(t.id)}
           >
             {t.label}
           </button>
         ))}
-      </div>
+      </div>}
       <section
-        role="tabpanel"
+        role={panel ? undefined : "tabpanel"}
         id={`p100-panel-${tab}`}
-        aria-labelledby={`p100-tab-${tab}`}
+        aria-labelledby={panel ? undefined : `p100-tab-${tab}`}
         className="p100-tab-content"
-        tabIndex={0}
+        tabIndex={panel ? undefined : 0}
       >
         {tab === "plan" && (
           <>
-            <div className="p100-section-intro">
+            {!panel && <div className="p100-section-intro">
               <div>
                 <span className="p100-kicker">
                   From a shared goal to a local difference
@@ -82,15 +88,10 @@ export function GroupContent({
                 Plans show what’s needed. The delivery record shows what your
                 community has made possible.
               </p>
-            </div>
+            </div>}
             {!view.projects.length ? (
               <div className="p100-empty">
-                <span className="p100-step-number">01</span>
-                <h3>The first local plan is taking shape.</h3>
-                <p>
-                  The Project100 team will publish school needs, a budget and
-                  the steps to deliver support here.
-                </p>
+                <p>No local plans have been published yet.</p>
               </div>
             ) : (
               view.projects.map((project) => (
@@ -115,20 +116,18 @@ export function GroupContent({
             )}
             <div className="p100-section-intro">
               <div>
-                <span className="p100-kicker">Support in action</span>
-                <h2>The delivery record</h2>
+                <h3>Delivery record</h3>
               </div>
             </div>
             {!view.spending.length ? (
               <p className="p100-empty-line">
-                No support has been recorded as delivered yet. Confirmed
-                contributions remain visible in the group total.
+                No deliveries have been recorded yet.
               </p>
             ) : (
               <ul className="p100-delivery-list">
                 {view.spending.map((s) => (
                   <li key={s.id}>
-                    <CheckCircle2 size={19} />
+                    {admin && <CheckCircle2 size={19} aria-hidden="true" />}
                     <div>
                       <h3>{s.description}</h3>
                       <p>
@@ -145,7 +144,7 @@ export function GroupContent({
         )}
         {tab === "supporters" && (
           <>
-            <div className="p100-section-intro">
+            {!panel && <div className="p100-section-intro">
               <div>
                 <span className="p100-kicker">
                   Different people. One shared purpose.
@@ -156,14 +155,10 @@ export function GroupContent({
                 Latest 100 confirmed contributions. Organisation support is
                 credited to the organisation; anonymous choices are respected.
               </p>
-            </div>
+            </div>}
             {!view.supporters.length ? (
               <div className="p100-empty">
-                <h3>Be part of the first chapter.</h3>
-                <p>
-                  Confirmed contributions and the people behind them will appear
-                  here.
-                </p>
+                <p>No confirmed contributions yet.</p>
               </div>
             ) : (
               <ul className="p100-supporter-list">
@@ -188,7 +183,7 @@ export function GroupContent({
         )}
         {tab === "updates" && (
           <>
-            <div className="p100-section-intro">
+            {!panel && <div className="p100-section-intro">
               <div>
                 <span className="p100-kicker">
                   <Camera size={15} />
@@ -200,26 +195,13 @@ export function GroupContent({
                 Updates from the Project100 team and your group. Share school
                 visits, progress and the moments that matter.
               </p>
-            </div>
-            {admin || view.membership?.group_id === group.id ? (
-              <UpdateComposer
-                groupId={group.id}
-                admin={admin}
-                onSaved={reload}
-              />
-            ) : (
-              <p className="p100-empty-line">
-                Join this group to share photos and updates.
-              </p>
+            </div>}
+            {!panel && (admin || view.membership?.group_id === group.id) && (
+              <UpdateComposer groupId={group.id} admin={admin} onSaved={reload} />
             )}
             {!view.updates.length ? (
               <div className="p100-empty">
-                <Camera size={24} />
-                <h3>The story starts with your community.</h3>
-                <p>
-                  Photos and updates will appear here as your group moves
-                  forward.
-                </p>
+                <p>No impact updates yet.</p>
               </div>
             ) : (
               <div className="p100-journal">
@@ -263,110 +245,6 @@ export function GroupContent({
         )}
       </section>
     </div>
-  );
-}
-function UpdateComposer({
-  groupId,
-  admin,
-  onSaved,
-}: {
-  groupId: string;
-  admin: boolean;
-  onSaved: () => Promise<void>;
-}) {
-  const [caption, setCaption] = useState(""),
-    [file, setFile] = useState<File | null>(null),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [saved, setSaved] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-  async function publish(event: React.FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    setSaved(false);
-    try {
-      const form = new FormData();
-      form.set("groupId", groupId);
-      form.set("caption", caption);
-      if (file) form.set("file", file);
-      await impactRequest(
-        admin
-          ? "/api/admin/project100/impact"
-          : "/api/member/project100/impact/updates",
-        { method: "POST", body: form },
-      );
-      setCaption("");
-      setFile(null);
-      if (fileRef.current) fileRef.current.value = "";
-      setSaved(true);
-      await onSaved();
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "The update could not be shared.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <form onSubmit={publish} className="p100-composer">
-      <label>
-        Share a moment from your group
-        <textarea
-          required
-          minLength={3}
-          maxLength={2000}
-          value={caption}
-          onChange={(e) => setCaption(e.target.value)}
-          placeholder="What is your community making possible?"
-          rows={3}
-          disabled={busy}
-        />
-      </label>
-      <div className="p100-composer-bottom">
-        <label className="p100-file">
-          <ImagePlus size={18} />
-          <span>{file ? file.name : "Add a photo"}</span>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            disabled={busy}
-            onChange={(e) => {
-              const image = e.target.files?.[0] ?? null;
-              if (image && image.size > 5 * 1024 * 1024) {
-                setError("Images must be 5MB or smaller.");
-                e.target.value = "";
-                setFile(null);
-              } else {
-                setFile(image);
-                setError("");
-              }
-            }}
-          />
-        </label>
-        <button className="p100-primary" disabled={busy}>
-          {busy ? "Sharing…" : "Share update"}
-        </button>
-      </div>
-      <p className="p100-fine">
-        JPG, PNG or WebP, up to 5MB. Share only photos you have permission to
-        share.
-      </p>
-      {error && (
-        <p className="p100-error" role="alert">
-          {error}
-        </p>
-      )}
-      {saved && (
-        <p className="p100-success" role="status">
-          Your update has been shared with the group.
-        </p>
-      )}
-    </form>
   );
 }
 function DeleteUpdate({
@@ -424,11 +302,11 @@ function DeleteUpdate({
         </div>
       ) : (
         <button
-          className="p100-icon-button"
+          className={admin ? "p100-icon-button" : "p100-text-button"}
           aria-label="Remove update"
           onClick={() => setConfirm(true)}
         >
-          <Trash2 size={16} />
+          {admin ? <Trash2 size={16} aria-hidden="true" /> : "Remove"}
         </button>
       )}
       {error && (

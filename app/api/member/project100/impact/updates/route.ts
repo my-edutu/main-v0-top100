@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "@/lib/auth-server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { rejectCrossOriginMutation } from "@/lib/security/same-origin";
 import { checkRateLimit, createRateLimitResponse } from "@/lib/rate-limit";
 import {
   deleteImpactUpdate,
@@ -10,6 +11,8 @@ import {
 } from "@/lib/project100/impact/server";
 export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
+  const blocked = rejectCrossOriginMutation(request);
+  if (blocked) return blocked;
   const session = await getServerSession(request);
   if (!session?.user.id)
     return NextResponse.json(
@@ -41,6 +44,8 @@ export async function POST(request: NextRequest) {
   }
 }
 export async function DELETE(request: NextRequest) {
+  const blocked = rejectCrossOriginMutation(request);
+  if (blocked) return blocked;
   const session = await getServerSession(request);
   if (!session?.user.id)
     return NextResponse.json(

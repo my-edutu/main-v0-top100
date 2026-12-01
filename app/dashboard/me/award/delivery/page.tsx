@@ -24,6 +24,7 @@ import type { AwardPaymentView } from '@/lib/awards/payment'
 import type { DeliveryPreviewQuote } from '@/lib/awards/delivery-preview'
 import type { DeliveryOrderStatus, DeliveryOrderView, IncludedDeliveryView } from '@/lib/awards/delivery/types'
 import { BACHS_DELIVERY_PAYMENT_LINK } from '@/lib/payments/bachs/payment-links'
+import { INTERNATIONAL_DISPATCH_PATH } from '@/lib/festival/international-dispatch'
 import {
   awardDeliveryBill,
   canEditDelivery,
@@ -410,6 +411,12 @@ export default function AwardDeliveryPage() {
       {delivery ? <DeliveryStatusPanel delivery={delivery} checkoutInAppUnavailable={checkoutInAppUnavailable} now={now} checking={checking || checkoutBusy} onPay={() => void startCheckout()} onCheck={() => void reconcileDelivery()} onEdit={() => setFormOpen(true)} /> : null}
 
       {showIncludedDelivery && includedDelivery ? <IncludedDeliveryPanel delivery={includedDelivery} /> : null}
+
+      {!showIncludedDelivery && (!delivery || canEditDelivery(delivery, now)) ? (
+        <Link href={INTERNATIONAL_DISPATCH_PATH} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-orange-800 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600">
+          <Truck className="h-4 w-4" aria-hidden="true" />Shipping outside Nigeria?
+        </Link>
+      ) : null}
 
       {showForm ? <DeliveryCostChecker
         quoteEndpoint="/api/member/award/delivery"

@@ -32,6 +32,7 @@ const developmentScriptSrc = "script-src 'self' 'unsafe-eval' 'unsafe-inline' ht
 const scriptSrc = process.env.NODE_ENV === 'production' ? productionScriptSrc : developmentScriptSrc
 
 const nextConfig = {
+  devIndicators: false,
   deploymentId: deploymentId(),
   env: { NEXT_PUBLIC_APP_RELEASE: deploymentId() },
   // Cloudflare supplies Brotli/gzip. Avoid duplicate origin compression and its
@@ -40,6 +41,7 @@ const nextConfig = {
   // Docker runs its minimal server; Dokploy's npm build uses next start.
   ...(process.env.NEXT_OUTPUT_STANDALONE === 'true' ? { output: 'standalone' } : {}),
   outputFileTracingIncludes: {
+    '/api/member/project100/impact/documents': ['./node_modules/geist/dist/fonts/geist-sans/Geist-Variable.ttf'],
     '/api/member/award-letters': ['./private/award-letters/*.png', './node_modules/geist/dist/fonts/geist-sans/Geist-Variable.ttf'],
     '/api/member/recommendation-letters': ['./private/award-letters/*.png', './node_modules/geist/dist/fonts/geist-sans/Geist-Variable.ttf'],
     '/api/session-materials/beyond-the-paycheck/presentation': ['./private/session-materials/beyond-the-paycheck.pptx'],

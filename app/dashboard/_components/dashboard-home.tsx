@@ -31,9 +31,8 @@ import { AwardeeOnboardingJourney } from './awardee-onboarding-journey'
 import { DashboardCelebration } from './dashboard-celebration'
 import { AflCalendarAnnouncement } from './afl-calendar-announcement'
 import { AwardLettersHomeCard } from './award-letter-cards'
-import { FestivalCard } from './festival-card'
+import { Project100LaunchCard } from './project100-launch-card'
 import { HomeOpportunities } from './home-opportunities'
-import { canAttendFestival } from '@/lib/festival/config'
 
 const INTERVIEW_FORM_URL = '/dashboard/me/interview'
 const shortcutDescriptions: Record<string, string> = {
@@ -218,7 +217,7 @@ export function DashboardHome({ futureProgrammes }: { futureProgrammes: ReactNod
         </DialogContent>
       </Dialog> : null}
       <AflCalendarAnnouncement memberId={member.id} dashboardLoginCount={member.dashboardLoginCount ?? 0} />
-      {canAttendFestival(member.status) && <FestivalCard />}
+      <Project100LaunchCard />
       <AwardLettersHomeCard />
       <AwardeeOnboardingJourney name={member.name} />
       {loadError && <p role="status" className="hub-status rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm leading-5 text-neutral-700">Some events couldn’t load. We’ll retry automatically; you can also open Events directly.</p>}

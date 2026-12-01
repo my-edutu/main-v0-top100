@@ -1,23 +1,29 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Heart, LockKeyhole } from "lucide-react";
 import type {
   ImpactCurrency,
   ImpactGroup,
 } from "@/lib/project100/impact/types";
 import { impactMoney } from "@/lib/project100/impact/types";
+import { journeyRecordHref } from "@/lib/project100/impact/records";
+import { project100Path } from "@/lib/project100/impact/navigation";
 import { contributionSchema } from "@/lib/project100/impact/validation";
 import { impactRequest } from "./shared";
 export function ContributionForm({
   group,
   enabled,
+  preview = false,
+  onConfirmed,
 }: {
   group: ImpactGroup;
   enabled: boolean;
+  preview?: boolean;
+  onConfirmed: () => Promise<void>;
 }) {
-  const [currency, setCurrency] = useState<ImpactCurrency>("NGN"),
-    [amount, setAmount] = useState("10000");
+  const groupPath = `${project100Path}/groups/${group.id}`;
+  const [currency, setCurrency] = useState<ImpactCurrency>(group.country === "Nigeria" ? "NGN" : "USD");
+  const [amount, setAmount] = useState("");
   const [attribution, setAttribution] = useState<"personal" | "organisation">(
       "personal",
     ),
@@ -26,8 +32,9 @@ export function ContributionForm({
   const [review, setReview] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [paid, setPaid] = useState(false);
+    [paidId, setPaidId] = useState<string | null>(null);
   const reservation = useRef<{ signature: string; key: string } | null>(null);
+  const submitting = useRef(false);
   const input = {
     groupId: group.id,
     amount,
@@ -60,6 +67,7 @@ export function ContributionForm({
   }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (submitting.current) return;
     setError("");
     const idempotencyKey = reserveKey();
     const parsed = contributionSchema.safeParse({ ...input, idempotencyKey });
@@ -71,6 +79,7 @@ export function ContributionForm({
       setReview(true);
       return;
     }
+    submitting.current = true;
     setBusy(true);
     try {
       const body = await impactRequest("/api/member/project100/impact", {
@@ -81,13 +90,14 @@ export function ContributionForm({
           input: { ...input, idempotencyKey },
         }),
       });
-      if (body.status === "paid") {
-        setPaid(true);
+      if (body.status === "paid" && typeof body.contributionId === "string") {
+        setPaidId(body.contributionId);
         try {
           sessionStorage.removeItem(`project100-checkout:${group.id}`);
         } catch {
           /* optional */
         }
+        await onConfirmed();
       } else if (typeof body.checkoutUrl === "string") {
         try {
           sessionStorage.setItem(
@@ -110,99 +120,87 @@ export function ContributionForm({
         cause instanceof Error ? cause.message : "Checkout could not open.",
       );
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
-  if (paid)
+  if (paidId)
     return (
-      <section className="p100-panel p100-confirmed">
-        <CheckCircle2 size={32} />
-        <h2>Your support is part of the story.</h2>
-        <p>This contribution is confirmed for {group.name}.</p>
+      <section className="p100-panel p100-confirmed p100-give-confirmed" role="status">
+        <h2>{preview ? "Test contribution recorded" : "Contribution confirmed"}</h2>
+        <p>{preview ? "Your sample receipt is ready in your impact journey." : `Your contribution supports ${group.state ?? group.country}.`}</p>
         <Link
           className="p100-primary"
-          href={`/dashboard/me/project100-scholarship/groups/${group.id}`}
+          href={journeyRecordHref(group.id, "contribution", paidId)}
         >
-          Follow your group
-          <ArrowRight size={17} />
+          View my receipt
         </Link>
+      </section>
+    );
+  if (!group.active || !enabled)
+    return (
+      <section className="p100-panel p100-choice">
+        <h2>Contributions unavailable</h2>
+        <p className="p100-muted">
+          {group.active ? "Online checkout is currently unavailable." : "This community is closed to new contributions."}
+        </p>
       </section>
     );
   const suggestions =
     currency === "NGN"
-      ? ["5000", "10000", "25000", "100000"]
-      : ["10", "25", "50", "100"];
+      ? ["1000", "2500", "5000", "10000"]
+      : ["1", "5", "10", "25"];
   const parsed = contributionSchema.safeParse({
     ...input,
     idempotencyKey: "00000000-0000-4000-8000-000000000001",
   });
+  const displayAmount = parsed.success ? impactMoney(parsed.data.amountMinor, currency) : amount;
   return (
-    <form onSubmit={submit} className="p100-panel p100-contribution">
-      <span className="p100-kicker">
-        <Heart size={15} />
-        {review ? "Review your support" : "Every contribution moves us forward"}
-      </span>
-      <h2>
-        {review
-          ? "A clear destination. A shared purpose."
-          : "Give a little. Help change a chapter."}
-      </h2>
-      <div className="p100-destination">
-        <span>
-          Supporting <strong>{group.state ?? group.country}</strong>
-          <small>{group.name}</small>
-        </span>
+    <form onSubmit={submit} className="p100-panel p100-contribution p100-give-form">
+      <div className="p100-give-intro">
+        <h2>{review ? "Review your contribution" : "Give what you can"}</h2>
+        {!review && <Link className="p100-give-list-link" href={`${groupPath}/support#p100-confirmed-contributions`}>See who gave</Link>}
+        {preview && <p className="p100-muted">Local preview uses simulated payments.</p>}
       </div>
       {!review ? (
         <>
-          <fieldset disabled={busy}>
-            <legend>Contribution currency</legend>
-            <div className="p100-segment">
-              {(["NGN", "USD"] as const).map((c) => (
-                <button
-                  type="button"
-                  key={c}
-                  aria-pressed={currency === c}
-                  onClick={() => {
-                    setCurrency(c);
-                    setAmount(c === "NGN" ? "10000" : "25");
-                  }}
-                >
-                  {c === "NGN" ? "Naira · NGN" : "US dollar · USD"}
+          <div className="p100-give-amount">
+            <div className="p100-give-fields">
+              <label>
+                Your amount
+                <input
+                  required
+                  inputMode="decimal"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder="Enter an amount"
+                  aria-describedby="p100-currency-help"
+                />
+              </label>
+              <label>
+                Currency
+                <select value={currency} onChange={(e) => {
+                  setCurrency(e.target.value === "USD" ? "USD" : "NGN");
+                  setAmount("");
+                }}>
+                  <option value="NGN">NGN</option>
+                  <option value="USD">USD</option>
+                </select>
+              </label>
+            </div>
+            <p id="p100-currency-help" className="p100-fine">
+              {currency === "NGN" ? "Minimum ₦1,000." : "Minimum $1. Bachs shows any local currency conversion before you pay."}
+            </p>
+            <div className="p100-suggestions" role="group" aria-label="Suggested amounts">
+              {suggestions.map((a) => (
+                <button key={a} type="button" aria-pressed={amount === a} onClick={() => setAmount(a)}>
+                  {impactMoney(Number(a) * 100, currency)}
                 </button>
               ))}
             </div>
-          </fieldset>
-          <div className="p100-suggestions">
-            {suggestions.map((a) => (
-              <button
-                key={a}
-                type="button"
-                aria-pressed={amount === a}
-                onClick={() => setAmount(a)}
-              >
-                {impactMoney(Number(a) * 100, currency)}
-              </button>
-            ))}
           </div>
-          <label>
-            Your amount ({currency})
-            <input
-              required
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="Enter an amount"
-              aria-describedby="p100-currency-help"
-            />
-          </label>
-          <p id="p100-currency-help" className="p100-fine">
-            {currency === "NGN"
-              ? "Minimum ₦1,000. Checkout charges in naira."
-              : "Minimum $1. Bachs shows available local payment currencies and any conversion before you pay."}
-          </p>
           <fieldset>
-            <legend>Who is making this impact?</legend>
+            <legend>Credit this contribution to</legend>
             <div className="p100-radio-row">
               <label>
                 <input
@@ -246,9 +244,9 @@ export function ContributionForm({
               onChange={(e) => setAnonymous(e.target.checked)}
             />
             <span>
-              Show my contribution as anonymous to other members
+              Give anonymously
               <span className="p100-fine">
-                The Project100 team can still see the payment record.
+                {anonymous ? "Your amount appears under “Anonymous supporter”." : "Your chosen name and amount appear in the group’s list."}
               </span>
             </span>
           </label>
@@ -258,9 +256,7 @@ export function ContributionForm({
           <div>
             <dt>Contribution</dt>
             <dd>
-              {parsed.success
-                ? impactMoney(parsed.data.amountMinor, currency)
-                : amount}
+              {displayAmount}
             </dd>
           </div>
           <div>
@@ -288,18 +284,6 @@ export function ContributionForm({
           {error}
         </p>
       )}
-      {!group.active && (
-        <p className="p100-notice">
-          This community is closed to new support. Earlier contributions and
-          delivery records remain with the group.
-        </p>
-      )}
-      {!enabled && (
-        <p className="p100-notice">
-          Online contributions will open soon. Your group and its updates are
-          ready to explore.
-        </p>
-      )}
       <div className="p100-actions">
         {review && (
           <button
@@ -314,16 +298,8 @@ export function ContributionForm({
             Edit details
           </button>
         )}
-        <button
-          className="p100-primary"
-          disabled={busy || !enabled || !group.active}
-        >
-          {busy
-            ? "Opening secure checkout…"
-            : review
-              ? "Continue to secure payment"
-              : "Review my contribution"}
-          <ArrowRight size={17} />
+        <button className="p100-primary p100-give-cta" disabled={busy}>
+          {busy ? "Processing…" : !review ? "Continue to give" : preview ? "Simulate contribution" : `Give ${displayAmount} with Bachs`}
         </button>
       </div>
       {error.includes("expired") && (
@@ -345,9 +321,7 @@ export function ContributionForm({
         </button>
       )}
       <p className="p100-fine">
-        <LockKeyhole size={13} />
-        Payment is confirmed after Bachs verifies it. Earlier support stays with
-        its original community.
+        We count your contribution once payment is confirmed.
       </p>
     </form>
   );

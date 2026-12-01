@@ -1,32 +1,10 @@
 import sharp, { type OverlayOptions } from 'sharp'
 import path from 'node:path'
 import { FESTIVAL_DATE, FESTIVAL_VENUE } from '../festival/config'
+import { pagePdf } from "@/lib/documents/image-page-pdf"
 import { recommender } from './recommender'
 
 export type LetterInput = { kind: 'recommendation' | 'invitation'; name: string; recipient: string; purpose: string }
-
-// One A4 page containing the exact JPEG shown in the dashboard preview.
-function pagePdf(jpeg: Buffer) {
-  const content = 'q 595.28 0 0 841.89 0 0 cm /PageImage Do Q'
-  const objects = [
-    Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),
-    Buffer.from('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
-    Buffer.from('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /PageImage 4 0 R >> >> /Contents 5 0 R >>'),
-    Buffer.concat([Buffer.from(`<< /Type /XObject /Subtype /Image /Width 989 /Height 1400 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`), jpeg, Buffer.from('\nendstream')]),
-    Buffer.from(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`),
-  ]
-  const parts = [Buffer.from('%PDF-1.4\n')]
-  const offsets = ['0000000000 65535 f ']
-  let length = parts[0].length
-  objects.forEach((object, index) => {
-    offsets.push(String(length).padStart(10, '0') + ' 00000 n ')
-    const part = Buffer.concat([Buffer.from(`${index+1} 0 obj\n`), object, Buffer.from('\nendobj\n')])
-    parts.push(part)
-    length += part.length
-  })
-  parts.push(Buffer.from(`xref\n0 6\n${offsets.join('\n')}\ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${length}\n%%EOF\n`))
-  return Buffer.concat(parts)
-}
 
 export async function renderLetter(input: LetterInput, year?: string, demo = false) {
   return renderLetterPage(input, year, demo, false)

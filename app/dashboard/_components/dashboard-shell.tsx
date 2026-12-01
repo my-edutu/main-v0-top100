@@ -10,11 +10,13 @@ import { DashboardBottomNav } from './dashboard-bottom-nav'
 import { DashboardDesktopNav } from './dashboard-desktop-nav'
 import { MembershipStatusBanner } from './membership-status-banner'
 import { useDashboardMember } from '../_providers/dashboard-member'
+import { getProject100GroupNavigation } from '@/lib/project100/impact/navigation'
 import { top100DashboardTheme } from '@/lib/dashboard/theme'
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const { member } = useDashboardMember()
   const pathname = usePathname()
+  const project100Navigation = getProject100GroupNavigation(pathname)
   const awardDark =
     pathname === '/dashboard/me/award' ||
     pathname.startsWith('/dashboard/me/award/payment') ||
@@ -32,14 +34,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       {!fullScreenAwardConfirmation && <DashboardAppBar />}
       <div className={newPost ? 'min-h-[calc(100dvh-60px)]' : 'flex min-h-[calc(100dvh-60px)] items-start'}>
         {!newPost && !fullScreenAwardConfirmation && <DashboardDesktopNav />}
-        <main className={newPost || fullScreenAwardConfirmation || fullScreenWhatsAppGroup ? 'min-w-0 flex-1 p-0' : fullWidthSession ? 'min-w-0 flex-1 bg-white pb-[calc(92px+env(safe-area-inset-bottom))] lg:pb-8' : `min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-6 lg:py-6 xl:px-8 ${isFullWidthDetail ? '' : 'pb-[calc(92px+env(safe-area-inset-bottom))] lg:pb-8'}`}>
+        <main className={newPost || fullScreenAwardConfirmation || fullScreenWhatsAppGroup ? 'min-w-0 flex-1 p-0' : fullWidthSession ? 'min-w-0 flex-1 bg-white pb-[calc(92px+env(safe-area-inset-bottom))] lg:pb-8' : `min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-6 lg:py-6 xl:px-8 ${isFullWidthDetail ? '' : project100Navigation ? 'pb-[calc(108px+env(safe-area-inset-bottom))] lg:pb-[calc(108px+env(safe-area-inset-bottom))]' : 'pb-[calc(92px+env(safe-area-inset-bottom))] lg:pb-8'}`}>
           <div className={newPost || fullScreenAwardConfirmation ? 'min-h-[100dvh]' : fullScreenWhatsAppGroup || fullWidthSession ? 'min-h-[calc(100dvh-60px)]' : 'mx-auto max-w-[1280px] space-y-5'}>
             {!newPost && !fullScreenAwardConfirmation && (pathname === '/dashboard' || member.status !== 'pending') && <MembershipStatusBanner member={member} />}
             {children}
           </div>
         </main>
       </div>
-      {!newPost && !fullScreenAwardConfirmation && !isFullWidthDetail && <DashboardBottomNav />}
+      {!newPost && !fullScreenAwardConfirmation && !isFullWidthDetail && !project100Navigation && <DashboardBottomNav />}
     </div>
   )
 }

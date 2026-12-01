@@ -3,7 +3,9 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowUpRight, CheckCircle2, Shuffle } from "lucide-react";
 import PageHeader from "../components/PageHeader";
+import { project100Path } from "@/lib/project100/impact/navigation";
 import { CountrySettings } from "./country-settings";
+import { CommunityGoalEditor } from "./community-goal-editor";
 import { GroupContent } from "@/app/dashboard/_components/project100/group-content";
 import { GroupFunding } from "@/app/dashboard/_components/project100/group-funding";
 import {
@@ -65,14 +67,17 @@ export default function Project100AdminPage() {
         title="Project100 Scholarship"
         description="See what each community has raised, put a plan behind it, and record the support delivered."
         actions={
-          <button
-            className="p100-primary"
-            onClick={() => void groupMembers()}
-            disabled={grouping || !view}
-          >
-            <Shuffle size={17} />
-            {grouping ? "Grouping members…" : "Group members in one click"}
-          </button>
+          <div className="p100-actions">
+            <Link className="p100-secondary" href="/admin/project100-scholarship/candidates">Candidate referrals</Link>
+            <button
+              className="p100-primary"
+              onClick={() => void groupMembers()}
+              disabled={grouping || !view}
+            >
+              <Shuffle size={17} />
+              {grouping ? "Grouping members…" : "Group members in one click"}
+            </button>
+          </div>
         }
       />
       <LoadState
@@ -172,14 +177,16 @@ export default function Project100AdminPage() {
                   </span>
                   <h2>{group.name}</h2>
                 </div>
-                <Link
-                  className="p100-secondary"
-                  href={`/dashboard/me/project100-scholarship/groups/${group.id}/support`}
-                >
-                  Top up this community
-                  <ArrowUpRight size={16} />
-                </Link>
+                <div className="p100-actions">
+                  <Link className="p100-primary" href={`/admin/project100-scholarship/announcements/${group.id}`}>
+                    Community announcements
+                  </Link>
+                  <Link className="p100-secondary" href={`${project100Path}/groups/${group.id}/support`}>
+                    Top up this community <ArrowUpRight size={16} aria-hidden="true" />
+                  </Link>
+                </div>
               </div>
+              <CommunityGoalEditor key={group.id} groupId={group.id} />
               <GroupFunding group={group} view={view} />
               <Contributors view={view} reload={reload} />
               <div className="p100-admin-columns">

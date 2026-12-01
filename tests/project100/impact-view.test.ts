@@ -6,7 +6,7 @@ vi.mock("@/lib/media/storage", () => ({
   uploadMedia: vi.fn(),
   deleteMedia: vi.fn(),
 }));
-import { loadImpact, type ImpactDB } from "@/lib/project100/impact/server";
+import { loadImpact, loadImpactReportGoals, type ImpactDB } from "@/lib/project100/impact/server";
 describe("Project100 partial image availability", () => {
   it("retains confirmed funding and the journal caption when a photo cannot be signed", async () => {
     const view = {
@@ -41,5 +41,21 @@ describe("Project100 partial image availability", () => {
       image_url: null,
       image_unavailable: true,
     });
+  });
+});
+
+describe("Project100 report goals", () => {
+  it("only reads and returns the goal figures shown on the report", async () => {
+    const select = vi.fn().mockReturnValue({
+      overrideTypes: async () => ({
+        data: [{ group_id: "lagos", children: 10, target_minor: 30000, currency: "NGN" }],
+        error: null,
+      }),
+    });
+    const from = vi.fn().mockReturnValue({ select });
+    const goals = await loadImpactReportGoals({ from } as unknown as ImpactDB);
+    expect(from).toHaveBeenCalledWith("project100_community_goals");
+    expect(select).toHaveBeenCalledWith("group_id,children,target_minor,currency");
+    expect(goals).toEqual({ lagos: { children: 10, targetMinor: 30000, currency: "NGN" } });
   });
 });

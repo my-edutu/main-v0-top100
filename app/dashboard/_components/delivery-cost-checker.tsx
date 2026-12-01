@@ -52,6 +52,7 @@ export function DeliveryCostChecker({
   onQuoted,
   renderQuoteNextStep,
   additionalFields,
+  internationalRequestHref,
   nigeriaOnly = false,
   quoteDisclaimer,
   eyebrow = 'Award delivery',
@@ -72,6 +73,8 @@ export function DeliveryCostChecker({
   renderQuoteNextStep?: (draft: DeliveryQuoteDraft, quote: DeliveryPreviewQuote | null) => ReactNode
   /** Optional fields rendered inside the same form, before destination fields. */
   additionalFields?: ReactNode
+  /** Send international destinations to a manual request instead of quoting in this form. */
+  internationalRequestHref?: string
   /** Lock the checker to Nigeria while retaining the existing all-country checker elsewhere. */
   nigeriaOnly?: boolean
   quoteDisclaimer?: ReactNode
@@ -105,6 +108,7 @@ export function DeliveryCostChecker({
   const selectedCountry = nigeriaOnly ? 'Nigeria' : country
   const countryCode = deliveryCountry(selectedCountry)?.code ?? 'NG'
   const domestic = countryCode === 'NG'
+  const manualInternational = !domestic && Boolean(internationalRequestHref)
   const options = locationData?.countryCode === countryCode ? locationData.options : null
   const locationMessage = locationError?.countryCode === countryCode ? locationError.message : ''
   const locationsLoading = !options && !locationMessage
@@ -117,13 +121,14 @@ export function DeliveryCostChecker({
   }
 
   useEffect(() => {
+    if (manualInternational) return
     const controller = new AbortController()
     fetch(`/api/member/award/delivery-options?${new URLSearchParams({ countryCode })}`, { signal: controller.signal, cache: 'no-store' })
       .then(async response => { const body = await response.json(); if (!response.ok || !Array.isArray(body.regions)) throw new Error('Unavailable'); return body as DeliveryLocationOptions })
       .then(data => { if (!controller.signal.aborted) { setLocationData({ countryCode, options: data }); setLocationError(null) } })
       .catch(() => { if (!controller.signal.aborted) setLocationError({ countryCode, message: 'Location choices could not be loaded. You can enter your region and city manually.' }) })
     return () => controller.abort()
-  }, [countryCode])
+  }, [countryCode, manualInternational])
 
   useEffect(() => {
     if (!quote) return
@@ -167,7 +172,7 @@ export function DeliveryCostChecker({
 
   async function requestQuote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (quoteUnavailable) return
+    if (quoteUnavailable || manualInternational) return
     if (busy.current) return
     busy.current = true
     setLoading(true)
@@ -240,6 +245,12 @@ export function DeliveryCostChecker({
               <div className="flex min-h-12 items-center rounded-xl border border-stone-300 bg-stone-50 px-3 text-base text-[#171412]">Nigeria</div>
               <p className="text-xs leading-5 text-stone-600">Online award delivery checkout is currently available within Nigeria.</p>
             </div>}
+            {manualInternational ? (
+              <div className="space-y-3">
+                <p className="text-sm leading-6 text-stone-700">Our team is preparing international shipping quotes. Submit your recipient and address details for {country} so we can follow up with your quote.</p>
+                <Link href={`${internationalRequestHref}?country=${countryCode}`} className={actionClass}>Enter international delivery details</Link>
+              </div>
+            ) : <>
             {options?.quoteCountries && <div className="delivery-coverage">
               {quoteUnavailable && <p role="status">GIG automatic pricing is not enabled for {country} on our account. {!renderQuoteNextStep && <a href={`mailto:nigeriatop100@gmail.com?subject=${encodeURIComponent(`Award delivery quote to ${country}`)}`}>Contact Top100 for a delivery quote.</a>}</p>}
               <details><summary>Countries with automatic pricing</summary><p>{options.quoteCountries.map(code => deliveryCountry(code)?.name ?? code).join(', ')}. Rates depend on your exact destination.</p></details>
@@ -332,8 +343,9 @@ export function DeliveryCostChecker({
               {loading ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <MapPin className="h-4 w-4" aria-hidden="true" />}
               {loading ? 'Checking delivery cost…' : 'Check delivery cost'}
             </button>}
+            </>}
           </fieldset>
-          <p className="mt-4 text-xs leading-5 text-stone-600">{quoteDisclaimer ?? (quoteEndpoint === '/api/member/award/delivery-quote' ? 'This check does not save your address, take payment or book delivery. Prices can change before delivery is arranged.' : 'Your destination is saved with this quote. No payment is taken and delivery is not booked until you confirm payment.')}</p>
+          {!manualInternational && <p className="mt-4 text-xs leading-5 text-stone-600">{quoteDisclaimer ?? (quoteEndpoint === '/api/member/award/delivery-quote' ? 'This check does not save your address, take payment or book delivery. Prices can change before delivery is arranged.' : 'Your destination is saved with this quote. No payment is taken and delivery is not booked until you confirm payment.')}</p>}
         </form>
       </div>
 
