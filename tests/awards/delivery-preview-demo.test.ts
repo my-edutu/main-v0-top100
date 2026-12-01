@@ -23,7 +23,7 @@ const headers = { host: 'localhost:3025', cookie: `${DEV_DASHBOARD_COOKIE}=${DEV
 const destination = { addressLine1: '12 Test Street', state: 'Lagos', city: 'Ikeja', country: 'Nigeria' }
 
 describe('local delivery price preview', () => {
-  it('uses the live courier amount when enabled locally, with no sample fallback or order mutation', async () => {
+  it('uses the live member delivery price when enabled locally, with no sample fallback or order mutation', async () => {
     vi.stubEnv('DEV_DASHBOARD_LIVE_DELIVERY_QUOTES', 'true')
     const store = createDemoDashboardStore()
     const response = await handleDemoMemberRequest(new NextRequest('http://localhost:3025/api/member/award/delivery-quote', {
@@ -31,7 +31,7 @@ describe('local delivery price preview', () => {
     }), ['award', 'delivery-quote'], store, 'development')
     expect(response.status).toBe(200)
     const body = await response.json()
-    expect(body.quote.amountMinor).toBe(432100)
+    expect(body.quote.amountMinor).toBe(632100)
     expect(body.quote).not.toHaveProperty('sample')
     expect(live.quote).toHaveBeenCalledWith(expect.objectContaining(destination))
     expect(store.awardOrder).toBeNull()
@@ -59,8 +59,8 @@ describe('local delivery price preview', () => {
     expect(live.quote).not.toHaveBeenCalled()
   })
   it.each([
-    { country: 'Nigeria', state: 'Lagos', city: 'Ikeja', amountMinor: 750000 },
-    { country: 'Canada', state: 'Ontario', city: 'Toronto', amountMinor: 9000000 },
+    { country: 'Nigeria', state: 'Lagos', city: 'Ikeja', amountMinor: 950000 },
+    { country: 'Canada', state: 'Ontario', city: 'Toronto', amountMinor: 9200000 },
   ])('returns a clearly labelled sample quote for $country without creating an award order', async location => {
     const store = createDemoDashboardStore()
     const response = await handleDemoMemberRequest(new NextRequest('http://localhost:3025/api/member/award/delivery-quote', {
@@ -83,7 +83,7 @@ describe('local delivery price preview', () => {
       method: 'POST', headers, body: JSON.stringify({ state: 'Lagos', city: 'Ikeja', deliveryMode: 'service_centre', serviceCentreId: 9001 }),
     }), ['award', 'delivery-quote'], store, 'development')
     expect(quote.status).toBe(200)
-    expect(await quote.json()).toMatchObject({ quote: { sample: true, amountMinor: 500000, deliveryMode: 'service_centre' } })
+    expect(await quote.json()).toMatchObject({ quote: { sample: true, amountMinor: 700000, deliveryMode: 'service_centre' } })
     expect(store.awardOrder).toBeNull()
   })
 })

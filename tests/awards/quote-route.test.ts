@@ -136,8 +136,8 @@ describe('POST /api/member/award/quote', () => {
     }))
     expect(inserted).toMatchObject({
       status: 'quoted',
-      shipping_amount_kobo: 350_000,
-      total_amount_kobo: 2_350_000,
+      shipping_amount_kobo: 550_000,
+      total_amount_kobo: 2_550_000,
     })
     expect(inserted?.gig_quote).toEqual({
       raw: { data: { data: { GrandTotal: 3500 } } },
@@ -173,7 +173,7 @@ describe('POST /api/member/award/quote', () => {
       deliveryMode: 'service_centre',
       serviceCentreId: 18,
     }))
-    expect(inserted).toMatchObject({ status: 'quoted', shipping_amount_kobo: 250_000 })
+    expect(inserted).toMatchObject({ status: 'quoted', shipping_amount_kobo: 450_000 })
     expect(inserted?.gig_quote).toEqual(expect.objectContaining({
       delivery: expect.objectContaining({ mode: 'service_centre', serviceCentreId: 18 }),
     }))

@@ -40,6 +40,9 @@ import type { AwardPaymentCurrency } from '@/lib/payments/bachs/types'
 import { opportunityDeadlineDay } from '@/lib/opportunities/types'
 import { interestSchema } from '@/lib/programme-manager/interest'
 import { AWARD_COUPON_QUOTE } from '@/lib/awards/payment-price'
+import { totalKobo } from '@/lib/awards/money'
+
+const DEMO_HOME_DELIVERY_PRICE_KOBO = 950_000
 
 function routeAwardeeJourney(request: NextRequest, store: DemoDashboardStore) {
   if (request.method === 'GET') {
@@ -576,7 +579,7 @@ async function routeAward(request: NextRequest, path: string[], store: DemoDashb
       return json({ message: 'Choose the sample GIG centre for this preview.' }, 400)
     // Deterministic, explicitly labelled demo data. No provider or order mutation.
     return json({ quote: {
-      amountMinor: details.countryCode !== 'NG' ? 9_000_000 : details.deliveryMode === 'home' ? 750_000 : 500_000,
+      amountMinor: details.countryCode !== 'NG' ? 9_200_000 : details.deliveryMode === 'home' ? DEMO_HOME_DELIVERY_PRICE_KOBO : 700_000,
       currency: 'NGN', deliveryMode: details.deliveryMode, sample: true,
       ...(details.countryCode !== 'NG' ? { international: true } : {}),
       destination: [details.addressLine1, details.city, details.state, details.country].filter(Boolean).join(', '),
@@ -722,8 +725,8 @@ async function routeAward(request: NextRequest, path: string[], store: DemoDashb
       country: String(body.country ?? ''),
       postalCode: String(body.postalCode ?? ''),
       awardAmountKobo: awardPriceKobo,
-      shippingAmountKobo: 750_000,
-      totalAmountKobo: 3_250_000,
+      shippingAmountKobo: DEMO_HOME_DELIVERY_PRICE_KOBO,
+      totalAmountKobo: totalKobo(awardPriceKobo, DEMO_HOME_DELIVERY_PRICE_KOBO),
       currency: 'NGN',
       quoteExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       waybill: null,

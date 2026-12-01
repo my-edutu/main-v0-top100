@@ -300,8 +300,8 @@ describe('interactive local dashboard demo API', () => {
       state: 'Lagos',
       country: 'Nigeria',
     })
-    expect(quote.data.order.shippingAmountKobo).toBe(750000)
-    expect(quote.data.order.totalAmountKobo).toBe(3250000)
+    expect(quote.data.order.shippingAmountKobo).toBe(950000)
+    expect(quote.data.order.totalAmountKobo).toBe(3450000)
 
     const awaitingClaim = await call(store, 'GET', 'award')
     expect(awaitingClaim.data.needsClaim).toBe(true)

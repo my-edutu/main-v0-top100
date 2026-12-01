@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/server'
 import { getAwardPaymentView } from '@/lib/awards/payment-server'
+import { memberDeliveryPriceKobo } from '@/lib/awards/money'
 import { getCourier } from '@/lib/courier'
 import { isNigerianCoordinate } from '@/lib/geocoding/geoapify'
 import { bachsConfig } from '@/lib/payments/bachs/config'
@@ -127,9 +128,10 @@ export async function saveDeliveryQuote(member: { id: string; email?: string | n
   if (courier.name !== 'gig') throw new DeliveryError(503, 'GIG delivery is temporarily unavailable.')
   const quote = await courier.quote(input)
   if (!quote.ok) throw new DeliveryError(quote.code === 'carrier_error' ? 502 : 422, quote.reason)
-  if (!Number.isSafeInteger(quote.shippingKobo) || quote.shippingKobo <= 0 || (quote.currency && quote.currency !== 'NGN')) throw new DeliveryError(502, 'GIG did not return a valid naira delivery price.')
+  const amountMinor = memberDeliveryPriceKobo(quote.shippingKobo, quote.currency)
+  if (amountMinor === null) throw new DeliveryError(502, 'GIG did not return a valid naira delivery price.')
   validateResolved(quote.delivery)
-  const row = await rpc(db, 'save_award_delivery_quote', { p_member: member.id, p_input: { ...input, email: member.email }, p_delivery: quote.delivery, p_amount: quote.shippingKobo, p_carrier: quote.raw })
+  const row = await rpc(db, 'save_award_delivery_quote', { p_member: member.id, p_input: { ...input, email: member.email }, p_delivery: quote.delivery, p_amount: amountMinor, p_carrier: quote.raw })
   if (!row) throw new DeliveryError(503, 'Your delivery quote could not be saved. Please try again.')
   return { delivery: deliveryView(row), quote: { amountMinor: Number(row.amount_minor), currency: 'NGN' as const, deliveryMode: row.resolved_delivery.mode, destination: row.resolved_delivery.formattedAddress } }
 }

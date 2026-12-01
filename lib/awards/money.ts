@@ -4,6 +4,7 @@
 // on real money are unacceptable.
 
 export const KOBO_PER_NAIRA = 100
+const DELIVERY_PRICE_INCREASE_KOBO = 2_000 * KOBO_PER_NAIRA
 
 /** ₦20,000, the standing Africa Future Leaders award price. */
 export const DEFAULT_AWARD_PRICE_KOBO = 2_000_000
@@ -37,6 +38,13 @@ export function totalKobo(awardKobo: number, shippingKobo: number): number {
   assertKobo(awardKobo, 'award amount')
   assertKobo(shippingKobo, 'shipping amount')
   return awardKobo + shippingKobo
+}
+
+/** The member-facing price for a fresh carrier quote in kobo. */
+export function memberDeliveryPriceKobo(carrierKobo: number, currency = 'NGN'): number | null {
+  if (currency !== 'NGN' || !Number.isSafeInteger(carrierKobo) || carrierKobo <= 0) return null
+  const price = carrierKobo + DELIVERY_PRICE_INCREASE_KOBO
+  return Number.isSafeInteger(price) ? price : null
 }
 
 /** Render kobo as naira for display: 2_000_000 -> "₦20,000". */

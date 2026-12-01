@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { getCurrentUser } from '@/lib/auth-server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { checkRateLimit, RATE_LIMITS, createRateLimitResponse } from '@/lib/rate-limit'
-import { awardPriceKobo, totalKobo } from '@/lib/awards/money'
+import { awardPriceKobo, memberDeliveryPriceKobo, totalKobo } from '@/lib/awards/money'
 import { quoteExpiresAt } from '@/lib/awards/quote'
 import { getCourier, type QuoteResult } from '@/lib/courier'
 import { isNigeria, nigeriaState } from '@/lib/awards/locations'
@@ -150,9 +150,11 @@ export async function POST(request: NextRequest) {
   }
 
   if (quote.ok) {
+    const shippingAmountKobo = memberDeliveryPriceKobo(quote.shippingKobo, quote.currency)
+    if (shippingAmountKobo === null) return NextResponse.json({ message: 'GIG did not return a valid naira delivery price.' }, { status: 502 })
     columns.status = 'quoted'
-    columns.shipping_amount_kobo = quote.shippingKobo
-    columns.total_amount_kobo = totalKobo(award, quote.shippingKobo)
+    columns.shipping_amount_kobo = shippingAmountKobo
+    columns.total_amount_kobo = totalKobo(award, shippingAmountKobo)
     // `gig_quote` is ours, not GIG's: keep the carrier payload plus the exact
     // verified destination. The booking webhook reads `delivery` back so a
     // service-centre order is booked to the same centre it was priced for.

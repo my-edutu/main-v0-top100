@@ -46,11 +46,11 @@ beforeEach(() => {
 })
 
 describe('standalone delivery cost check', () => {
-  it('returns a live home quote for an unpaid member with no order', async () => {
+  it('returns the full home delivery price for an unpaid member with no order', async () => {
     const response = await POST(request(address))
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ quote: {
-      amountMinor: 350_000, currency: 'NGN', deliveryMode: 'home', destination: resolved.formattedAddress,
+      amountMinor: 550_000, currency: 'NGN', deliveryMode: 'home', destination: resolved.formattedAddress,
     } })
     expect(response.headers.get('Cache-Control')).toBe('private, no-store')
   })
@@ -63,7 +63,7 @@ describe('standalone delivery cost check', () => {
   it('routes a foreign address to outbound international pricing without Nigerian geocoding', async () => {
     const response = await POST(request({ addressLine1: '12 Test Street', city: 'Toronto', state: 'Ontario', provinceCode: 'ON', countryCode: 'CA', postalCode: 'M5V 3L9' }))
     expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ quote: { international: true, amountMinor: 8_500_000, currency: 'NGN' } })
+    expect(await response.json()).toMatchObject({ quote: { international: true, amountMinor: 8_700_000, currency: 'NGN' } })
     expect(mocks.international).toHaveBeenCalledWith(expect.objectContaining({ countryCode: 'CA', country: 'Canada', provinceCode: 'ON' }))
     expect(mocks.courier.quote).not.toHaveBeenCalled()
   })
@@ -77,7 +77,7 @@ describe('standalone delivery cost check', () => {
     }))
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ quote: {
-      amountMinor: 250_000, currency: 'NGN', deliveryMode: 'service_centre', destination: 'GIG Ikotun centre',
+      amountMinor: 450_000, currency: 'NGN', deliveryMode: 'service_centre', destination: 'GIG Ikotun centre',
     } })
   })
 

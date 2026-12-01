@@ -2,12 +2,22 @@ import { getCourier } from '@/lib/courier'
 import { listGigServiceCentres } from '@/lib/courier/gig'
 import { quoteGigInternationalDelivery } from '@/lib/courier/gig-international'
 import type { DeliveryPreviewInput, DeliveryPreviewQuote } from './delivery-preview'
+import { memberDeliveryPriceKobo } from './money'
 
 type PreviewResult = { ok: true; quote: DeliveryPreviewQuote } | { ok: false; status: number; code: string; message: string }
 
-/** Shared read-only carrier pricing for authenticated members and opted-in local previews. */
+/** Shared read-only delivery pricing for authenticated members and opted-in local previews. */
 export async function getLiveDeliveryPreview(details: DeliveryPreviewInput): Promise<PreviewResult> {
-  if (details.countryCode !== 'NG') return quoteGigInternationalDelivery(details)
+  if (details.countryCode !== 'NG') {
+    const result = await quoteGigInternationalDelivery(details)
+    if (!result.ok) return result
+    const amountMinor = memberDeliveryPriceKobo(result.quote.amountMinor, result.quote.currency)
+    if (amountMinor === null) return {
+      ok: false, status: 502, code: 'carrier_error',
+      message: 'International delivery pricing is temporarily unavailable. Please try again shortly or contact Top100.',
+    }
+    return { ok: true, quote: { ...result.quote, amountMinor } }
+  }
   const courier = getCourier()
   if (courier.name !== 'gig') return {
     ok: false, status: 503, code: 'configuration',
@@ -25,10 +35,10 @@ export async function getLiveDeliveryPreview(details: DeliveryPreviewInput): Pro
       ok: false, status: quote.code === 'carrier_error' ? 502 : 422,
       code: quote.code ?? 'quote_failed', message: quote.reason,
     }
-    if (!Number.isSafeInteger(quote.shippingKobo) || quote.shippingKobo <= 0 || (quote.currency && quote.currency !== 'NGN'))
-      throw new Error('Unusable carrier price')
+    const amountMinor = memberDeliveryPriceKobo(quote.shippingKobo, quote.currency)
+    if (amountMinor === null) throw new Error('Unusable carrier price')
     return { ok: true, quote: {
-      amountMinor: quote.shippingKobo, currency: 'NGN',
+      amountMinor, currency: 'NGN',
       deliveryMode: quote.delivery.mode, destination: quote.delivery.formattedAddress,
     } }
   } catch {

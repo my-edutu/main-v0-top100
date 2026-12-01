@@ -91,6 +91,18 @@ describe('separately paid delivery', () => {
     await expect(saveDeliveryQuote({ id: 'member-1', email: 'member@example.com' }, { ...row.quote_input, email: undefined, amountMinor: 1 }, db)).rejects.toMatchObject({ status: 400 })
     expect(state.quote).not.toHaveBeenCalled(); expect(db.rpc).not.toHaveBeenCalled()
   })
+  it('saves the full member delivery price for checkout and retains the original carrier quote', async () => {
+    const db = database(null)
+    const { email, ...input } = row.quote_input
+    const raw = { GrandTotal: 5135.50 }
+    state.quote.mockResolvedValue({ ok: true, shippingKobo: 513_550, currency: 'NGN', delivery: row.resolved_delivery, raw })
+    db.rpc.mockResolvedValueOnce({ data: { ...row, status: 'quoted', amount_minor: 713_550 }, error: null })
+
+    const result = await saveDeliveryQuote({ id: 'member-1', email }, input, db)
+
+    expect(db.rpc).toHaveBeenCalledWith('save_award_delivery_quote', expect.objectContaining({ p_amount: 713_550, p_carrier: raw }))
+    expect(result).toMatchObject({ delivery: { amountMinor: 713_550 }, quote: { amountMinor: 713_550 } })
+  })
   it('blocks a new quote for an unconfirmed award fee', async () => {
     const db = database(null); state.payment.mockResolvedValue({ status: 'pending', confirmedPayment: null })
     const { email, ...input } = row.quote_input
