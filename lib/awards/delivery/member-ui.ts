@@ -43,7 +43,18 @@ export function parseIncludedDelivery(value: unknown): IncludedDeliveryView | nu
       trackingUrl = null
     }
   }
-  return { waybill, trackingUrl }
+  const trackingStatus = nullableText(record.trackingStatus, 80)
+  const trackingDescription = nullableText(record.trackingDescription, 500)
+  const trackingCheckedAt = nullableText(record.trackingCheckedAt, 80)
+  const trackingEventAt = nullableText(record.trackingEventAt, 80)
+  return {
+    waybill,
+    trackingUrl,
+    ...(trackingStatus ? { trackingStatus } : {}),
+    ...(trackingDescription ? { trackingDescription } : {}),
+    ...(trackingCheckedAt ? { trackingCheckedAt } : {}),
+    ...(trackingEventAt ? { trackingEventAt } : {}),
+  }
 }
 
 export function shouldShowIncludedDelivery(includedDelivery: IncludedDeliveryView | null, delivery: DeliveryOrderView | null) {

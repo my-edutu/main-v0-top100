@@ -176,6 +176,19 @@ function responseObject(value: unknown): BachsCheckoutResponse {
   return value as BachsCheckoutResponse
 }
 
+export function trustedBachsCheckoutUrl(checkoutUrl: string, checkoutHosts: ReadonlySet<string>): string {
+  let url: URL
+  try {
+    url = new URL(checkoutUrl)
+  } catch {
+    throw new BachsCheckoutError('Bachs checkout URL is invalid.', null, false)
+  }
+  if (url.protocol !== 'https:' || url.port || url.username || url.password || url.search || url.hash || !checkoutHosts.has(url.hostname.toLowerCase())) {
+    throw new BachsCheckoutError('Bachs checkout URL is outside the configured allowlist.', null, false)
+  }
+  return url.toString()
+}
+
 function parseSession(response: unknown, config: BachsConfig, now: Date, recover = false): BachsCheckoutSession {
   const payload = responseObject(response)
   const checkoutId = asNonEmptyString(payload.checkout_id, 'Bachs checkout_id', 255)
@@ -191,20 +204,10 @@ function parseSession(response: unknown, config: BachsConfig, now: Date, recover
     throw new BachsCheckoutError('Bachs checkout session has invalid or expired timestamps.', null, false)
   }
 
-  let url: URL
-  try {
-    url = new URL(checkoutUrl)
-  } catch {
-    throw new BachsCheckoutError('Bachs checkout URL is invalid.', null, false)
-  }
-  const checkoutHosts = config.checkoutHosts
-  if (url.protocol !== 'https:' || url.port || url.username || url.password || url.search || url.hash || !checkoutHosts.has(url.hostname.toLowerCase())) {
-    throw new BachsCheckoutError('Bachs checkout URL is outside the configured allowlist.', null, false)
-  }
 
   return {
     checkoutId,
-    checkoutUrl: url.toString(),
+    checkoutUrl: trustedBachsCheckoutUrl(checkoutUrl, config.checkoutHosts),
     status: status as BachsCheckoutSession['status'],
     createdAt,
     expiresAt,

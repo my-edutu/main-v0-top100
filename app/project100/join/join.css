@@ -1,0 +1,24 @@
+.p100-guest-entry {
+  background: #fcf8ee;
+  color: #231a12;
+  min-height: 100dvh;
+  padding: clamp(16px, 5vw, 56px);
+}
+.p100-guest-entry-card { max-width: 610px; margin-inline: auto; background: #fff; border-radius: 23px; overflow: hidden; }
+.p100-guest-entry-cover { min-height: clamp(130px, 36vw, 205px); position: relative; isolation: isolate; display: grid; align-content: end; padding: 20px 25px; background: #2c2015; }
+.p100-guest-entry-cover img { z-index: -2; object-position: center 45%; }
+.p100-guest-entry-cover::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(transparent 30%, #1e160deb); }
+.p100-guest-entry-cover span { color: #fff; font-size: 15px; font-weight: 600; }
+.p100-guest-entry-body { padding: clamp(17px, 5vw, 30px); display: grid; gap: 14px; }
+.p100-guest-entry-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
+.p100-guest-entry-heading h1 { font-size: clamp(24px, 5vw, 34px); line-height: 1.14; letter-spacing: -.04em; font-weight: 650; }
+.p100-guest-entry p { color: #605447; font-size: 14px; line-height: 1.55; }
+.p100-guest-entry form { display: grid; gap: 12px; }
+.p100-guest-entry form label { display: grid; gap: 5px; font-size: 14px; font-weight: 550; }
+.p100-guest-entry :is(input, select) { min-height: 44px; border-radius: 10px; border: 1px solid #e1d9cc; background: #fffdf9; padding: 8px 11px; }
+.p100-guest-entry input { width: 100%; min-width: 0; }
+.p100-guest-entry-primary { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 10px; border-radius: 11px; background: #ffdf45; color: #2a2108; font-weight: 650; }
+.p100-guest-entry-primary:disabled { opacity: .6; }
+.p100-guest-entry-text-action { justify-self: start; color: #843b20; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.p100-guest-entry .p100-guest-entry-error { color: #a02a17; }
+.p100-guest-entry :is(input, select, button, a):focus-visible { outline: 2px solid #713518; outline-offset: 2px; }

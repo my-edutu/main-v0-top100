@@ -1,32 +1,33 @@
 "use client";
 
 import { useProject100Locale } from "./language";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 
 import { project100Path } from "@/lib/project100/impact/navigation";
-import type { ImpactGroup } from "@/lib/project100/impact/types";
+import { isImpactDestination, type ImpactGroup } from "@/lib/project100/impact/types";
 import { memberImpactEndpoint, memberImpactUrl, useProject100Reads } from "./impact-data";
+import { Project100Page } from "./page-toolbar";
 import { impactRequest } from "./shared";
 
-export function JoinForm({ groups }: { groups: ImpactGroup[] }) {
+export function JoinForm({ groups, children }: { groups: ImpactGroup[]; children?: ReactNode }) {
   const { t, language } = useProject100Locale();
   const router = useRouter();
   const reads = useProject100Reads();
   const [country, setCountry] = useState("");
   const [groupId, setGroupId] = useState("");
-  const [step, setStep] = useState<"country" | "region" | "confirm">("country");
+  const [step, setStep] = useState<"country" | "state" | "confirm">("country");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const activeGroups = groups.filter(group => group.active);
-  const countries = [...new Set(activeGroups.map(group => group.country))]
+  const destinations = groups.filter(isImpactDestination);
+  const countries = [...new Set(destinations.map(group => group.country))]
     .sort((left, right) => t(left).localeCompare(t(right), language));
-  const regions = activeGroups.filter(group => group.country === country)
-    .sort((left, right) => (left.state ?? left.name).localeCompare(right.state ?? right.name));
-  const selected = regions.find(group => group.id === groupId);
-  const requiresRegion = regions.length > 1 || regions.some(group => group.state);
-  const totalSteps = requiresRegion ? 3 : 2;
+  const countryGroups = destinations.filter(group => group.country === country)
+    .sort((left, right) => (left.state ?? "").localeCompare(right.state ?? "", language));
+  const requiresState = country === "Nigeria";
+  const selected = requiresState ? countryGroups.find(group => group.id === groupId) : countryGroups[0];
+  const totalSteps = requiresState ? 3 : 2;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,17 +35,11 @@ export function JoinForm({ groups }: { groups: ImpactGroup[] }) {
     setError("");
 
     if (step === "country") {
-      if (!regions.length) return;
-      if (requiresRegion) {
-        setStep("region");
-      } else {
-        setGroupId(regions[0].id);
-        setStep("confirm");
-      }
+      if (countryGroups.length) setStep(requiresState ? "state" : "confirm");
       return;
     }
     if (!selected) return;
-    if (step === "region") {
+    if (step === "state") {
       setStep("confirm");
       return;
     }
@@ -65,10 +60,17 @@ export function JoinForm({ groups }: { groups: ImpactGroup[] }) {
     }
   }
 
-  return (
+  const back = step === "country" ? undefined : {
+    label: t("Back"), disabled: busy, onClick: () => {
+      setError("");
+      setStep(step === "confirm" && requiresState ? "state" : "country");
+    },
+  };
+
+  const form = (
     <form onSubmit={submit} className="p100-panel p100-choice">
       <p className="p100-kicker">{t("Step {current} of {total}", {
-        current: step === "country" ? 1 : step === "region" ? 2 : totalSteps, total: totalSteps,
+        current: step === "country" ? 1 : step === "state" ? 2 : totalSteps, total: totalSteps,
       })}</p>
       {step === "country" && <>
         <h2>{t("Which country would you like to support?")}</h2>
@@ -86,37 +88,36 @@ export function JoinForm({ groups }: { groups: ImpactGroup[] }) {
           </label>
         </div>
       </>}
-      {step === "region" && <>
-        <h2>{t("Choose a state or group")}</h2>
-        <p className="p100-muted">{t("You’re choosing where to support in {country}.", { country: t(country) })}</p>
+      {step === "state" && <>
+        <h2>{t("Where in Nigeria would you like to support?")}</h2>
         <div className="p100-form-grid">
           <label>
-            {t("Impact state or group")}
+            {t("State or FCT")}
             <select required value={groupId} onChange={event => setGroupId(event.target.value)}>
-              <option value="">{t("Select a state or group")}</option>
-              {regions.map(group => <option key={group.id} value={group.id}>{group.state ?? (language === "fr" ? t(group.country) : group.name)}</option>)}
+              <option value="">{t("Choose a state or the FCT")}</option>
+              {countryGroups.map(group => <option key={group.id} value={group.id}>{t(group.state ?? group.name)}</option>)}
             </select>
           </label>
         </div>
       </>}
       {step === "confirm" && selected && <>
         <h2>{t("Confirm your impact group")}</h2>
-        <p className="p100-destination"><strong>{language === "fr" ? t(selected.state ?? selected.country) : selected.name}</strong>{selected.state && ` · ${t(selected.country)}`}</p>
+        <p className="p100-destination"><strong>{selected.state
+          ? `${t(selected.state)} · ${t("Nigeria")}`
+          : t("{country} Project100 community", { country: t(selected.country) })}</strong></p>
         <p className="p100-muted">
           {t("Your choice is permanent once you confirm. You’ll return to this group’s funding, projects and members whenever you open Project100.")}
         </p>
       </>}
       {error && <p className="p100-error" role="alert">{t(error)}</p>}
       <div className="p100-actions">
-        {step !== "country" && <button type="button" className="p100-secondary" disabled={busy} onClick={() => {
-          setError("");
-          setStep(step === "confirm" && requiresRegion ? "region" : "country");
-        }}>{t("Back")}</button>}
-        <button className="p100-primary" disabled={busy || (step === "country" ? !country : !selected)}>
+        <button className="p100-primary" disabled={busy || (step === "country" ? !countryGroups.length : !selected)}>
           {busy ? t("Confirming…") : step === "confirm" ? t("Confirm and join") : t("Continue")}
           <ArrowRight size={17} aria-hidden="true" />
         </button>
       </div>
     </form>
   );
+
+  return <Project100Page title={t("Project100 Scholarship")} back={back}>{children}{form}</Project100Page>;
 }

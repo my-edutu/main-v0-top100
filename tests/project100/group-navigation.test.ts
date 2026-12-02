@@ -18,6 +18,8 @@ describe("Project100 group navigation", () => {
     ["/support", "contribute"],
     ["/give", "contribute"],
     ["/journey", "overview"],
+    ["/journey/contribution/00000000-0000-4000-8000-000000000001", "contribute"],
+    ["/journey/contribution/00000000-0000-4000-8000-000000000001/", "contribute"],
     ["/journey/candidate/00000000-0000-4000-8000-000000000001", "overview"],
     ["/candidate", "overview"],
     ["/photos", "overview"],

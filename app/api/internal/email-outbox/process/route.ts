@@ -54,13 +54,24 @@ export async function POST(request: NextRequest) {
     try {
       const { data: recipient, error: recipientError } = await db
         .from('profiles')
-        .select('email,full_name,notification_prefs,membership_status')
+        .select('email,full_name,notification_prefs,membership_status,role')
         .eq('id', job.recipient_id)
         .maybeSingle()
       if (recipientError) throw new Error(`Could not load recipient: ${recipientError.message}`)
 
       const prefs = (recipient?.notification_prefs ?? {}) as Record<string, unknown>
-      if (!recipient?.email || (job.kind === 'direct_message' && prefs.messageAlerts === false) || (job.kind === 'project100_community_reminder' && (prefs.project100CommunityReminders !== true || recipient.membership_status !== 'approved'))) {
+      let guestEmail: string | undefined
+      if (job.kind === 'project100_community_reminder' && recipient?.role === 'guest' &&
+        recipient.membership_status === 'pending' && prefs.project100CommunityReminders === true) {
+        const { data: guest, error: guestError } = await db.from('project100_guest_accounts')
+          .select('email').eq('profile_id', job.recipient_id).is('revoked_at', null).maybeSingle()
+        if (guestError) throw new Error('Could not check Project100 guest email.')
+        guestEmail = guest?.email
+      }
+      const email = guestEmail ?? recipient?.email
+      if (!email || (job.kind === 'direct_message' && prefs.messageAlerts === false) ||
+        (job.kind === 'project100_community_reminder' &&
+          (prefs.project100CommunityReminders !== true || (!guestEmail && recipient?.membership_status !== 'approved')))) {
         await finish(db, job.id, true)
         deferred += 1
         continue
@@ -81,7 +92,7 @@ export async function POST(request: NextRequest) {
           continue
         }
         message = buildDmNotification({
-          recipientName: recipient.full_name ?? 'there',
+          recipientName: recipient?.full_name ?? 'there',
           senderName: job.sender_name,
           siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://top100afl.com',
         })
@@ -103,7 +114,7 @@ export async function POST(request: NextRequest) {
           continue
         }
         const context = {
-          recipientName: recipient.full_name ?? 'there',
+          recipientName: recipient?.full_name ?? 'there',
           groupId,
           groupName: group.name,
           siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://top100afl.com',
@@ -116,7 +127,7 @@ export async function POST(request: NextRequest) {
           message = buildCommunityReminder({ ...context, senderName: job.sender_name })
         }
       } else {
-        const firstName = (recipient.full_name ?? '').trim().split(/\s+/)[0] || 'there'
+        const firstName = (recipient?.full_name ?? '').trim().split(/\s+/)[0] || 'there'
         const dashboardUrl = `${(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://top100afl.com').replace(/\/$/, '')}/dashboard`
         message = {
           subject: 'Welcome to Africa Future Leaders',
@@ -126,8 +137,8 @@ export async function POST(request: NextRequest) {
       }
 
       const result = await sendTransactionalEmail({
-        to: recipient.email,
-        toName: recipient.full_name ?? undefined,
+        to: email,
+        toName: recipient?.full_name ?? undefined,
         ...message,
         idempotencyKey: job.id,
       })

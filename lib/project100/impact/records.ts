@@ -2,6 +2,7 @@ import { z } from "zod";
 import { project100Path } from "./navigation";
 import type { CandidateRecord } from "./candidates";
 import type { ImpactContribution } from "./types";
+import { isProject100CampaignClosed } from "./campaign";
 
 export const recordKeySchema = z.object({ id: z.uuid(), source: z.enum(["contribution", "candidate"]) });
 export type RecordKey = z.infer<typeof recordKeySchema>;
@@ -26,7 +27,18 @@ export function contributionStatus(record: ImpactContribution) {
     : record.status === "needs_review" ? "Under review" : "Awaiting payment confirmation";
 }
 
-export function documentAvailable(kind: RecordDocument, entry: JourneyEntry) {
-  if (entry.source === "contribution") return entry.record.status === "paid" && Boolean(entry.record.paid_at);
-  return kind === "certificate" && entry.record.status === "verified" && Boolean(entry.record.reviewed_at);
+export function documentAvailable(kind: RecordDocument, entry: JourneyEntry, now = Date.now()) {
+  if (entry.source === "contribution") {
+    return kind === "receipt" && entry.record.status === "paid" && Boolean(entry.record.paid_at);
+  }
+  return kind === "certificate" && isProject100CampaignClosed(now)
+    && entry.record.stage === "delivered" && entry.record.status === "verified" && Boolean(entry.record.reviewed_at);
+}
+
+export function candidateJourney(candidates: CandidateRecord[], now = Date.now()) {
+  return {
+    candidates,
+    certificateIds: candidates.filter(record => documentAvailable("certificate", { source: "candidate", record }, now))
+      .map(record => record.id),
+  };
 }

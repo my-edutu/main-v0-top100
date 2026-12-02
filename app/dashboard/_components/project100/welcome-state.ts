@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { Project100WelcomeView } from "@/lib/project100/impact/community-brand";
 import { communityEndpoint, impactRequest, saveCommunityAction } from "./shared";
 
 export function useProject100Welcome(enabled: boolean) {
-  const [completed, setCompleted] = useState<boolean | null>(null);
+  const [view, setView] = useState<Project100WelcomeView | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -12,7 +13,7 @@ export function useProject100Welcome(enabled: boolean) {
     return impactRequest(communityEndpoint, { signal })
       .then(result => {
         if (!signal?.aborted) {
-          setCompleted(result.completed === true);
+          setView({ completed: result.completed === true, community: result.community ?? null });
           setError("");
         }
       })
@@ -34,7 +35,7 @@ export function useProject100Welcome(enabled: boolean) {
     setError("");
     try {
       await saveCommunityAction({ action: "complete-welcome" });
-      setCompleted(true);
+      setView(previous => ({ completed: true, community: previous?.community ?? null }));
       return true;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Your welcome progress could not be saved.");
@@ -44,5 +45,5 @@ export function useProject100Welcome(enabled: boolean) {
     }
   }
 
-  return { completed, error, saving, load, complete };
+  return { completed: view?.completed ?? null, community: view?.community ?? null, error, saving, load, complete };
 }

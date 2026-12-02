@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "@/lib/auth-server";
-import { candidateRecordFields, candidateSubmissionSchema } from "@/lib/project100/impact/candidates";
+import { getProject100Session } from "@/lib/project100/guest-server";
+import { candidateRecordFields, candidateSubmissionSchema, type CandidateRecord } from "@/lib/project100/impact/candidates";
+import { candidateJourney } from "@/lib/project100/impact/records";
 import { checkDB, ImpactError, impactErrorResponse, impactProfile } from "@/lib/project100/impact/server";
 import { rejectCrossOriginMutation } from "@/lib/security/same-origin";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -8,7 +9,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 const headers = { "Cache-Control": "private, no-store" };
 
 async function context(request: NextRequest) {
-  const session = await getServerSession(request);
+  const session = await getProject100Session(request);
   if (!session?.user.id) throw new ImpactError("Authentication required.", 401);
   const db = createAdminClient();
   const memberId = session.user.id;
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
     const { data, error } = await db.from("project100_candidate_referrals").select(candidateRecordFields)
       .eq("member_id", memberId).order("created_at", { ascending: false }).limit(100);
     checkDB(error);
-    return NextResponse.json({ candidates: data }, { headers });
+    return NextResponse.json(candidateJourney((data ?? []) as unknown as CandidateRecord[]), { headers });
   } catch (error) {
     return impactErrorResponse(error);
   }

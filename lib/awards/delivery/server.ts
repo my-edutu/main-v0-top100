@@ -8,7 +8,8 @@ import { buildCheckoutRequest, createCheckoutSession, isDefinitiveNoSessionError
 import { verifyBachsAwardCheckout } from '@/lib/payments/bachs/settlement'
 import { BACHS_DELIVERY_PAYMENT_LINK } from '@/lib/payments/bachs/payment-links'
 import type { CreateCheckoutInput } from '@/lib/payments/bachs/types'
-import type { ResolvedDelivery } from '@/lib/courier/types'
+import { quoteDomestic, serviceDetails, type DomesticDestination } from '@/lib/awards/domestic-couriers'
+import { isShipbubbleConfigured, shipbubbleCourier } from '@/lib/courier/shipbubble'
 import { parseDeliveryQuoteInput, type DeliveryQuoteInput } from './schema'
 import { DELIVERY_PURPOSE, type DeliveryOrderStatus, type DeliveryOrderView } from './types'
 
@@ -17,11 +18,13 @@ import { DELIVERY_PURPOSE, type DeliveryOrderStatus, type DeliveryOrderView } fr
 export type DeliveryDB = { from(table: string): any; rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: any; error: any }> }
 export type DeliveryRow = {
   id: string; order_id: string; member_id: string; quote_input: DeliveryQuoteInput & { email: string }
-  resolved_delivery: ResolvedDelivery; amount_minor: number; currency: 'NGN'; expires_at: string
+  resolved_delivery: DomesticDestination; amount_minor: number; currency: 'NGN'; expires_at: string
   status: DeliveryOrderStatus; reference: string; checkout_id: string | null; checkout_url: string | null
   checkout_expires_at: string | null; checkout_request: string | null; charge_id: string | null
   payment_evidence?: Record<string, unknown> | null
   paid_at: string | null; waybill: string | null; tracking_url: string | null
+  tracking_status?: string | null; tracking_description?: string | null
+  tracking_checked_at?: string | null; tracking_event_at?: string | null
 }
 export const EXTERNAL_DELIVERY_CHECKOUT_KIND = 'external_payment_link' as const
 // The public Bachs link accepts whole-naira amounts from ₦1 to ₦1,000,000.
@@ -36,7 +39,7 @@ type ExternalDeliveryCheckoutMarker = {
   purpose: typeof DELIVERY_PURPOSE
 }
 export class DeliveryError extends Error {
-  constructor(public status: number, message: string) { super(message) }
+  constructor(public status: number, message: string, public code?: string) { super(message) }
 }
 function safeUrl(value: string | null): string | null {
   try { const url = new URL(value ?? ''); return url.protocol === 'https:' && !url.username && !url.password ? url.href : null } catch { return null }
@@ -72,6 +75,7 @@ function validateExternalDeliveryAmount(row: Pick<DeliveryRow, 'amount_minor'>) 
 }
 export function deliveryView(row: DeliveryRow): DeliveryOrderView {
   const input = row.quote_input
+  const pickup = row.resolved_delivery.provider === 'shipbubble' ? row.resolved_delivery : null
   const externalCheckout = isExternalDeliveryCheckout(row)
   const deliveryPaymentEvidence = hasDeliveryPaymentEvidence(row)
   const status: DeliveryOrderStatus = row.status === 'creating' && externalCheckout
@@ -83,9 +87,15 @@ export function deliveryView(row: DeliveryRow): DeliveryOrderView {
     id: row.id, status, amountMinor: Number(row.amount_minor), currency: row.currency, expiresAt: row.expires_at,
     recipientName: input.recipientName, phone: input.phone, addressLine1: input.addressLine1, addressLine2: input.addressLine2 ?? '',
     city: input.city, state: input.state, country: input.country, postalCode: input.postalCode ?? '',
+    ...serviceDetails(row.resolved_delivery), pickupDate: pickup?.pickupDate ?? null, pickupEtaTime: pickup?.pickupEtaTime ?? null,
     deliveryMode: row.resolved_delivery.mode, serviceCentreId: row.resolved_delivery.serviceCentreId,
     destination: row.resolved_delivery.formattedAddress || [input.addressLine1, input.city, input.state, input.country].filter(Boolean).join(', '),
-    waybill: row.waybill, trackingUrl: safeUrl(row.tracking_url), paidAt: deliveryPaymentEvidence ? row.paid_at : null,
+    waybill: row.waybill, trackingUrl: safeUrl(row.tracking_url),
+    trackingStatus: row.tracking_status ?? null,
+    trackingDescription: row.tracking_description ?? null,
+    trackingCheckedAt: row.tracking_checked_at ?? null,
+    trackingEventAt: row.tracking_event_at ?? null,
+    paidAt: deliveryPaymentEvidence ? row.paid_at : null,
     paymentMode: externalCheckout ? 'external_link' : row.checkout_id ? 'provider' : undefined,
   }
 }
@@ -103,16 +113,27 @@ async function memberRow(memberId: string, db: DeliveryDB): Promise<DeliveryRow 
 export async function readDelivery(memberId: string, db: DeliveryDB = createAdminClient()) {
   const row = await memberRow(memberId, db)
   if (row) return { delivery: deliveryView(row), includedDelivery: null }
-  const { data: order, error } = await db.from('award_orders').select('status,award_payment_status,paid_at,paystack_reference,paystack_status,gig_waybill,gig_tracking_url').eq('profile_id', memberId).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1).maybeSingle()
+  const { data: order, error } = await db.from('award_orders').select('status,award_payment_status,paid_at,paystack_reference,paystack_status,gig_waybill,gig_tracking_url,gig_tracking_status,gig_last_status,gig_tracking_checked_at,gig_tracking_event_at').eq('profile_id', memberId).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1).maybeSingle()
   databaseError(error)
   const included = order && order.status !== 'cancelled' && order.award_payment_status !== 'refunded' && order.paid_at && order.paystack_reference && ['paid', 'success', 'successful', 'succeeded', 'complete', 'completed', 'accepted'].includes(String(order.paystack_status ?? '').toLowerCase())
-  return { delivery: null, includedDelivery: included ? { waybill: order.gig_waybill || null, trackingUrl: safeUrl(order.gig_tracking_url) } : null }
+  return { delivery: null, includedDelivery: included ? {
+    waybill: order.gig_waybill || null, trackingUrl: safeUrl(order.gig_tracking_url),
+    ...(order.gig_tracking_status ? { trackingStatus: order.gig_tracking_status } : {}),
+    ...(order.gig_last_status ? { trackingDescription: order.gig_last_status } : {}),
+    ...(order.gig_tracking_checked_at ? { trackingCheckedAt: order.gig_tracking_checked_at } : {}),
+    ...(order.gig_tracking_event_at ? { trackingEventAt: order.gig_tracking_event_at } : {}),
+  } : null }
 }
 async function requirePaidAward(memberId: string) {
   const payment = await getAwardPaymentView(memberId)
   if (payment.status !== 'paid' || !payment.confirmedPayment) throw new DeliveryError(409, 'Confirm your award fee payment before arranging delivery.')
 }
-function validateResolved(delivery: ResolvedDelivery) {
+function validateResolved(delivery: DomesticDestination) {
+  if (delivery.provider === 'shipbubble') {
+    if (delivery.mode !== 'home' || !delivery.selection?.requestToken || !delivery.selection.serviceCode || !delivery.selection.courierId)
+      throw new DeliveryError(502, 'The dispatch service could not confirm this route.')
+    return
+  }
   if (!Number.isSafeInteger(delivery.stationId) || delivery.stationId <= 0 || !isNigerianCoordinate(delivery.latitude, delivery.longitude))
     throw new DeliveryError(502, 'GIG could not verify the delivery destination. Please try again.')
 }
@@ -124,16 +145,14 @@ export async function saveDeliveryQuote(member: { id: string; email?: string | n
   await requirePaidAward(member.id)
   const current = await memberRow(member.id, db)
   if (current && !['quoted', 'expired'].includes(current.status)) throw new DeliveryError(409, 'Check your existing delivery payment or shipment before changing the destination.')
-  const courier = getCourier()
-  if (courier.name !== 'gig') throw new DeliveryError(503, 'GIG delivery is temporarily unavailable.')
-  const quote = await courier.quote(input)
-  if (!quote.ok) throw new DeliveryError(quote.code === 'carrier_error' ? 502 : 422, quote.reason)
+  const quote = await quoteDomestic({ ...input, email: member.email })
+  if (!quote.ok) throw new DeliveryError(quote.code === 'configuration' ? 503 : quote.code === 'carrier_error' ? 502 : 422, quote.reason, quote.code ?? 'quote_failed')
   const amountMinor = memberDeliveryPriceKobo(quote.shippingKobo, quote.currency)
   if (amountMinor === null) throw new DeliveryError(502, 'GIG did not return a valid naira delivery price.')
   validateResolved(quote.delivery)
   const row = await rpc(db, 'save_award_delivery_quote', { p_member: member.id, p_input: { ...input, email: member.email }, p_delivery: quote.delivery, p_amount: amountMinor, p_carrier: quote.raw })
   if (!row) throw new DeliveryError(503, 'Your delivery quote could not be saved. Please try again.')
-  return { delivery: deliveryView(row), quote: { amountMinor: Number(row.amount_minor), currency: 'NGN' as const, deliveryMode: row.resolved_delivery.mode, destination: row.resolved_delivery.formattedAddress } }
+  return { delivery: deliveryView(row), quote: { amountMinor: Number(row.amount_minor), currency: 'NGN' as const, ...serviceDetails(row.resolved_delivery), deliveryMode: row.resolved_delivery.mode, destination: row.resolved_delivery.formattedAddress } }
 }
 function checkoutInput(row: DeliveryRow): CreateCheckoutInput {
   return {
@@ -171,9 +190,18 @@ async function persistExternalDeliveryCheckout(row: DeliveryRow, db: DeliveryDB)
 }
 export async function startDeliveryCheckout(memberId: string, deliveryId: string, db: DeliveryDB = createAdminClient()) {
   if (process.env.AWARD_DELIVERY_CHECKOUT_ENABLED !== 'true') throw new DeliveryError(503, 'Delivery payment is temporarily unavailable. Please try again shortly.')
-  if (getCourier().name !== 'gig' || !process.env.GIG_SENDER_NAME?.trim() || !process.env.GIG_SENDER_PHONE?.trim() || !process.env.GIG_SENDER_ADDRESS?.trim())
-    throw new DeliveryError(503, 'Courier pickup is temporarily unavailable. Please try again before paying.')
   await requirePaidAward(memberId)
+  const snapshot = await db.from('award_delivery_orders').select('id,status,resolved_delivery').eq('member_id', memberId).eq('id', deliveryId).maybeSingle()
+  databaseError(snapshot.error)
+  const current = snapshot.data as DeliveryRow | null
+  if (!current) throw new DeliveryError(404, 'Delivery quote not found.')
+  if (current.status === 'quoted') {
+    const available = current.resolved_delivery.provider === 'shipbubble' ? isShipbubbleConfigured()
+      : getCourier().name === 'gig' && process.env.GIG_SENDER_NAME?.trim() && process.env.GIG_SENDER_PHONE?.trim() && process.env.GIG_SENDER_ADDRESS?.trim()
+    if (!available) throw new DeliveryError(503, 'Courier pickup is temporarily unavailable. Please try again before paying.')
+    if (current.resolved_delivery.provider === 'shipbubble' && current.resolved_delivery.pickupDate < new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }))
+      throw new DeliveryError(409, 'The pickup date has passed. Request a fresh delivery quote.')
+  }
   const reserved = await rpc(db, 'reserve_award_delivery_checkout', { p_member: memberId, p_delivery_id: deliveryId })
   if (!reserved || reserved.member_id !== memberId) throw new DeliveryError(404, 'Delivery quote not found.')
   let row: DeliveryRow = reserved
@@ -235,9 +263,9 @@ export async function startDeliveryCheckout(memberId: string, deliveryId: string
   return { checkoutUrl: verifiedCheckoutUrl(bound), status: bound.status }
 }
 
-export async function dispatchPaidDelivery(row: DeliveryRow, db: DeliveryDB): Promise<DeliveryRow> {
+export async function dispatchPaidDelivery(row: DeliveryRow, db: DeliveryDB, staffConfirmed = false): Promise<DeliveryRow> {
   if (row.status !== 'paid') return row
-  if (row.payment_evidence?.source === 'bachs_public_delivery_link' && row.payment_evidence.automatic_dispatch === false) return row
+  if (!staffConfirmed && row.payment_evidence?.source === 'bachs_public_delivery_link' && row.payment_evidence.automatic_dispatch === false) return row
   if (!hasDeliveryPaymentEvidence(row)) {
     const result = await db.from('award_delivery_orders')
       .update({ status: 'needs_review', booking_response: { reason: 'Delivery payment evidence is not confirmed. No booking was attempted.' } })
@@ -250,20 +278,25 @@ export async function dispatchPaidDelivery(row: DeliveryRow, db: DeliveryDB): Pr
     return updated?.status === 'needs_review' ? updated : { ...row, status: 'needs_review' }
   }
   // Claim is durable and cannot expire into another automatic booking. Once a
-  // request may have reached GIG, only staff can resolve an uncertain outcome.
+  // request may have reached the carrier, only staff can resolve an uncertain outcome.
   const claimed = await rpc(db, 'claim_award_delivery_dispatch', { p_id: row.id })
   if (!claimed) return row
   if (claimed.status !== 'booking') return claimed
+  const destination = claimed.resolved_delivery
   const courier = getCourier()
-  if (courier.name !== 'gig') {
-    const result = await db.from('award_delivery_orders').update({ status: 'needs_review', booking_response: { reason: 'GIG courier configuration is unavailable. No booking was attempted.' } }).eq('id', claimed.id).eq('status', 'booking')
+  const missedPickupDate = destination.provider === 'shipbubble' && destination.pickupDate < new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })
+  if ((destination.provider !== 'shipbubble' && courier.name !== 'gig') || missedPickupDate) {
+    const reason = missedPickupDate ? 'The quoted pickup date has passed. Confirm a new pickup window with the member.' : 'GIG courier configuration is unavailable. No booking was attempted.'
+    const result = await db.from('award_delivery_orders').update({ status: 'needs_review', booking_response: { reason } }).eq('id', claimed.id).eq('status', 'booking')
     databaseError(result.error)
     return { ...claimed, status: 'needs_review' }
   }
   let acceptedBooking: { waybill: string; trackingUrl: string | null; raw: unknown } | null = null
   try {
     validateResolved(claimed.resolved_delivery)
-    const booking = await courier.book({ ...claimed.quote_input, orderId: claimed.id, email: claimed.quote_input.email, quotedDelivery: claimed.resolved_delivery, deliveryMode: claimed.resolved_delivery.mode, serviceCentreId: claimed.resolved_delivery.serviceCentreId })
+    const booking = destination.provider === 'shipbubble'
+      ? await shipbubbleCourier.book({ orderId: claimed.id, selection: destination.selection })
+      : await courier.book({ ...claimed.quote_input, orderId: claimed.id, email: claimed.quote_input.email, quotedDelivery: destination, deliveryMode: claimed.resolved_delivery.mode, serviceCentreId: claimed.resolved_delivery.serviceCentreId })
     acceptedBooking = booking
     if (!booking.waybill?.trim()) throw new Error('No carrier waybill')
     const finished = await rpc(db, 'finish_award_delivery_dispatch', { p_id: claimed.id, p_waybill: booking.waybill, p_url: safeUrl(booking.trackingUrl), p_response: booking.raw })
@@ -273,7 +306,7 @@ export async function dispatchPaidDelivery(row: DeliveryRow, db: DeliveryDB): Pr
     // No automatic retry here: an HTTP timeout can still have booked a parcel.
     const result = await db.from('award_delivery_orders').update({ status: 'needs_review', booking_response: acceptedBooking
       ? { reason: 'Carrier accepted booking but the waybill could not be finalized.', waybill: acceptedBooking.waybill, tracking_url: safeUrl(acceptedBooking.trackingUrl), carrier: acceptedBooking.raw }
-      : { reason: 'Carrier booking outcome is uncertain. Check GIG before attempting any further booking.', reference: claimed.id },
+      : { reason: 'Carrier booking outcome is uncertain. Check the selected courier before attempting any further booking.', reference: claimed.id },
     }).eq('id', claimed.id).eq('status', 'booking')
     databaseError(result.error)
     return { ...claimed, status: 'needs_review' }

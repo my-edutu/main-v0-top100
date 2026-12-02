@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ZodError, z } from "zod";
 import { ImpactPhotoError, readImpactPhoto } from "./images";
+import { project100CheckoutConfig } from "./checkout-config";
 import { randomUUID } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/server";
 import { isAdminRole } from "@/lib/types/roles";
@@ -13,7 +14,7 @@ import {
 } from "./grouping";
 import { joinSchema, projectSchema, readImpactUpdateDraft, spendingSchema } from "./validation";
 import { AFRICAN_APPLICANT_COUNTRIES } from "@/lib/dashboard/top100-moment-countries";
-import type { ImpactCurrency, ImpactReportGoals, ImpactView } from "./types";
+import { isImpactDestination, type ImpactCurrency, type ImpactReportGoals, type ImpactTotals, type ImpactView } from "./types";
 
 export type ImpactDB = ReturnType<typeof createAdminClient>;
 export class ImpactError extends Error {
@@ -76,6 +77,13 @@ export async function impactProfile(db: ImpactDB, memberId: string) {
     .eq("id", memberId)
     .single();
   checkDB(error);
+  if (data?.role === "guest" && data.membership_status === "pending") {
+    const access = await db.rpc("project100_member_can_participate", {
+      p_member: data.id, p_role: data.role, p_status: data.membership_status,
+    });
+    checkDB(access.error);
+    if (access.data === true) return data;
+  }
   if (
     !data ||
     (!isAdminRole(data.role) && data.membership_status !== "approved")
@@ -152,10 +160,32 @@ export async function loadImpact(
   }
   return {
     ...view,
-    checkoutEnabled:
-      process.env.PROJECT100_CHECKOUT_ENABLED === "true" &&
-      Boolean(process.env.BACHS_PROJECT100_WEBHOOK_SECRET),
+    checkoutEnabled: Boolean(project100CheckoutConfig()),
   };
+}
+
+export async function loadMemberContributionTotal(
+  db: ImpactDB,
+  memberId: string,
+  groupId: string,
+  recent: ImpactView["contributions"],
+): Promise<ImpactTotals | null> {
+  const total: ImpactTotals = { NGN: 0, USD: 0 };
+  // The member snapshot contains at most 100 records across all communities.
+  if (recent.length < 100) {
+    for (const entry of recent) {
+      if (entry.group_id === groupId && entry.status === "paid" && entry.paid_at) {
+        total[entry.currency] += entry.amount_minor;
+      }
+    }
+    return Number.isSafeInteger(total.NGN) && Number.isSafeInteger(total.USD) ? total : null;
+  }
+  const { data, error } = await db.rpc("project100_member_funding_total", { p_member: memberId, p_group: groupId });
+  if (error || !Number.isSafeInteger(data?.NGN) || !Number.isSafeInteger(data?.USD)) {
+    console.error("[project100-impact] Could not load the member’s contribution total.");
+    return null;
+  }
+  return { NGN: data.NGN, USD: data.USD };
 }
 
 export async function loadImpactReportGoals(db: ImpactDB): Promise<ImpactReportGoals | null> {
@@ -192,11 +222,11 @@ export async function joinImpact(
 
   const { data: group, error } = await db
     .from("project100_support_groups")
-    .select("id,active")
+    .select("id,active,country,state")
     .eq("id", input.groupId)
     .maybeSingle();
   checkDB(error);
-  if (!group?.active)
+  if (!group || !isImpactDestination(group))
     throw new ImpactError("This group is not accepting new members.", 409);
 
   const state = country === "Nigeria"

@@ -20,6 +20,7 @@ export type ResolvedDelivery = {
 }
 
 export type QuoteInput = {
+  pin?: { latitude: number; longitude: number }
   recipientName: string
   phone: string
   addressLine1: string

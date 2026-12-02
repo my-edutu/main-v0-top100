@@ -2,6 +2,8 @@ import { NextRequest } from 'next/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { DEV_DASHBOARD_COOKIE, DEV_DASHBOARD_COOKIE_VALUE } from '@/lib/dev-dashboard/auth'
+import { project100GuestCookie } from '@/lib/project100/guest-access'
+import { project100Path } from '@/lib/project100/impact/navigation'
 import { updateSession } from '@/utils/supabase/middleware'
 
 vi.mock('@supabase/ssr', () => ({
@@ -53,6 +55,19 @@ describe('dashboard middleware authentication boundary', () => {
     expect(response.headers.get('location')).toBe(
       'http://localhost:3000/login?redirect=%2Fdashboard%2Fmessages',
     )
+  })
+
+  it('only opens the Project100 shell for a separate guest session cookie', async () => {
+    const guest = (path: string) => new NextRequest(`http://localhost:3000${path}`, {
+      headers: { cookie: `${project100GuestCookie}=${'A'.repeat(43)}` },
+    })
+    expect((await updateSession(guest(project100Path))).headers.get('x-middleware-next')).toBe('1')
+    expect((await updateSession(guest(project100Path + '/groups'))).headers.get('x-middleware-next')).toBe('1')
+    expect((await updateSession(new NextRequest(`http://localhost:3000${project100Path}/groups`))).headers.get('location'))
+      .toBe('http://localhost:3000/project100/join?mode=sign-in&next=' + encodeURIComponent(project100Path + '/groups'))
+    for (const path of ['/dashboard', '/dashboard/messages', project100Path + '-other', '/admin/project100-scholarship']) {
+      expect((await updateSession(guest(path))).status).toBe(307)
+    }
   })
 
   it('serves public award illustrations without requiring a dashboard session', async () => {

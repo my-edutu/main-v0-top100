@@ -3,12 +3,14 @@
 import { useProject100Locale } from "./language";
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useDashboardMember } from '../../_providers/dashboard-member'
 import { reminderEndpoint, type CommunityReminderView } from '@/lib/project100/impact/announcements'
 import { Project100AnnouncementComposer } from './community-announcement'
 import { impactRequest, LoadState } from './shared'
 
 export function Project100CommunityReminders({ groupId, active }: { groupId: string; active: boolean }) {
   const { t, date } = useProject100Locale();
+  const { member } = useDashboardMember();
   const [view, setView] = useState<CommunityReminderView | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [error, setError] = useState('')
@@ -60,7 +62,7 @@ export function Project100CommunityReminders({ groupId, active }: { groupId: str
         <section className="p100-panel p100-reminder-panel" aria-labelledby="p100-group-inbox">
           <div className="p100-journey-title">
             <h2 id="p100-group-inbox">{t("Recent notifications")}</h2>
-            <Link className="p100-back" href="/dashboard/updates">{t("All updates")}</Link>
+            {!member.project100Guest && <Link className="p100-back" href="/dashboard/updates">{t("All updates")}</Link>}
           </div>
           {view.alerts.length ? <ul className="p100-community-alerts">
             {view.alerts.map(alert => (

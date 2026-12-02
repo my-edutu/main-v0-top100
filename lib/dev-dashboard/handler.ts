@@ -3,11 +3,13 @@ import { randomInt, randomUUID } from 'node:crypto'
 import { festivalInterestSchema, pickupPaymentState } from '@/lib/festival/interest'
 import { canAttendFestival } from '@/lib/festival/config'
 import { festivalResponseSubmissionSchema } from '@/lib/festival/response-submission'
-import { nigeriaStates } from '@/lib/awards/locations'
-import { IMPACT_COUNTRIES, type ImpactView } from '@/lib/project100/impact/types'
+import { nigeriaState } from '@/lib/awards/locations'
+import { isImpactDestination, type ImpactView } from '@/lib/project100/impact/types'
 import { joinSchema } from '@/lib/project100/impact/validation'
 import { isProject100Language } from '@/lib/project100/locale'
 import { androidCheckoutRejection, isAndroidPlayRequest } from '@/lib/play-distribution'
+import { memberAssistanceAction } from '@/lib/awards/delivery/assistance'
+import { deliveryContactSchema } from '@/lib/awards/delivery/schema'
 import { deliveryPreviewSchema } from '@/lib/awards/delivery-preview'
 import { getLiveDeliveryPreview, getLiveDeliveryCentres } from '@/lib/awards/delivery-preview-server'
 import { checkRateLimit, createRateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
@@ -15,6 +17,8 @@ import { deliveryLocationQuery } from '@/lib/awards/delivery-locations'
 import { getDeliveryLocationOptions, suggestDeliveryCities } from '@/lib/awards/delivery-locations-server'
 
 import { hasValidDemoSession } from '@/lib/dev-dashboard/auth'
+import { demoProject100Groups } from '@/lib/dev-dashboard/project100-groups'
+import { project100PreviewSaveError, restoreProject100Preview, saveProject100Preview } from '@/lib/dev-dashboard/project100-preview'
 import {
   DEMO_MEMBER_ID,
   DEMO_AWARD_PRICE_OPTIONS,
@@ -171,11 +175,14 @@ function routeMe(request: NextRequest, store: DemoDashboardStore) {
       return json({ message: 'Choose English or French for Project100.' }, 400)
     }
 
-    if ('career' in patch) {
-      const result = profileCareerSchema.safeParse(patch.career)
-      if (!result.success) return json({ message: 'Enter valid organization details and a LinkedIn company link, if available.' }, 400)
-      store.profile.career = result.data
+    const career = 'career' in patch ? profileCareerSchema.safeParse(patch.career) : null
+    if (career && !career.success) {
+      return json({ message: 'Enter valid organization details and a LinkedIn company link, if available.' }, 400)
     }
+    if (isProject100Language(patch.project100Language) && !saveProject100Preview(store, { language: patch.project100Language })) {
+      return json({ message: project100PreviewSaveError }, 503)
+    }
+    if (career?.success) store.profile.career = career.data
 
     const editable = [
       'name',
@@ -200,7 +207,6 @@ function routeMe(request: NextRequest, store: DemoDashboardStore) {
     for (const key of editable) {
       if (patch[key] !== undefined) (store.profile as any)[key] = patch[key]
     }
-    if (isProject100Language(patch.project100Language)) store.profile.project100Language = patch.project100Language
     return json({ member: store.profile })
   })
 }
@@ -557,6 +563,24 @@ async function routeContributions(request: NextRequest, path: string[], store: D
 }
 
 async function routeAward(request: NextRequest, path: string[], store: DemoDashboardStore) {
+  if (path.length === 2 && path[1] === 'delivery-assistance') {
+    if (request.method === 'GET') return json({ request: store.deliveryAssistance ?? null })
+    if (request.method !== 'POST') return json({ message: 'Method not allowed.' }, 405)
+    const parsed = memberAssistanceAction.safeParse(await readBody(request))
+    if (!parsed.success) return json({ message: 'Check the recipient and address.' }, 400)
+    const action = parsed.data
+    const current = store.deliveryAssistance
+    if (action.action === 'request') {
+      if (!current || current.status === 'closed') store.deliveryAssistance = {
+        id: randomUUID(), recipient: action.recipient, updated_at: new Date().toISOString(), status: 'requested', amount_minor: null, route_description: null,
+      }
+    } else {
+      if (!current || current.id !== action.id || current.updated_at !== action.updated_at ||
+        !(action.action === 'accept' ? current.status === 'offered' : ['requested', 'offered'].includes(current.status))) return json({ message: 'Refresh your request.' }, 409)
+      store.deliveryAssistance = { ...current, updated_at: new Date().toISOString(), status: action.action === 'accept' ? 'accepted' : 'closed' }
+    }
+    return json({ request: store.deliveryAssistance })
+  }
   if (request.method === 'GET' && path.length === 2 && ['delivery-options', 'delivery-cities'].includes(path[1])) {
     const params = new URL(request.url).searchParams
     const parsed = deliveryLocationQuery.safeParse(Object.fromEntries(params))
@@ -572,13 +596,16 @@ async function routeAward(request: NextRequest, path: string[], store: DemoDashb
     }
   }
   if (path[1] === 'delivery-quote' && path.length === 2 && request.method === 'POST') {
-    const parsed = deliveryPreviewSchema.safeParse(await readBody(request))
+    const { contact, ...address } = await readBody(request) ?? {}
+    const recipient = deliveryContactSchema.optional().safeParse(contact)
+    if (!recipient.success) return json({ message: 'Check the recipient and phone.' }, 400)
+    const parsed = deliveryPreviewSchema.safeParse(address)
     if (!parsed.success) return json({ message: parsed.error.issues[0]?.message ?? 'Check your delivery details.' }, 400)
     const details = parsed.data
     if (process.env.DEV_DASHBOARD_LIVE_DELIVERY_QUOTES === 'true') {
       const rate = await checkRateLimit({ ...RATE_LIMITS.QUERY, identifier: 'dev-dashboard:live-delivery' })
       if (!rate.success) return createRateLimitResponse(rate, 'Too many quote requests. Please wait a moment.')
-      const result = await getLiveDeliveryPreview(details)
+      const result = await getLiveDeliveryPreview(details, recipient.data && { ...recipient.data, email: store.profile.email })
       return result.ok ? json({ quote: result.quote }) : json({ message: result.message, code: result.code }, result.status)
     }
     if (details.deliveryMode === 'service_centre' && details.serviceCentreId !== 9001)
@@ -593,19 +620,19 @@ async function routeAward(request: NextRequest, path: string[], store: DemoDashb
   }
   if (path[1] === 'service-centres' && path.length === 2 && request.method === 'GET') {
     const params = requestUrl(request).searchParams
-    const state = nigeriaStates.find(state => state.name.toLowerCase() === params.get('state')?.toLowerCase())
+    const state = nigeriaState(params.get('state') ?? '')
     const city = params.get('city')?.trim() ?? ''
-    if (!state || city.length < 2 || city.length > 100) return json({ message: 'Choose a Nigerian state and enter a city.' }, 400)
+    if (!state || city.length > 100) return json({ message: 'Choose a valid Nigerian state or FCT.' }, 400)
     if (process.env.DEV_DASHBOARD_LIVE_DELIVERY_QUOTES === 'true') {
       const rate = await checkRateLimit({ ...RATE_LIMITS.QUERY, identifier: 'dev-dashboard:live-delivery' })
       if (!rate.success) return createRateLimitResponse(rate, 'Too many requests. Please wait a moment.')
       try {
         return json({ serviceCentres: await getLiveDeliveryCentres(state.name, city) })
       } catch {
-        return json({ message: 'GIG service centres are temporarily unavailable. Please try again or use home delivery.' }, 503)
+        return json({ message: 'We could not check GIG collection centres right now.', code: 'service_centre_unavailable' }, 503)
       }
     }
-    return json({ serviceCentres: [{ id: 9001, name: 'Sample GIG collection centre', address: `${city}, ${state.name} · Local preview only` }] })
+    return json({ serviceCentres: [{ id: 9001, name: 'Sample GIG collection centre', address: `${[city, state.name].filter(Boolean).join(', ')} · Local preview only` }] })
   }
   const paymentRead = path[1] === 'payment' && path.length === 2 && request.method === 'GET'
   const paymentReconcile = path[1] === 'payment' && path[2] === 'reconcile' && path.length === 3 && request.method === 'POST'
@@ -638,6 +665,7 @@ async function routeAward(request: NextRequest, path: string[], store: DemoDashb
       currentAttempt: payment.status === 'paid' ? null : payment.attempt,
       confirmedPayment: payment.confirmedPayment,
       needsPayment: payment.status !== 'paid',
+      awardReceived: store.awardOrder?.status === 'delivered',
     })
   }
 
@@ -869,11 +897,20 @@ async function routePortfolioCover(request: NextRequest, path: string[], store: 
 export async function handleDemoMemberRequest(
   request: NextRequest,
   path: string[],
-  store = getDemoDashboardStore(),
+  demoStore?: DemoDashboardStore,
   environment = process.env.NODE_ENV,
 ): Promise<Response> {
   if (!hasValidDemoSession(request, environment)) {
     return json({ message: 'Authentication required.' }, 401)
+  }
+  const store = demoStore ?? getDemoDashboardStore()
+  if (!demoStore && (path[0] === 'me' || path[0] === 'project100')) {
+    try {
+      restoreProject100Preview(store)
+    } catch {
+      console.warn('[project100-preview] Could not read local state')
+      return json({ message: 'Could not load the local Project100 preview. Try again.' }, 503)
+    }
   }
 
   let response: Response | null = null
@@ -923,24 +960,12 @@ export async function handleDemoMemberRequest(
       const { demoProject100Funding, simulateProject100Checkout, reconcileDemoProject100Checkout } = await import('./project100-payments')
       const selectedGroup = request.nextUrl.searchParams.get('group')
       const funding = demoProject100Funding(store, selectedGroup)
-      const locations = [
-        ...nigeriaStates.map(state => {
-          const name = state.name === 'FCT' ? 'Federal Capital Territory' : state.name
-          return { country: 'Nigeria', state: name, name }
-        }),
-        ...IMPACT_COUNTRIES.map(country => ({ country, state: null, name: country })),
-      ]
-      const groups = locations.map((location, index) => {
-        const id = `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`
-        return {
-          ...location,
-          id,
-          name: `${location.name} impact group`,
-          slug: location.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-          active: true, raised: funding.raisedByGroup.get(id) ?? { NGN: 0, USD: 0 }, spent: { NGN: 0, USD: 0 },
-          members: store.project100Membership?.group_id === id ? 1 : 0,
-        }
-      })
+      const groups = demoProject100Groups.map(group => ({
+        ...group,
+        raised: funding.raisedByGroup.get(group.id) ?? { NGN: 0, USD: 0 },
+        spent: { NGN: 0, USD: 0 },
+        members: store.project100Membership?.group_id === group.id ? 1 : 0,
+      }))
       if (request.method === 'POST') {
         const body = await request.json().catch(() => null)
         if (body?.action === 'checkout')
@@ -949,16 +974,16 @@ export async function handleDemoMemberRequest(
           return reconcileDemoProject100Checkout(store, body.input)
         if (body?.action !== 'join') return json({ message: 'Choose a supported Project100 action.' }, 400)
         const parsed = joinSchema.safeParse(body.input)
-        if (!parsed.success || !groups.some(group => group.id === parsed.data.groupId))
+        if (!parsed.success || !groups.some(group => group.id === parsed.data.groupId && isImpactDestination(group)))
           return json({ message: 'Choose an available impact group.' }, 400)
         const groupId = parsed.data.groupId
         if (store.project100Membership && store.project100Membership.group_id !== groupId)
           return json({ message: 'Your Project100 group is already confirmed and cannot be changed.' }, 409)
-        store.project100Membership ??= {
+        if (!store.project100Membership && !saveProject100Preview(store, { membership: {
           group_id: groupId,
           residence_country: parsed.data.residenceCountry ?? 'Unspecified',
           residence_state: parsed.data.residenceState ?? null,
-        }
+        } })) return json({ message: project100PreviewSaveError }, 503)
         return json({ groupId })
       }
       if (request.method !== 'GET') break
@@ -972,6 +997,7 @@ export async function handleDemoMemberRequest(
         checkoutEnabled: !isAndroidPlayRequest(request), checkoutPreview: true, canSupportAnyGroup: false,
       }
       if (request.nextUrl.searchParams.get("report") === "1") {
+        if (selectedGroup) view.myConfirmedTotal = funding.raisedByGroup.get(selectedGroup) ?? { NGN: 0, USD: 0 }
         const groupId = store.project100Membership?.group_id
         const goal = store.project100Community?.goal
         view.reportGoals = groupId && goal ? {

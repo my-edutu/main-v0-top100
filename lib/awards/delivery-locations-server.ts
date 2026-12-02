@@ -1,3 +1,4 @@
+import { isShipbubbleConfigured } from '@/lib/courier/shipbubble'
 import { allCountries } from 'country-region-data'
 import { getGigQuoteCountries } from '@/lib/courier/gig-destinations'
 import { nigeriaStates } from './locations'
@@ -23,7 +24,7 @@ async function quoteCountryCodes(): Promise<string[]> {
   return pending
 }
 export async function getDeliveryLocationOptions(countryCode: string, live = true): Promise<DeliveryLocationOptions> {
-  return { regions: getDeliveryRegions(countryCode), quoteCountries: live ? await quoteCountryCodes().catch(() => null) : null }
+  return { ...(live && countryCode === 'NG' && isShipbubbleConfigured() ? { alternateDoorstep: true } : {}), regions: getDeliveryRegions(countryCode), quoteCountries: live ? await quoteCountryCodes().catch(() => null) : null }
 }
 
 const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/\b(state|province|region|department)\b/g, '').replace(/[^a-z0-9]/g, '')

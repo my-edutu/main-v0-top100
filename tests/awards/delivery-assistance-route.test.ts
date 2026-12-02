@@ -1,0 +1,49 @@
+import { NextRequest } from 'next/server'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const mocks = vi.hoisted(() => ({ db: vi.fn(), user: vi.fn(), admin: vi.fn() }))
+vi.mock('@/lib/supabase/server', () => ({ createAdminClient: mocks.db }))
+vi.mock('@/lib/api/require-admin', () => ({ requireAdmin: mocks.admin }))
+vi.mock('@/lib/auth-server', () => ({ getCurrentUser: mocks.user }))
+vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: async () => ({ success: true }), RATE_LIMITS: { QUERY: {} } }))
+import { POST as member } from '@/app/api/member/award/delivery-assistance/route'
+import { POST as staff } from '@/app/api/admin/delivery-assistance/route'
+
+const id = '712deec5-2b86-4daa-97cb-5c7cbac09686'
+const revision = { id, updated_at: '2026-12-02T10:00:00+00:00' }
+const request = (body: object) => new NextRequest('http://localhost/api/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+function database(data: unknown) {
+  const query = { update: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(), select: vi.fn().mockReturnThis(), maybeSingle: async () => ({ data, error: null }) }
+  mocks.db.mockReturnValue({ from: () => query })
+  return query
+}
+beforeEach(() => {
+  vi.resetAllMocks()
+  mocks.user.mockResolvedValue({ id: 'member-a' })
+  mocks.admin.mockResolvedValue({ user: { id: 'staff-b' } })
+})
+describe('assisted quote approval', () => {
+  it('requires ownership, the offered state and the displayed revision to accept', async () => {
+    const db = database(null)
+    const response = await member(request({ action: 'accept', ...revision }))
+    expect(response.status).toBe(409)
+    expect(db.eq.mock.calls).toEqual([['member_id','member-a'], ['id',id], ['updated_at',revision.updated_at]])
+    expect(db.in).toHaveBeenCalledWith('status', ['offered'])
+  })
+  it('rejects member-supplied pricing', async () => {
+    expect((await member(request({ action: 'accept', ...revision, amount_minor: 10 }))).status).toBe(400)
+    expect(mocks.db).not.toHaveBeenCalled()
+  })
+  it('binds the proposed route and full price to the staff member', async () => {
+    const db = database({ id })
+    const response = await staff(request({ action: 'offer', ...revision, route_description: 'Local dispatch to Iwo on Friday', amount_minor: 350000 }))
+    expect(response.status).toBe(200)
+    expect(db.update).toHaveBeenCalledWith(expect.objectContaining({ status: 'offered', amount_minor: 350000, handled_by: 'staff-b' }))
+    expect(db.eq).toHaveBeenCalledWith('status','requested')
+  })
+  it('requires staff access before publishing an offer', async () => {
+    mocks.admin.mockResolvedValue({ error: new Response(null, { status: 403 }) })
+    expect((await staff(request({}))).status).toBe(403)
+    expect(mocks.db).not.toHaveBeenCalled()
+  })
+})

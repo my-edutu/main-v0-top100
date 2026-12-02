@@ -30,7 +30,7 @@ whenever the destination changes.
 read-only price preview. It does not require an award order or award payment,
 save an address, create an order, collect payment, or book a shipment. Home
 delivery requires a full Nigerian street address; centre collection requires
-state, city and a verified centre id, without a home street address. Live
+the state and a verified centre id. Live
 pricing still requires GIG and server-side geocoding configuration. The quote
 is for shipping the configured physical award, separate from its award fee,
 and can change before delivery is arranged. The local demo has separate,
@@ -208,11 +208,12 @@ Quote requests accept:
 Members can list centres with:
 
 ```text
-GET /api/member/award/service-centres?state=Lagos&city=Victoria%20Island
+GET /api/member/award/service-centres?state=Lagos
 ```
 
-That route is authenticated, rate-limited, and returns the same verified centre
-data. When a quote succeeds, the resolved destination (mode, station, exact
+That route is authenticated and rate-limited. It returns verified centres from
+all GIG stations in the selected state. Pickup quotes use the selected centre's
+carrier station. When a quote succeeds, the resolved destination (mode, station, exact
 coordinates and, for a service centre, its id/name) is stored in
 `award_orders.gig_quote.delivery`. The payment webhook passes that record back
 to the adapter, which books against it instead of geocoding again or re-reading
@@ -255,8 +256,8 @@ Optional tuning:
 | `GEOAPIFY_MIN_CONFIDENCE` | `0` | Optional 0–1 confidence floor. |
 | `GIG_QUOTE_EXTRA_JSON` | `{}` | Merged last into the quote body for account-specific fields. |
 
-The sender station is your fixed pickup location. The receiver station is
-resolved from the member's state and city against `localstations/get`. For a
+The sender station is your fixed pickup location. For home delivery, the receiver
+station is resolved from the member's state and city against `localstations/get`. For a
 city with multiple GIG stations, add an explicit mapping such as
 `GIG_RECEIVER_STATION_MAP_JSON={"lagos:victoria island":349}` after confirming
 the correct station with GIG. If no unique safe station exists, the quote
@@ -303,3 +304,21 @@ No data migration is required.
 
 To roll back only the quote schema, set `GIG_QUOTE_SCHEMA=legacy`. Geocoding
 and service-centre resolution remain active so no guessed coordinates are sent.
+
+## Monitoring pickup and assisted dispatch
+
+The Award deliveries screen shows bookings awaiting courier collection. When a
+carrier supplies a pickup window, staff see overdue pickups after that window.
+For bookings without an ETA, the queue flags a Top100 follow-up 24 hours after
+booking began. Staff can open **Assisted delivery requests** to review a
+member's destination and send them a confirmed route and full price. A
+member's acceptance records agreement. Staff handle payment and the physical
+handoff separately.
+
+Before releasing these screens, apply the award delivery assistance and
+tracking migrations to the self-hosted Supabase database. Install the
+`top100-award-delivery-tracking` systemd service, timer and runner from
+`scripts/operations` on the active Dokploy host with the same paths as the
+delivery payment reconciliation worker. Enable the timer after the application
+serves the tracking endpoint. The worker polls active waybills every ten
+minutes and only updates tracking observations.

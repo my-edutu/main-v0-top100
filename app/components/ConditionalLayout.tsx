@@ -12,6 +12,7 @@ export default function ConditionalLayout({ children }: { children: React.ReactN
   const hideLayout =
     pathname?.startsWith('/admin') ||
     pathname?.startsWith('/auth') ||
+    pathname === '/project100/join' ||
     pathname?.startsWith('/dashboard') ||
     pathname?.startsWith('/edit-profile')
   const hideFooter = hideLayout || pathname === MENTOR_PORTAL

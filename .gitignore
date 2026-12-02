@@ -40,6 +40,7 @@ next-env.d.ts
 # local agent tooling (machine-specific paths + runtime state)
 /.labx
 /.playwright-cli/
+/.project100-preview/
 /output/
 /supabase/.temp/
 

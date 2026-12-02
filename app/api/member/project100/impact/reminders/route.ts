@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from '@/lib/auth-server'
+import { getProject100Session } from '@/lib/project100/guest-server'
 import { announcementGroup, reminderPreference } from '@/lib/project100/impact/announcements'
 import { checkDB, ImpactError, impactErrorResponse, impactProfile, type ImpactDB } from '@/lib/project100/impact/server'
 import { rejectCrossOriginMutation } from '@/lib/security/same-origin'
@@ -18,7 +18,7 @@ async function isGroupMember(db: ImpactDB, memberId: string, groupId: string) {
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(request)
+    const session = await getProject100Session(request)
     if (!session?.user.id) throw new ImpactError('Authentication required.', 401)
     const groupId = announcementGroup.parse(request.nextUrl.searchParams.get('group'))
     const db = createAdminClient()
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
   const blocked = rejectCrossOriginMutation(request)
   if (blocked) return blocked
   try {
-    const session = await getServerSession(request)
+    const session = await getProject100Session(request)
     if (!session?.user.id) throw new ImpactError('Authentication required.', 401)
     const { groupId, enabled } = reminderPreference.parse(await request.json())
     const db = createAdminClient()

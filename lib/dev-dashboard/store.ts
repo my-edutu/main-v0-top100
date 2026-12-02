@@ -17,6 +17,7 @@ import type {
 import type { MemberPost } from '@/lib/member-posts/types'
 import type { ImpactUpdate } from "@/lib/project100/impact/types"
 import type { DemoImpactPayment } from './project100-payments'
+import type { Project100PreviewState } from './project100-preview'
 import type { Opportunity } from '@/lib/opportunities/types'
 import type { AwardeeDirectoryEntry } from '@/types/profile'
 
@@ -67,9 +68,11 @@ export type DemoInboxMessage = {
 }
 
 export type DemoDashboardStore = {
+  deliveryAssistance?: import('@/lib/awards/delivery/assistance').Assistance
   project100Updates?: { update: ImpactUpdate; photo: Buffer | null; membersOnly?: boolean }[]
   project100Referrals?: Map<string, import("@/lib/project100/impact/candidates").CandidateRecord>
   project100Payments?: DemoImpactPayment[]
+  writeProject100Preview?: (state: Project100PreviewState) => void
   project100WelcomeCompleted?: boolean
   project100RemindersEnabled?: boolean
   project100Community?: import("@/lib/project100/impact/community").CommunityView

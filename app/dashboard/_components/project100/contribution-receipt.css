@@ -1,0 +1,107 @@
+.p100-contribution-success {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: clamp(26px, 7vw, 40px) 20px;
+  border-radius: 24px;
+  background: #edf6ed;
+  text-align: center;
+}
+
+.p100-contribution-success h2:focus-visible {
+  outline: 2px solid #207342;
+  outline-offset: 4px;
+}
+
+.p100-contribution-success p {
+  color: #355543;
+  font-size: 14px;
+}
+
+.p100-contribution-success .p100-primary {
+  margin-top: 6px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .p100-success-mark { animation: p100-success-enter 450ms cubic-bezier(.2, .8, .25, 1) both; }
+  .p100-success-mark path { animation: p100-success-draw 340ms 160ms ease-out both; }
+}
+
+@keyframes p100-success-enter {
+  from { opacity: 0; transform: scale(.72); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes p100-success-draw {
+  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+}
+
+.p100-receipt {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 560px;
+}
+
+.p100-receipt-paper {
+  padding: clamp(18px, 5vw, 28px);
+  border-radius: 20px;
+  background: #fbf6e9;
+}
+
+.p100-receipt-paper header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.p100 .p100-receipt-paper h2 {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.p100-receipt-status {
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #dcefe0;
+  color: #205c36;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.p100-receipt-status[data-preview="true"] {
+  background: #f3e8cf;
+  color: #664825;
+}
+
+.p100-receipt-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0 0;
+}
+
+.p100-receipt-details dt { color: #615b50; font-size: 13px; }
+.p100-receipt-details dd { margin: 4px 0 0; font-size: 15px; font-weight: 550; overflow-wrap: anywhere; }
+.p100-receipt-amount, .p100-receipt-reference { grid-column: 1 / -1; }
+
+.p100-receipt-amount dd {
+  font-size: clamp(34px, 8vw, 48px);
+  line-height: 1.05;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.04em;
+}
+
+.p100-receipt-reference {
+  padding-top: 14px;
+  border-top: 1px dashed #c8baa1;
+}
+
+.p100-receipt-reference dd { font-size: 12px; }
+
+.p100-receipt-actions { display: grid; }

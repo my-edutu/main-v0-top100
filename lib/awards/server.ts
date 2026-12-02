@@ -27,6 +27,9 @@ export type AwardOrderView = {
   waybill: string | null
   trackingUrl: string | null
   deliveryStatus: string | null
+  trackingStatus?: string | null
+  trackingCheckedAt?: string | null
+  trackingEventAt?: string | null
   paidAt: string | null
   createdAt: string
 }
@@ -52,6 +55,9 @@ export function mapAwardOrder(row: any): AwardOrderView {
     waybill: row.gig_waybill ?? null,
     trackingUrl: row.gig_tracking_url ?? null,
     deliveryStatus: row.gig_last_status ?? null,
+    trackingStatus: row.gig_tracking_status ?? null,
+    trackingCheckedAt: row.gig_tracking_checked_at ?? null,
+    trackingEventAt: row.gig_tracking_event_at ?? null,
     paidAt: row.paid_at ?? null,
     createdAt: row.created_at,
   }

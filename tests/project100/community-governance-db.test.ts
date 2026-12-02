@@ -13,7 +13,8 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
   beforeAll(async () => {
     if (!database?.startsWith("top100_community_test_")) throw new Error("Use an isolated local community test database.");
     await pool!.query(`create table public.profiles(
-      id uuid primary key, full_name text, membership_status text, notification_prefs jsonb, email text, role text not null default 'user'
+      id uuid primary key, full_name text, membership_status text, notification_prefs jsonb, email text,
+      role text not null default 'user', is_public boolean not null default true, created_at timestamptz default now()
     );
     create table public.dm_conversations(id uuid primary key);
     create table public.awardees(name text, profile_id uuid);
@@ -22,7 +23,7 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
       title text, body text, category text, cta_label text, cta_url text, delivered_at timestamptz, metadata jsonb
     );
     grant select, insert on public.user_notifications to service_role;
-    grant select, update on public.profiles to service_role;`);
+    grant select, insert, update on public.profiles to service_role;`);
 
     for (const migration of [
       "20261001100000_onboarding_burst_safety.sql",
@@ -32,6 +33,8 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
       "20261201120500_project100_lock_member_goals.sql",
       "20261201121000_project100_community_announcements.sql",
       "20261201170000_project100_leader_goals.sql",
+      "20261202081109_project100_referral_access.sql",
+      "20261202083558_project100_guest_funding_hardening.sql",
     ]) {
       await pool!.query(readFileSync(`supabase/migrations/${migration}`, "utf8"));
     }
@@ -179,5 +182,75 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
       has_table_privilege('anon','public.project100_community_votes','select') as anon_votes,
       has_function_privilege('service_role','public.project100_community_action(uuid,uuid,text,jsonb)','execute') as service_rpc`);
     expect(result.rows[0]).toEqual({ member_rpc: false, anon_votes: false, service_rpc: true });
+  });
+
+  it("admits only verified guests within the referral limit and uses ordinary group rules", async () => {
+    const { rows: [referral] } = await pool!.query(
+      "insert into project100_referral_codes(token_hash,label,max_uses,created_by) values ($1,'Test link',1,$2) returning id", ["a".repeat(64), staff],
+    );
+    const begin = async (link: string, email: string, code: string | null) => (
+      await pool!.query("select project100_begin_guest_link($1,$2,'Project100 Guest',$3) as result", [link.repeat(64), email, code])
+    ).rows[0].result;
+    const redeem = async (link: string, session: string) => (
+      await pool!.query("select project100_redeem_guest_link($1,$2) as result", [link.repeat(64), session.repeat(64)])
+    ).rows[0].result;
+    expect(await begin("b", "guest@example.test", "f".repeat(64))).toBe("invalid_referral");
+    expect(await begin("b", "guest@example.test", "a".repeat(64))).toBe("send");
+    expect(await begin("c", "other-guest@example.test", "a".repeat(64))).toBe("send");
+    const results = await Promise.all([redeem("b", "d"), redeem("c", "e")]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+    const winnerIndex = results.findIndex(Boolean);
+    const member = results[winnerIndex] as string;
+    const winnerEmail = winnerIndex === 0 ? "guest@example.test" : "other-guest@example.test";
+    expect(await redeem(winnerIndex === 0 ? "b" : "c", "f")).toBeNull();
+    const identity = (await pool!.query(
+      "select role, membership_status, email, is_public from profiles where id=$1", [member],
+    )).rows[0];
+    expect(identity).toEqual({ role: "guest", membership_status: "pending", email: null, is_public: false });
+    expect((await pool!.query("select use_count from project100_referral_codes where id=$1", [referral.id])).rows[0].use_count).toBe(1);
+    await expect(snapshot(member)).rejects.toThrow(/Join this community/);
+
+    await pool!.query("insert into project100_support_memberships(member_id,group_id,residence_country) values ($1,$2,'Nigeria')", [member, group]);
+    await act(member, "stand");
+    await act(member, "vote", { candidateId: member });
+    expect((await snapshot(member)).candidates).toContainEqual({ id: member, name: "Project100 Guest", votes: 1 });
+    await expect(snapshot(member, other)).rejects.toThrow(/Join this community/);
+
+    const donation = { groupId: group, amountMinor: 123400, currency: "NGN", attribution: "personal", anonymous: true, idempotencyKey: randomUUID() };
+    const reserve = async () => (await pool!.query(
+      "select id from reserve_project100_contribution($1,$2,'Guest',$3,false)", [member, donation, winnerEmail],
+    )).rows[0].id;
+    const donationId = await reserve();
+    expect(await reserve()).toBe(donationId);
+    const total = async (person: string, community: string) => (await pool!.query(
+      "select project100_member_funding_total($1,$2) as value", [person, community],
+    )).rows[0].value;
+    const settle = (event: string, status: string) => pool!.query(
+      "select settle_project100_contribution($1,$2,$3,'guest-charge')", [donationId, event, status],
+    );
+    expect(await total(member, group)).toEqual({ NGN: 0, USD: 0 });
+    await Promise.all([settle("guest-paid", "paid"), settle("guest-paid", "paid")]);
+    expect(await total(member, group)).toEqual({ NGN: 123400, USD: 0 });
+    expect(await total(member, other)).toEqual({ NGN: 0, USD: 0 });
+    expect(await total(outsider, group)).toEqual({ NGN: 0, USD: 0 });
+    await settle("guest-refund", "needs_review");
+    await settle("guest-late-paid", "paid");
+    expect(await total(member, group)).toEqual({ NGN: 0, USD: 0 });
+
+    await pool!.query("update project100_referral_codes set revoked_at=now() where id=$1", [referral.id]);
+    expect(await begin("0", "new-guest@example.test", "a".repeat(64))).toBe("invalid_referral");
+    expect(await begin("0", winnerEmail, null)).toBe("send");
+    expect(await redeem("0", "1")).toBe(member);
+    const session = async () => (await pool!.query("select project100_guest_profile($1) as result", ["1".repeat(64)])).rows[0].result;
+    expect(await session()).toMatchObject({ id: member, email: winnerEmail });
+    await pool!.query("update project100_guest_accounts set revoked_at=now() where profile_id=$1", [member]);
+    expect(await session()).toBeNull();
+    await expect(snapshot(member)).rejects.toThrow(/Join this community/);
+
+    const privileges = await pool!.query(`select
+      has_function_privilege('anon','public.project100_guest_profile(text)','execute') as anon_account,
+      has_function_privilege('authenticated','public.project100_redeem_guest_link(text,text)','execute') as member_redeem,
+      has_table_privilege('anon','public.project100_referral_codes','select') as anon_codes`);
+    expect(privileges.rows[0]).toEqual({ anon_account: false, member_redeem: false, anon_codes: false });
   });
 });

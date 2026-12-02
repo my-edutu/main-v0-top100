@@ -16,6 +16,14 @@ describe('Project100 member UI contract', () => {
     expect(resolveDashboardTitle('/dashboard/me/project100-scholarship')).toBe('Project100 Scholarship')
   })
 
+  it('titles the group home separately from the detail pages that use its tab', () => {
+    const group = '/dashboard/me/project100-scholarship/groups/00000000-0000-4000-8000-000000000040'
+    expect(resolveDashboardTitle(group)).toBe('Home')
+    expect(resolveDashboardTitle(group + '/')).toBe('Home')
+    expect(resolveDashboardTitle(group + '/journey')).toBe('Project100 Scholarship')
+    expect(resolveDashboardTitle(group + '/journey/contribution/00000000-0000-4000-8000-000000000001')).toBe('Project100 Scholarship')
+  })
+
   it('renders the three labelled steps and supports draft resume navigation', () => {
     expect(stepper).toContain("{ label: 'Your details'")
     expect(stepper).toContain("{ label: 'Your participation'")

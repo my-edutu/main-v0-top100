@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   captchaVerificationAllowed,
   evaluateProductionReadiness,
+  evaluateProject100Readiness,
   isAwardCheckoutEnabled,
   isMagazineCheckoutEnabled,
 } from '@/lib/production-readiness'
@@ -20,6 +21,18 @@ const completeCoreEnv = {
 }
 
 describe('production readiness configuration', () => {
+  it('checks live Project100 checkout and the selected guest verification transport independently', () => {
+    const env = {
+      ...completeCoreEnv, PROJECT100_CHECKOUT_ENABLED: 'true', BACHS_API_KEY: 'sk_live_fixture',
+      BACHS_API_BASE_URL: 'https://api.bachs.io', BACHS_ORGANIZATION_ID: 'test-org',
+      BACHS_CHECKOUT_HOSTS: 'checkout.bachs.io', BACHS_PROJECT100_WEBHOOK_SECRET: 'test-project100',
+    }
+    expect(evaluateProject100Readiness(env)).toEqual({ ready: true, issues: [] })
+    const sandbox = { ...env, BACHS_API_BASE_URL: 'https://sandbox-api.bachs.io', BACHS_API_KEY: 'sk_sandbox_test' }
+    expect(evaluateProject100Readiness(sandbox).ready).toBe(false)
+    expect(evaluateProject100Readiness({ ...env, AWARD_OUTREACH_SMTP_HOST: 'smtp.example' }).ready).toBe(false)
+    expect(evaluateProject100Readiness({ ...env, BACHS_AWARD_WEBHOOK_SECRET: 'test-project100' }).ready).toBe(false)
+  })
   it('rejects hosted Supabase after the Contabo migration', () => {
     const result = evaluateProductionReadiness({ ...completeCoreEnv, NEXT_PUBLIC_SUPABASE_URL: 'https://project.supabase.co' })
     expect(result.ready).toBe(false)

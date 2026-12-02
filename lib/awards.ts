@@ -23,6 +23,9 @@ export type AwardOrder = {
   waybill: string | null
   trackingUrl: string | null
   deliveryStatus: string | null
+  trackingStatus?: string | null
+  trackingCheckedAt?: string | null
+  trackingEventAt?: string | null
   paidAt: string | null
   createdAt: string
 }

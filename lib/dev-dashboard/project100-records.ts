@@ -2,15 +2,16 @@ import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { candidateSubmissionSchema, type CandidateRecord } from "@/lib/project100/impact/candidates";
 import { impactDocumentResponse, privateRecordHeaders } from "@/lib/project100/impact/documents";
-import { documentAvailable, documentQuery, type JourneyEntry } from "@/lib/project100/impact/records";
+import { candidateJourney, documentAvailable, documentQuery, type JourneyEntry } from "@/lib/project100/impact/records";
 import { rejectCrossOriginMutation } from "@/lib/security/same-origin";
+import { demoProject100Groups } from "./project100-groups";
 import type { DemoDashboardStore } from "./store";
 
 const json = (body: object, status = 200) => Response.json(body, { status, headers: privateRecordHeaders });
 
 export async function demoProject100Candidates(request: NextRequest, store: DemoDashboardStore) {
   const referrals = store.project100Referrals ??= new Map<string, CandidateRecord>();
-  if (request.method === "GET") return json({ candidates: Array.from(referrals.values()).reverse().slice(0, 100) });
+  if (request.method === "GET") return json(candidateJourney(Array.from(referrals.values()).reverse().slice(0, 100)));
   if (request.method !== "POST") return json({ message: "Method not allowed." }, 405);
   const blocked = rejectCrossOriginMutation(request);
   if (blocked) return blocked;
@@ -45,8 +46,8 @@ export async function demoProject100Documents(request: NextRequest, store: DemoD
   }
   if (kind === "record") return json({ entry });
   if (!documentAvailable(kind, entry)) return json({ message: "This document is not available for this record." }, 409);
-  const membership = store.project100Membership;
-  const groupName = membership?.residence_state ?? membership?.residence_country ?? "Project100 community";
+  const group = demoProject100Groups.find(group => group.id === entry.record.group_id);
+  const groupName = group?.state ?? group?.country ?? "Project100 community";
   const origin = new URL(request.url);
   const host = request.headers.get("host");
   if (host && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)) origin.host = host;

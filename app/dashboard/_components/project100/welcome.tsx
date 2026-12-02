@@ -1,6 +1,6 @@
 "use client";
 
-import { Project100LanguageSwitch, useProject100Locale } from "./language";
+import { useProject100Locale } from "./language";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Content, Description, Title } from "@radix-ui/react-dialog";
 import {
@@ -55,7 +55,7 @@ const slides: WelcomeSlide[] = [
   {
     eyebrow: "Contribute together",
     title: "Small contributions become shared progress.",
-    body: "Members contribute toward the same community goal. Group announcements help other awardees in your community take part.",
+    body: "Members contribute toward the same community goal. Group announcements help others in your community take part.",
     image: "/project100/outreach/19-delta.webp",
     imageAlt: "A volunteer hands school supplies to a student in Delta State",
     imagePosition: "68% center",
@@ -89,7 +89,6 @@ export function Project100Welcome({ error, onComplete, saving }: {
   }, [activeIndex]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if ((event.target as HTMLElement).closest("select")) return;
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
       const direction = event.key === "ArrowRight" ? 1 : -1;
@@ -116,10 +115,10 @@ export function Project100Welcome({ error, onComplete, saving }: {
           }}
         >
           <div className="p100-welcome__topline">
-            <p className="p100-welcome__count" aria-live="polite">
-              {count}
-            </p>
-            <Project100LanguageSwitch />
+            <button type="button" className="p100-welcome__back" onClick={() => setActiveIndex((index) => Math.max(index - 1, 0))} disabled={isFirst || saving}>
+              <ArrowLeft size={17} aria-hidden="true" />
+              {t("Back")}
+            </button>
             <button type="button" className="p100-welcome__skip" onClick={() => onComplete(false)} disabled={saving}>
               {t("Skip introduction")}
             </button>
@@ -153,6 +152,7 @@ export function Project100Welcome({ error, onComplete, saving }: {
           </div>
 
           <div className="p100-welcome__controls">
+            <p className="p100-welcome__count" aria-live="polite">{count}</p>
             <div className="p100-welcome__dots" role="group" aria-label={t("Project100 introduction slides")}>
               {slides.map((item, index) => (
                 <button
@@ -166,10 +166,6 @@ export function Project100Welcome({ error, onComplete, saving }: {
               ))}
             </div>
             <div className="p100-welcome__actions">
-              <button type="button" className="p100-welcome__back" onClick={() => setActiveIndex((index) => Math.max(index - 1, 0))} disabled={isFirst}>
-                <ArrowLeft size={17} aria-hidden="true" />
-                {t("Back")}
-              </button>
               {isLast ? (
                 <button type="button" className="p100-welcome__next" onClick={() => onComplete(true)} disabled={saving}>
                   {saving ? t("Saving…") : t("Find my community")}

@@ -10,8 +10,12 @@ import { awardLettersPath, letterOptions } from '../_lib/award-letters'
 import { useDashboardBadges } from '../_providers/dashboard-badges'
 import { useDashboardMember } from '../_providers/dashboard-member'
 import { top100DashboardTheme } from '@/lib/dashboard/theme'
-import { project100Path } from '@/lib/project100/impact/navigation'
+import { isProject100GroupHome, project100Path } from '@/lib/project100/impact/navigation'
+import { isProject100DashboardPath, project100AccountEndpoint, project100SignInPath } from '@/lib/project100/guest-access'
 import { MemberAvatar } from './member-avatar'
+import { Project100LanguageSwitch } from './project100/language'
+
+const backClassName = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#171412] transition hover:bg-[#FFE7D5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2'
 
 function CountBadge({ count }: { count: number }) {
   if (count <= 0) return null
@@ -27,7 +31,9 @@ export function DashboardAppBar() {
   const pathname = usePathname()
   const router = useRouter()
   const { member } = useDashboardMember()
-  const project100InFrench = member.project100Language === 'fr' && (pathname === project100Path || pathname.startsWith(`${project100Path}/`))
+  const isProject100 = isProject100DashboardPath(pathname)
+  const project100InFrench = isProject100 && member.project100Language === 'fr'
+  const isProject100Home = isProject100GroupHome(pathname)
   const { unreadUpdates } = useDashboardBadges()
   const isHome = pathname === '/dashboard'
   const isNewPost = pathname === '/dashboard/me/posts/new'
@@ -41,8 +47,22 @@ export function DashboardAppBar() {
   const isOpportunityDetail = isOpportunityDetailPath(pathname)
   const hasStickyHeader = isHome || isOpportunitiesRoute || isOpportunityDetail
   const [isScrolled, setIsScrolled] = useState(false)
-  const title = project100InFrench ? 'Bourse Project100' : previewKind ? `${letterOptions[previewKind].title} preview` : pathname === '/dashboard/me/profile' ? 'Update your profile' : resolveDashboardTitle(pathname)
+  const title = project100InFrench ? (isProject100Home ? 'Accueil' : 'Bourse Project100')
+    : previewKind ? `${letterOptions[previewKind].title} preview` : pathname === '/dashboard/me/profile' ? 'Update your profile' : resolveDashboardTitle(pathname)
+  const backArrow = <ArrowLeft className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
   const inAppHistory = useRef<string[]>([])
+  const [guestSignOut, setGuestSignOut] = useState<'idle' | 'pending' | 'failed'>('idle')
+
+  async function signOutGuest() {
+    setGuestSignOut('pending')
+    try {
+      const response = await fetch(project100AccountEndpoint, { method: 'DELETE' })
+      if (!response.ok) throw new Error('Sign-out failed')
+      window.location.replace(project100SignInPath)
+    } catch {
+      setGuestSignOut('failed')
+    }
+  }
 
   useEffect(() => {
     if (!pathname.startsWith('/dashboard')) return
@@ -66,6 +86,10 @@ export function DashboardAppBar() {
       return
     }
     const previousPath = history.pop()
+    if (member.project100Guest) {
+      router.replace(previousPath && isProject100DashboardPath(previousPath) ? previousPath : project100Path)
+      return
+    }
     router.replace(previousPath?.startsWith('/dashboard')
       ? previousPath
       : isOpportunityDetail ? '/dashboard/discover/opportunities' : '/dashboard')
@@ -98,14 +122,21 @@ export function DashboardAppBar() {
           </div>
         ) : (
           <div className="flex min-w-0 items-center gap-1">
-            <button
-              type="button"
-              onClick={goBack}
-              aria-label={project100InFrench ? 'Retour' : previewKind ? 'Back to letter details' : isLetterForm ? 'Back to all letters' : 'Go back'}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#171412] transition hover:bg-[#FFE7D5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2"
-            >
-              <ArrowLeft className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
-            </button>
+            {member.project100Guest && (isProject100Home || pathname === project100Path) ? null : isProject100Home ? (
+              <Link href="/dashboard" replace className={backClassName}
+                aria-label={project100InFrench ? 'Retour au tableau de bord Top100' : 'Back to Top100 dashboard'}>
+                {backArrow}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={goBack}
+                aria-label={project100InFrench ? 'Retour' : previewKind ? 'Back to letter details' : isLetterForm ? 'Back to all letters' : 'Go back'}
+                className={backClassName}
+              >
+                {backArrow}
+              </button>
+            )}
             {!isConversation && <PageTitle className="truncate text-base font-semibold tracking-tight sm:text-lg">{title}</PageTitle>}
           </div>
         )}
@@ -133,24 +164,27 @@ export function DashboardAppBar() {
               <Search className="h-5 w-5" strokeWidth={2.35} aria-hidden="true" />
             </button>
           ) : null}
-          <Link
-            href="/dashboard/updates"
-            aria-label={project100InFrench
-              ? unreadUpdates > 0 ? `Notifications (${unreadUpdates} non lues)` : 'Notifications'
-              : unreadUpdates > 0 ? `Updates (${unreadUpdates} unread)` : 'Updates'}
-            className="relative flex h-11 w-11 items-center justify-center rounded-xl text-[#171412] transition hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2"
-          >
-            <Bell className="h-5 w-5" strokeWidth={2.35} aria-hidden="true" />
-            <CountBadge count={unreadUpdates} />
-          </Link>
-          <a
-            href="mailto:nigeriatop100@gmail.com?subject=Africa%20Future%20Leaders%20member%20support"
-            aria-label={project100InFrench ? 'Contacter l’assistance par e-mail' : 'Contact customer support by email'}
-            title={project100InFrench ? 'Contacter l’assistance' : 'Contact support'}
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-[#171412] transition hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2"
-          >
-            <Mail className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
-          </a>
+          {isProject100Home && <Project100LanguageSwitch />}
+          {!isProject100 && (
+            <>
+              <Link
+                href="/dashboard/updates"
+                aria-label={unreadUpdates > 0 ? `Updates (${unreadUpdates} unread)` : 'Updates'}
+                className="relative flex h-11 w-11 items-center justify-center rounded-xl text-[#171412] transition hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2"
+              >
+                <Bell className="h-5 w-5" strokeWidth={2.35} aria-hidden="true" />
+                <CountBadge count={unreadUpdates} />
+              </Link>
+              <a
+                href="mailto:nigeriatop100@gmail.com?subject=Africa%20Future%20Leaders%20member%20support"
+                aria-label="Contact customer support by email"
+                title="Contact support"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-[#171412] transition hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2"
+              >
+                <Mail className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+              </a>
+            </>
+          )}
           {isNewPost ? (
             <button
               type="submit"
@@ -159,6 +193,12 @@ export function DashboardAppBar() {
               className="inline-flex min-h-11 items-center justify-center rounded-full bg-orange-500 px-5 text-sm font-semibold text-[#171412] transition hover:bg-orange-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2"
             >
               {member.status === 'approved' ? 'Post' : 'Save'}
+            </button>
+          ) : member.project100Guest ? (
+            <button type="button" disabled={guestSignOut === 'pending'} onClick={() => void signOutGuest()}
+              className="min-h-11 whitespace-nowrap rounded-xl px-2 text-sm font-medium hover:bg-orange-50">
+              {guestSignOut === 'failed' ? (project100InFrench ? 'Réessayer' : 'Retry sign out')
+                : (project100InFrench ? 'Se déconnecter' : 'Sign out')}
             </button>
           ) : !isHome ? (
             <Link

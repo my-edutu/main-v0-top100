@@ -236,3 +236,16 @@ describe('geocodeNigerianAddress', () => {
     expect(JSON.stringify(result)).not.toContain('geo-test-key')
   })
 })
+
+describe('member-confirmed doorstep pin', () => {
+  const pin = { latitude: 6.4281, longitude: 3.4219 }
+  it('keeps the confirmed point after checking its Nigerian state', async () => {
+    stubFetch(() => ({ results: [{ country_code: 'ng', state: 'Lagos State', lat: 6.1, lon: 3.9 }] }))
+    expect(await geocodeNigerianAddress({ ...ADDRESS, pin })).toMatchObject({ ok: true, ...pin, resultType: 'confirmed_pin' })
+    expect(new URL(calls[0].url).pathname).toBe('/v1/geocode/reverse')
+  })
+  it.each([{ country_code: 'ng', state: 'Osun' }, { country_code: 'bj', state: 'Lagos' }, {}])('rejects an unconfirmed or mismatched state', async place => {
+    stubFetch(() => ({ results: [place] }))
+    expect(await geocodeNigerianAddress({ ...ADDRESS, pin })).toMatchObject({ ok: false })
+  })
+})

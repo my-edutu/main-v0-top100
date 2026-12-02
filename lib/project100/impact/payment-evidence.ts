@@ -47,6 +47,13 @@ export function verifiedImpactPayment(
     checkout.dispute
   )
     return review;
+  // A return or webhook may arrive while a local payment is processing.
+  // It must remain eligible for the later verified success.
+  if (
+    ["open", "completed"].includes(String(checkout.status)) &&
+    ["processing", "pending", "requires_action"].includes(String(checkout.payment_status)) &&
+    (!checkout.charge || ["processing", "pending", "incomplete"].includes(String(charge.status)))
+  ) return { status: "pending" };
   if (
     ["open", "expired"].includes(String(checkout.status)) &&
     ["requires_payment_method", "unpaid", "failed", "expired"].includes(
@@ -77,7 +84,9 @@ export function verifiedImpactPayment(
     !/^[A-Z]{3}$/.test(charge.currency) ||
     typeof charge.amount_paid !== "string" ||
     !/^\d+(?:\.\d{1,6})?$/.test(charge.amount_paid) ||
-    Number(charge.amount_paid) <= 0
+    !Number.isFinite(Number(charge.amount_paid)) ||
+    Number(charge.amount_paid) <= 0 ||
+    (reserved.currency !== "USD" && charge.currency !== reserved.currency)
   )
     return review;
   if (charge.currency === reserved.currency) {

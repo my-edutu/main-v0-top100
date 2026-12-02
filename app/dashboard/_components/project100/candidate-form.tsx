@@ -12,6 +12,7 @@ import {
 import { impactCandidatesEndpoint, journeyRecordHref } from "@/lib/project100/impact/records";
 import type { ImpactGroup } from "@/lib/project100/impact/types";
 import { Project100StepProgress } from "../../project100-step-progress";
+import { Project100DetailHeading, type Project100Back } from "./page-toolbar";
 import { impactRequest } from "./shared";
 
 const stepLabels = ["Consent", "Candidate", "School support", "Story"];
@@ -25,8 +26,8 @@ type ConsentSource = keyof typeof candidateConsentSources;
 type SupportStage = keyof typeof supportStatuses;
 type SupportOption = keyof typeof candidateSupportOptions;
 
-export function Project100CandidateForm({ group, groupPath, preview }: {
-  group: ImpactGroup; groupPath: string; preview?: boolean;
+export function Project100CandidateForm({ group, groupPath, preview, back }: {
+  group: ImpactGroup; groupPath: string; preview?: boolean; back: Project100Back;
 }) {
   const { t } = useProject100Locale();
   const [step, setStep] = useState(0);
@@ -109,18 +110,25 @@ export function Project100CandidateForm({ group, groupPath, preview }: {
     moveToStep(step + 1);
   }
 
+  const heading = <Project100DetailHeading title={t("Submit a candidate")} back={step > 0 && !result ? {
+    label: t("Back"), onClick: () => moveToStep(step - 1), disabled: busy,
+  } : back} />;
+
   if (result) return (
-    <section className="p100-candidate-flow p100-journey-panel">
-      <h2 ref={confirmationHeading} tabIndex={-1}>{preview ? t("Sample candidate submitted") : t("Candidate submitted")}</h2>
-      <p className="p100-muted">{t("Track the review in your Impact journey.")}</p>
-      <div className="p100-actions">
-        <Link className="p100-primary" href={journeyRecordHref(group.id, "candidate", result.id)}>{t("View my record")}</Link>
-        <Link className="p100-secondary" href={`${groupPath}/give`}>{t("Contribute to {location}", { location: t(group.state ?? group.country) })}</Link>
-      </div>
-    </section>
+    <>
+      {heading}
+      <section className="p100-candidate-flow p100-journey-panel">
+        <h2 ref={confirmationHeading} tabIndex={-1}>{preview ? t("Sample candidate submitted") : t("Candidate submitted")}</h2>
+        <p className="p100-muted">{t("Track the review in your Impact journey.")}</p>
+        <div className="p100-actions">
+          <Link className="p100-primary" href={journeyRecordHref(group.id, "candidate", result.id)}>{t("View my record")}</Link>
+          <Link className="p100-secondary" href={`${groupPath}/give`}>{t("Contribute to {location}", { location: t(group.state ?? group.country) })}</Link>
+        </div>
+      </section>
+    </>
   );
 
-  return (
+  const form = (
     <section className="p100-candidate-flow" aria-labelledby="p100-candidate-step">
       <header className="p100-candidate-step">
         <Project100StepProgress steps={stepLabels.map(label => t(label))} step={step} label={t("Referral progress")}
@@ -194,12 +202,13 @@ export function Project100CandidateForm({ group, groupPath, preview }: {
         </>}
         {error && <p className="p100-error" role="alert">{t(error)}</p>}
         <div className="p100-candidate-actions">
-          {step > 0 && <button className="p100-secondary" type="button" disabled={busy} onClick={() => moveToStep(step - 1)}>{t("Back")}</button>}
           <button className="p100-primary" type="submit" disabled={busy}>{busy ? t("Submitting…") : lastStep ? t("Submit candidate") : t("Continue")}</button>
         </div>
       </form>
     </section>
   );
+
+  return <>{heading}{form}</>;
 }
 
 function CandidatePicker<Value extends string>({ label, placeholder, options, value, onSelect }: {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-const state = vi.hoisted(() => ({ payment: vi.fn(), book: vi.fn(), quote: vi.fn(), provider: vi.fn(), create: vi.fn() }))
+const state = vi.hoisted(() => ({ shipQuote: vi.fn(), shipBook: vi.fn(), shipEnabled: vi.fn(), payment: vi.fn(), book: vi.fn(), quote: vi.fn(), provider: vi.fn(), create: vi.fn() }))
 vi.mock('@/lib/awards/payment-server', () => ({ getAwardPaymentView: state.payment }))
+vi.mock('@/lib/courier/shipbubble', () => ({ isShipbubbleConfigured: state.shipEnabled, shipbubbleCourier: { quote: state.shipQuote, book: state.shipBook } }))
 vi.mock('@/lib/courier', () => ({ getCourier: () => ({ name: 'gig', quote: state.quote, book: state.book }) }))
 vi.mock('@/lib/payments/bachs/settlement', () => ({ verifyBachsAwardCheckout: state.provider }))
 vi.mock('@/lib/payments/bachs/checkout', async original => ({ ...await original<typeof import('@/lib/payments/bachs/checkout')>(), createCheckoutSession: state.create }))
@@ -121,7 +122,7 @@ describe('separately paid delivery', () => {
     const saved = { ...creating, checkout_url: BACHS_DELIVERY_PAYMENT_LINK, checkout_request: JSON.stringify({ kind: 'external_payment_link', version: 1, provider: 'bachs', checkout_url: BACHS_DELIVERY_PAYMENT_LINK, purpose: 'afl_award_delivery_v1' }) }
     const db = database(creating)
     db.rpc.mockImplementation(async name => ({ data: name === 'reserve_award_delivery_checkout' ? creating : creating, error: null }))
-    db.chain.maybeSingle.mockResolvedValueOnce({ data: saved, error: null })
+    db.chain.maybeSingle.mockResolvedValueOnce({ data: creating, error: null }).mockResolvedValueOnce({ data: saved, error: null })
     await expect(startDeliveryCheckout('member-1', id, db)).resolves.toMatchObject({ checkoutUrl: BACHS_DELIVERY_PAYMENT_LINK, status: 'open', checkoutMode: 'external_link', amountMinor: 513550 })
     expect(state.create).not.toHaveBeenCalled()
     expect(db.chain.update).toHaveBeenCalledWith(expect.objectContaining({ checkout_url: BACHS_DELIVERY_PAYMENT_LINK, checkout_request: expect.stringContaining('external_payment_link') }))
@@ -147,5 +148,33 @@ describe('separately paid delivery', () => {
     expect(result.status).toBe('needs_review')
     expect(state.book).not.toHaveBeenCalled()
     expect(db.rpc).not.toHaveBeenCalled()
+  })
+})
+
+
+describe('alternative doorstep courier', () => {
+  const selection = { provider: 'shipbubble' as const, currency: 'NGN' as const, serviceType: 'pickup' as const, courierId: 14, serviceCode: 'dispatch-x', requestToken: 'private-token', shippingKobo: 350000 }
+  const delivery = { provider: 'shipbubble' as const, mode: 'home' as const, selection, courierName: 'Dispatch X', deliveryEta: '2 working days', pickupDate: '2099-02-10', pickupEtaTime: null, formattedAddress: '12 Test Road, Iwo' }
+  it('saves the independent courier after GIG fails and keeps the booking token server-side', async () => {
+    const db = database(null)
+    state.shipEnabled.mockReturnValue(true)
+    state.quote.mockResolvedValue({ ok: false, code: 'no_match', reason: 'No GIG quote' })
+    state.shipQuote.mockResolvedValue({ ok: true, services: [{ selection, shippingKobo: 350000, courierName: 'Dispatch X', deliveryEta: delivery.deliveryEta, pickupEtaTime: null }], pickupDate: delivery.pickupDate, recipientAddress: { formattedAddress: delivery.formattedAddress }, raw: { source: 'provider' } })
+    db.rpc.mockResolvedValueOnce({ data: { ...row, resolved_delivery: delivery, amount_minor: 550000 }, error: null })
+    const { email, ...input } = row.quote_input
+    const result = await saveDeliveryQuote({ id: 'member-1', email }, input, db)
+    expect(db.rpc).toHaveBeenCalledWith('save_award_delivery_quote', expect.objectContaining({ p_delivery: delivery, p_amount: 550000 }))
+    expect(result.quote).toMatchObject({ courierName: delivery.courierName, deliveryEta: delivery.deliveryEta, amountMinor: 550000 })
+    expect(JSON.stringify(result)).not.toContain(selection.requestToken)
+  })
+  it('books only the saved service following a staff-confirmed public-link payment', async () => {
+    const paid: DeliveryRow = { ...row, resolved_delivery: delivery, payment_evidence: { ...row.payment_evidence, source: 'bachs_public_delivery_link', automatic_dispatch: false } }
+    const db = database(paid)
+    db.rpc.mockResolvedValueOnce({ data: { ...paid, status: 'booking' }, error: null }).mockResolvedValueOnce({ data: { ...paid, status: 'dispatched' }, error: null })
+    state.shipBook.mockResolvedValue({ waybill: 'SHIP-A', trackingUrl: null, raw: {} })
+    expect((await dispatchPaidDelivery(paid, db, true)).status).toBe('dispatched')
+    expect(state.shipBook).toHaveBeenCalledWith({ orderId: paid.id, selection })
+    expect(state.book).not.toHaveBeenCalled()
+    expect(state.shipQuote).not.toHaveBeenCalled()
   })
 })

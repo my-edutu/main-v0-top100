@@ -31,7 +31,6 @@
 
 .p100-welcome__topline {
   top: 0;
-  flex-wrap: wrap;
   padding-block: calc(8px + env(safe-area-inset-top)) 8px;
 }
 
@@ -50,6 +49,7 @@
 }
 
 .p100-welcome__skip {
+  min-width: 0;
   min-height: 44px;
   padding-inline: 13px;
   border: 1px solid #ffffff39;
@@ -196,6 +196,12 @@
   border-radius: 999px;
   font-size: 14px;
   font-weight: 650;
+}
+
+.p100-welcome__topline .p100-welcome__back {
+  flex: none;
+  min-height: 44px;
+  padding-inline: 6px;
 }
 
 .p100-welcome__back:disabled,

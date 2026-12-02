@@ -1,3 +1,5 @@
+import { bachsConfig, PRODUCTION_URL } from './payments/bachs/config'
+
 export type RuntimeEnvironment = Record<string, string | undefined>
 
 export type ReadinessIssue = { key: string; message: string }
@@ -201,4 +203,32 @@ export function isMagazineCheckoutEnabled(env: RuntimeEnvironment) {
 
 export function captchaVerificationAllowed(env: RuntimeEnvironment, nodeEnv: string | undefined) {
   return present(env, 'TURNSTILE_SECRET_KEY') || nodeEnv !== 'production'
+}
+
+/** Project100 has its own checkout switch and transactional mail transport. */
+export function evaluateProject100Readiness(env: RuntimeEnvironment) {
+  const issues: ReadinessIssue[] = [];
+  const issue = (key: string, message: string) => issues.push({ key, message });
+  if (env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, '') !== 'https://supabase.top100afl.com')
+    issue('NEXT_PUBLIC_SUPABASE_URL', 'Use the active self-hosted Supabase instance.');
+  for (const key of ['NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'BACHS_ORGANIZATION_ID']) {
+    if (!present(env, key)) issue(key, 'Missing configuration.');
+  }
+  if (present(env, 'AWARD_OUTREACH_SMTP_HOST')) {
+    if (!present(env, 'AWARD_OUTREACH_SMTP_USER') || !present(env, 'AWARD_OUTREACH_SMTP_PASSWORD'))
+      issue('AWARD_OUTREACH_SMTP_HOST', 'The selected SMTP transport needs its username and password.');
+  } else if (!(present(env, 'BREVO_SMTP_LOGIN') && present(env, 'BREVO_SMTP_KEY')) &&
+             !(present(env, 'RESEND_API_KEY') && present(env, 'RESEND_FROM_EMAIL')) && !present(env, 'BREVO_API_KEY')) {
+    issue('PROJECT100_EMAIL', 'Configure a transactional sender for guest verification.');
+  }
+  if (env.PROJECT100_CHECKOUT_ENABLED !== 'true') issue('PROJECT100_CHECKOUT_ENABLED', 'Contributions are disabled.');
+  if (!present(env, 'BACHS_PROJECT100_WEBHOOK_SECRET') || [env.BACHS_AWARD_WEBHOOK_SECRET, env.BACHS_MAGAZINE_WEBHOOK_SECRET].includes(env.BACHS_PROJECT100_WEBHOOK_SECRET))
+    issue('BACHS_PROJECT100_WEBHOOK_SECRET', 'Configure a dedicated Project100 webhook secret.');
+  if (env.BACHS_API_BASE_URL !== PRODUCTION_URL) issue('BACHS_API_BASE_URL', 'Real-money checkout requires the live Bachs API.');
+  try {
+    bachsConfig({ ...env, NODE_ENV: 'production' });
+  } catch {
+    issue('BACHS_CONFIG', 'Check the Bachs key, API origin, HTTPS site origin and checkout host allowlist.');
+  }
+  return { ready: issues.length === 0, issues };
 }

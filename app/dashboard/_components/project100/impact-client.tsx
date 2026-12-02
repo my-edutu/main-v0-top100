@@ -2,14 +2,12 @@
 import { useProject100Locale } from "./language";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
-  CheckCircle2,
   Target,
 } from "lucide-react";
 import { useDashboardMember } from "../../_providers/dashboard-member";
-import { RouteSection } from "../route-section";
 import { getProject100GroupNavigation, project100Path as base, type Project100GroupDetail } from "@/lib/project100/impact/navigation";
 import { journeyRecordHref, type RecordKey } from "@/lib/project100/impact/records";
 import { clearImpactReservation } from "@/lib/project100/impact/client-reservation";
@@ -24,6 +22,8 @@ import {
 import { Project100GroupWorkspace, type WorkspaceScreen } from "./group-workspace";
 import { Project100ImpactJourney } from "./impact-journey";
 import { Project100GroupNavigation } from "./group-navigation";
+import { ContributionSuccess } from "./contribution-receipt";
+import { Project100Page } from "./page-toolbar";
 import "./impact.css";
 import "./group-workspace.css";
 
@@ -43,7 +43,7 @@ export function Project100Impact({
   const router = useRouter();
   const pathname = usePathname();
   const reads = useProject100Reads();
-  const { view, loading, error, reload } = useMemberImpact(groupId, screen === "plans");
+  const { view, loading, error, reload } = useMemberImpact(groupId, screen === "plans" || screen === "support");
   const isWelcomeEntry = screen === "overview" && !contributionId;
   const welcome = useProject100Welcome(isWelcomeEntry);
   const group = view?.groups.find((g) => g.id === groupId);
@@ -83,16 +83,14 @@ export function Project100Impact({
     );
   }
 
+  const loadState = <LoadState loading={(loading && !view) || returningToGroup} error={error} retry={() => void reload()} />;
+  if (view && screen === "groups" && !joinedGroupId) {
+    return <JoinForm groups={view.groups}>{loadState}</JoinForm>;
+  }
+
   return (
-    <RouteSection
-      className="p100"
-      title={screen === "certificates" ? t("Project100 Scholarship Certificate of Service") : t("Project100 Scholarship")}
-    >
-      <LoadState
-        loading={(loading && !view) || returningToGroup}
-        error={error}
-        retry={() => void reload()}
-      />
+    <Project100Page title={screen === "certificates" ? t("Project100 Scholarship Certificate of Service") : t("Project100 Scholarship")}>
+      {loadState}
       {view && screen === "certificates" && <Project100ImpactJourney groupPath={groupPath ?? base} view={view} serviceOnly />}
       {isWelcomeEntry && view && welcome.completed !== true && (
         <>
@@ -118,57 +116,30 @@ export function Project100Impact({
       )}
       {screen === "overview" && contributionId && (
         <>
-          <PaymentReturn key={contributionId} id={contributionId} reload={reload} />
-          {confirmedGift && <Link className="p100-primary" href={journeyRecordHref(confirmedGift.group_id, "contribution", confirmedGift.id)}>{t("View my receipt")} <ArrowRight size={18} aria-hidden="true" /></Link>}
+          <PaymentReturn key={contributionId} id={contributionId} reload={reload} confirmedGroupId={confirmedGift?.group_id} preview={view?.checkoutPreview} />
           {groupPath && <Link className="p100-secondary" href={groupPath}>{t("Go to my impact group")} <ArrowRight size={18} aria-hidden="true" /></Link>}
         </>
       )}
-      {view && screen === "groups" && !joinedGroupId && <JoinForm groups={view.groups} />}
-    </RouteSection>
+    </Project100Page>
   );
 }
 function PaymentReturn({
   id,
   reload,
+  confirmedGroupId,
+  preview,
 }: {
   id: string;
   reload: () => Promise<void>;
+  confirmedGroupId?: string;
+  preview?: boolean;
 }) {
   const { t } = useProject100Locale();
+  const [attempt, setAttempt] = useState(0);
+  const [paymentGroupId, setPaymentGroupId] = useState<string>();
   const [status, setStatus] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(true);
-  const confirm = useCallback(async () => {
-    try {
-      const body = await impactRequest("/api/member/project100/impact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "reconcile",
-          input: { contributionId: id },
-        }),
-      });
-      setStatus(body.status);
-      await reload();
-      if (body.status === "paid") {
-        const group = new URL(window.location.href).searchParams.get("group");
-        if (group)
-          try {
-            clearImpactReservation(sessionStorage, group, id);
-          } catch {
-            /* optional */
-          }
-      }
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Confirmation is temporarily unavailable.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }, [id, reload]);
   useEffect(() => {
     let active = true;
     impactRequest("/api/member/project100/impact", {
@@ -182,9 +153,17 @@ function PaymentReturn({
       .then(async (body) => {
         if (!active) return;
         setStatus(body.status);
-        if (body.status === "paid") {
-          const group = new URL(window.location.href).searchParams.get("group");
-          if (group) clearImpactReservation(sessionStorage, group, id);
+        if (body.status === "paid" || body.status === "expired") {
+          const groupId = typeof body.groupId === "string" ? body.groupId : undefined;
+          setPaymentGroupId(groupId);
+          const reservationGroup = groupId ?? new URLSearchParams(window.location.search).get("group");
+          if (reservationGroup) {
+            try {
+              clearImpactReservation(sessionStorage, reservationGroup, id);
+            } catch {
+              /* Confirmation remains valid when browser storage is unavailable. */
+            }
+          }
         }
         await reload();
       })
@@ -202,42 +181,43 @@ function PaymentReturn({
     return () => {
       active = false;
     };
-  }, [id, reload]);
+  }, [attempt, id, reload]);
+
+  const receiptGroup = paymentGroupId ?? confirmedGroupId;
+  if (status === "paid" || (confirmedGroupId && error && status !== "needs_review")) {
+    return <ContributionSuccess preview={preview}
+      receiptHref={receiptGroup ? journeyRecordHref(receiptGroup, "contribution", id) : undefined} />;
+  }
+
+  if (status === "expired") {
+    return <section className="p100-payment-return" role="status">
+      <h2>{t("This checkout has expired.")}</h2>
+      <p>{t("No payment was confirmed for this checkout.")}</p>
+      <Link className="p100-primary" href={paymentGroupId ? `${base}/groups/${paymentGroupId}/give` : base}>{t("Start a new contribution")}</Link>
+    </section>;
+  }
+
   return (
-    <section
-      className={
-        status === "paid"
-          ? "p100-payment-return p100-confirmed"
-          : "p100-payment-return"
-      }
-      role="status"
-    >
-      {status === "paid" && <CheckCircle2 size={28} />}
+    <section className="p100-payment-return" role="status">
       <h2>
-        {status === "paid"
-          ? t("Your support is part of the story.")
-          : status === "needs_review"
-            ? t("The team is reviewing this contribution.")
-            : t("Let’s confirm your contribution.")}
+        {status === "needs_review" ? t("The team is reviewing this contribution.") : t("Let’s confirm your contribution.")}
       </h2>
       <p>
-        {status === "paid"
-          ? t("Your payment is confirmed and included in the total for your chosen community.")
-          : status === "needs_review"
-            ? t("This amount is excluded from available support while the payment is reviewed.")
-            : t("Returning from checkout does not confirm payment. We’ll check it securely before adding it to the group total.")}
+        {status === "needs_review"
+          ? t("This amount is excluded from available support while the payment is reviewed.")
+          : t("We’ll check the payment before adding it to your community’s total.")}
       </p>
       {error && (
         <p className="p100-error" role="alert">
           {t(error)}
         </p>
       )}
-      {status !== "paid" && status !== "needs_review" && (
+      {status !== "needs_review" && (
         <button
           onClick={() => {
             setBusy(true);
             setError("");
-            void confirm();
+            setAttempt(value => value + 1);
           }}
           className="p100-secondary"
           disabled={busy}

@@ -23,6 +23,7 @@ import { DeliveryPhone } from '../../../_components/delivery-phone'
 import type { AwardPaymentView } from '@/lib/awards/payment'
 import type { DeliveryPreviewQuote } from '@/lib/awards/delivery-preview'
 import type { DeliveryOrderStatus, DeliveryOrderView, IncludedDeliveryView } from '@/lib/awards/delivery/types'
+import { deliveryTrackingPresentation } from '@/lib/awards/delivery/tracking'
 import { BACHS_DELIVERY_PAYMENT_LINK } from '@/lib/payments/bachs/payment-links'
 import { INTERNATIONAL_DISPATCH_PATH } from '@/lib/festival/international-dispatch'
 import {
@@ -66,7 +67,7 @@ function statusLabel(status: DeliveryOrderStatus, expired: boolean) {
     open: 'Payment not yet confirmed',
     paid: 'Payment received',
     booking: 'Booking delivery',
-    dispatched: 'Dispatched',
+    dispatched: 'Awaiting courier pickup',
     expired: 'Quote expired',
     needs_review: 'Needs review',
   }[status]
@@ -77,6 +78,11 @@ function statusClasses(status: DeliveryOrderStatus, expired: boolean) {
   if (status === 'needs_review') return 'border-rose-200 bg-rose-50 text-rose-900'
   if (status === 'expired' || expired) return 'border-amber-200 bg-amber-50 text-amber-950'
   return 'border-stone-200 bg-stone-50 text-stone-800'
+}
+
+function trackingPresentation(delivery: Pick<DeliveryOrderView, 'status' | 'deliveryMode' | 'trackingStatus'>, expired = false) {
+  if (expired && delivery.status === 'quoted') return deliveryTrackingPresentation({ status: 'expired' })
+  return deliveryTrackingPresentation(delivery)
 }
 
 function DeliveryFeeSummary({ payment, delivery, deliveryAlreadyIncluded = false }: { payment: AwardPaymentView; delivery: DeliveryOrderView | null; deliveryAlreadyIncluded?: boolean }) {
@@ -108,6 +114,7 @@ function DeliveryFeeSummary({ payment, delivery, deliveryAlreadyIncluded = false
 
 function IncludedDeliveryPanel({ delivery }: { delivery: IncludedDeliveryView }) {
   const hasRecoveryDetails = Boolean(delivery.waybill || delivery.trackingUrl)
+  const tracking = deliveryTrackingPresentation({ status: delivery.waybill ? 'dispatched' : 'paid', trackingStatus: delivery.trackingStatus })
   return (
     <section aria-labelledby="included-delivery-title" className="rounded-[18px] border border-emerald-200 bg-emerald-50 p-5 sm:p-6">
       <div className="flex items-start gap-3">
@@ -120,7 +127,7 @@ function IncludedDeliveryPanel({ delivery }: { delivery: IncludedDeliveryView })
           <p className="mt-2 text-sm leading-6 text-emerald-950">Your previous award payment covered delivery, so there is no separate delivery charge to pay.</p>
         </div>
       </div>
-      {delivery.waybill ? <p className="mt-5 border-t border-emerald-200 pt-4 text-sm leading-6 text-emerald-950"><span className="font-medium">Waybill:</span> <span className="break-all">{delivery.waybill}</span></p> : null}
+      {delivery.waybill ? <div className="mt-5 border-t border-emerald-200 pt-4 text-sm leading-6 text-emerald-950"><p><span className="font-medium">Status:</span> {tracking.label}</p><p className="mt-1"><span className="font-medium">Waybill:</span> <span className="break-all">{delivery.waybill}</span></p>{delivery.trackingDescription ? <p className="mt-1">{delivery.trackingDescription}</p> : null}</div> : null}
       {delivery.trackingUrl ? <a href={delivery.trackingUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-emerald-950 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">Track delivery <ExternalLink className="h-4 w-4" aria-hidden="true" /></a> : null}
       {!hasRecoveryDetails ? <p className="mt-5 border-t border-emerald-200 pt-4 text-sm leading-6 text-emerald-950">Our team will confirm the delivery arrangements for this award. <a href="mailto:info@top100afl.com?subject=Award%20delivery%20arrangements" className="font-medium underline underline-offset-4">Contact the delivery team</a>.</p> : null}
     </section>
@@ -181,6 +188,7 @@ function DeliveryStatusPanel({
   const canPay = canPayDelivery(delivery, now)
   const canResume = canResumeDelivery(delivery)
   const status = delivery.status
+  const tracking = trackingPresentation(delivery, expired)
 
   return (
     <section aria-labelledby="delivery-status-title" className="rounded-[18px] border border-stone-200 bg-white p-5 sm:p-6">
@@ -191,15 +199,16 @@ function DeliveryStatusPanel({
           </span>
           <div className="min-w-0">
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-stone-500">Delivery order</p>
-            <h2 id="delivery-status-title" className="mt-1 break-words text-xl font-semibold tracking-tight text-[#171412]">{status === 'dispatched' ? 'Your award is on its way' : status === 'needs_review' ? 'We are reviewing this delivery' : status === 'paid' || status === 'booking' ? 'Delivery payment received' : status === 'open' ? 'Delivery payment link ready' : 'Your delivery quote'}</h2>
+            <h2 id="delivery-status-title" className="mt-1 break-words text-xl font-semibold tracking-tight text-[#171412]">{status === 'dispatched' ? tracking.title : status === 'needs_review' ? 'We are reviewing this delivery' : status === 'paid' || status === 'booking' ? 'Delivery payment received' : status === 'open' ? 'Delivery payment link ready' : 'Your delivery quote'}</h2>
           </div>
         </div>
-        <span className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${statusClasses(status, expired)}`}>{statusLabel(status, expired)}</span>
+        <span className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${statusClasses(status, expired)}`}>{status === 'dispatched' ? tracking.label : statusLabel(status, expired)}</span>
       </div>
 
       {status === 'quoted' || status === 'expired' || status === 'open' ? <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-stone-600">Delivery fee</p>
+          <p className="text-sm text-stone-600">{delivery.courierName || 'Delivery fee'}</p>
+          {delivery.deliveryEta && <p className="text-sm">Estimated delivery · {delivery.deliveryEta}</p>}
           <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-[#171412]">{formatDeliveryAmount(delivery.amountMinor, delivery.currency)}</p>
           {status === 'quoted' || status === 'expired' ? <QuoteExpiry delivery={delivery} now={now} /> : null}
         </div>
@@ -215,14 +224,14 @@ function DeliveryStatusPanel({
       {(status === 'creating' || status === 'open') && delivery.paymentMode === 'external_link' && !checkoutInAppUnavailable ? <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm leading-6 text-amber-950"><p className="font-medium">Your delivery payment is checked automatically.</p><p className="mt-1">Pay the exact quoted amount using your Top100 account email. Allow up to five minutes, then refresh your status. If it remains unconfirmed, contact <a href="mailto:info@top100afl.com?subject=Delivery%20payment%20verification" className="font-medium underline underline-offset-4">Top100 support</a> with your Bachs transaction reference and delivery ID <span className="font-medium">{delivery.id}</span>. Please do not pay again while confirmation is pending.</p></div> : null}
       {(status === 'creating' || status === 'open') && (delivery.paymentMode !== 'external_link' || checkoutInAppUnavailable) ? <div className="mt-5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-4 text-sm leading-6 text-sky-950"><p className="font-medium">Your delivery payment is still being verified.</p><p className="mt-1">We will only continue once the payment provider confirms this exact delivery order. You can check again below.</p></div> : null}
       {(status === 'paid' || status === 'booking') ? <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm leading-6 text-emerald-950"><p className="font-medium">Payment received — your shipment is being prepared.</p><p className="mt-1">No further payment is needed. We will show the waybill here once the courier booking is confirmed.</p></div> : null}
-      {status === 'dispatched' ? <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm leading-6 text-emerald-950"><p className="font-medium">Your award has been dispatched.</p>{delivery.waybill ? <p className="mt-2 break-words">Waybill: <span className="font-medium">{delivery.waybill}</span></p> : <p className="mt-2">Waybill details are being updated.</p>}{delivery.trackingUrl ? <a href={delivery.trackingUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-2 font-medium underline underline-offset-4">Track delivery <ExternalLink className="h-4 w-4" aria-hidden="true" /></a> : null}</div> : null}
+      {status === 'dispatched' ? <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm leading-6 text-emerald-950"><p className="font-medium">{tracking.title}</p><p className="mt-1">{tracking.description}</p>{delivery.waybill ? <p className="mt-2 break-words">Waybill: <span className="font-medium">{delivery.waybill}</span></p> : <p className="mt-2">Waybill details are being updated.</p>}{delivery.trackingDescription ? <p className="mt-2 break-words">Courier update: {delivery.trackingDescription}</p> : null}{delivery.trackingCheckedAt ? <p className="mt-2 text-xs text-emerald-800">Last checked {formatDateTime(delivery.trackingCheckedAt)}.</p> : null}{delivery.trackingUrl ? <a href={delivery.trackingUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-2 font-medium underline underline-offset-4">Track delivery <ExternalLink className="h-4 w-4" aria-hidden="true" /></a> : null}</div> : null}
       {status === 'needs_review' ? <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-4 text-sm leading-6 text-rose-950"><p className="font-medium">Our delivery team needs to review this payment or booking.</p><p className="mt-1">Please do not pay again. Contact <a href="mailto:info@top100afl.com?subject=Award%20delivery%20review" className="font-medium underline underline-offset-4">Top100 support</a> and include reference <span className="font-medium">{delivery.id}</span>.</p></div> : null}
 
       <SavedDeliveryDetails delivery={delivery} />
       <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-stone-100 pt-4">
         {(LOCKED_STATUSES.includes(status) || status === 'quoted' || status === 'expired') ? <button type="button" onClick={onCheck} disabled={checking} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-stone-300 px-4 text-sm font-medium text-stone-800 transition hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 disabled:cursor-not-allowed disabled:opacity-60">
           {checking ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
-          {checking ? 'Checking payment status…' : 'Check payment status'}
+          {checking ? 'Checking status…' : status === 'dispatched' ? 'Refresh tracking' : 'Check payment status'}
         </button> : null}
         {canEdit ? <button type="button" onClick={onEdit} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-orange-800 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600">{status === 'expired' || expired ? 'Get a new quote' : 'Edit quote'}</button> : null}
       </div>
@@ -282,6 +291,28 @@ export default function AwardDeliveryPage() {
       setChecking(false)
     }
   }, [router])
+
+  const refreshDeliveryTracking = useCallback(async () => {
+    if (!delivery?.waybill) return
+    setChecking(true)
+    setError('')
+    try {
+      const response = await fetch('/api/member/award/delivery/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+        cache: 'no-store',
+      })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(readMessage(body, 'Tracking is temporarily unavailable. Please try again.'))
+      if (body.delivery) setDelivery(body.delivery as DeliveryOrderView)
+      if (body.includedDelivery) setIncludedDelivery(parseIncludedDelivery(body.includedDelivery))
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Tracking is temporarily unavailable. Please try again.')
+    } finally {
+      setChecking(false)
+    }
+  }, [delivery?.waybill])
 
   const loadPage = useCallback(async () => {
     setLoading(true)
@@ -408,7 +439,7 @@ export default function AwardDeliveryPage() {
 
       <DeliveryFeeSummary payment={payment} delivery={delivery} deliveryAlreadyIncluded={showIncludedDelivery} />
 
-      {delivery ? <DeliveryStatusPanel delivery={delivery} checkoutInAppUnavailable={checkoutInAppUnavailable} now={now} checking={checking || checkoutBusy} onPay={() => void startCheckout()} onCheck={() => void reconcileDelivery()} onEdit={() => setFormOpen(true)} /> : null}
+      {delivery ? <DeliveryStatusPanel delivery={delivery} checkoutInAppUnavailable={checkoutInAppUnavailable} now={now} checking={checking || checkoutBusy} onPay={() => void startCheckout()} onCheck={() => void (delivery.status === 'dispatched' && delivery.waybill ? refreshDeliveryTracking() : reconcileDelivery())} onEdit={() => setFormOpen(true)} /> : null}
 
       {showIncludedDelivery && includedDelivery ? <IncludedDeliveryPanel delivery={includedDelivery} /> : null}
 

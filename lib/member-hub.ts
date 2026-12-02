@@ -23,6 +23,7 @@ export type MemberProfile = {
   onboardingWelcomeSeenAt?: string | null
   dashboardLoginCount?: number
   project100Language?: Project100Language | null
+  project100Guest?: boolean
   id: string
   name: string
   email: string

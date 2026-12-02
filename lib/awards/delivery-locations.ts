@@ -3,7 +3,7 @@ import { deliveryCountry } from './delivery-preview'
 
 export type DeliveryRegion = { name: string; code: string }
 export type DeliveryCitySuggestion = { name: string; label: string }
-export type DeliveryLocationOptions = { regions: DeliveryRegion[]; quoteCountries: string[] | null }
+export type DeliveryLocationOptions = { regions: DeliveryRegion[]; quoteCountries: string[] | null; alternateDoorstep?: boolean }
 
 export const deliveryLocationQuery = z.object({
   countryCode: z.string().trim().toUpperCase().length(2).refine(code => !!deliveryCountry(code), 'Select a valid country.'),

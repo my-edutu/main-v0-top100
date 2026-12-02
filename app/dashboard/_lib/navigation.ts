@@ -15,6 +15,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { CAREER_PROFILE_PATH, FOUNDERS_NETWORK_PATH } from '@/lib/founders-network'
+import { isProject100GroupHome } from '@/lib/project100/impact/navigation'
 
 export type DashboardColor =
   | 'ember'
@@ -91,6 +92,7 @@ export function isDashboardNavActive(pathname: string, href: string) {
 }
 
 export function resolveDashboardTitle(pathname: string) {
+  if (isProject100GroupHome(pathname)) return 'Home'
   if (pathname === CAREER_PROFILE_PATH) return 'Career & organization'
   if (pathname === `${FOUNDERS_NETWORK_PATH}/submit`) return 'Your startup'
   if (pathname === '/dashboard/letters' || pathname.startsWith('/dashboard/letters/')) return 'Award letters'

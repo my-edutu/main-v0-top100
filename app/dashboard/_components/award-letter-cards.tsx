@@ -2,10 +2,11 @@
 
 import Link from 'next/link'
 import Image from '@/components/safe-image'
-import { ArrowRight, Eye, Medal, ScrollText } from 'lucide-react'
+import { ArrowRight, Eye } from 'lucide-react'
 import { awardCertificateDownloadPath } from '@/lib/award-certificates/download'
 import { project100Path } from '@/lib/project100/impact/navigation'
 import { awardLettersPath, canCreateAwardLetters, letterOptions } from '../_lib/award-letters'
+import { useDashboardBadges } from '../_providers/dashboard-badges'
 import { useDashboardMember } from '../_providers/dashboard-member'
 import { CertificateDialog } from './certificate-dialog'
 
@@ -14,15 +15,17 @@ const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 const awardHomeLinks = [
   {
     href: awardLettersPath,
-    icon: ScrollText,
-    title: 'Your award letters and certificates',
-    description: 'Recommendation letters, invitations and certificate PDFs',
+    variant: 'letters',
+    artwork: '/images/award-letters/recommendation.webp',
+    title: 'Letters & certificates',
+    description: 'Download your PDFs',
   },
   {
     href: '/dashboard/me/award',
-    icon: Medal,
+    variant: 'award',
+    artwork: '/afl-physical-award-2026.png',
     title: 'Get your award',
-    description: 'Physical award and delivery options',
+    description: 'Explore delivery options',
   },
 ]
 
@@ -52,10 +55,10 @@ const letterBanners = [
     action: 'View certificate',
   },
   {
-    title: 'Project100 Scholarship Certificate of Service',
+    title: 'Project100 Scholarship',
     href: project100Path,
     surface: 'bg-[linear-gradient(108deg,#F8DEB3_0%,#FBE8CE_57%,#FFF2E2_100%)] text-[#3C2A17]',
-    artwork: '/images/award-letters/certificate.webp',
+    artwork: '/project100/illustrations/school.svg',
     description: 'Join your local group and help children return to school.',
     action: 'Open Project100',
   },
@@ -63,24 +66,23 @@ const letterBanners = [
 
 export function AwardHomeCards() {
   const { member } = useDashboardMember()
-  const links = canCreateAwardLetters(member) ? awardHomeLinks : [{
-    ...awardHomeLinks[0],
-    title: 'Your certificates',
-    description: 'Top100 award and Project100 service certificates',
-  }]
+  const { awardPayment } = useDashboardBadges()
+  const links = canCreateAwardLetters(member)
+    ? awardHomeLinks.filter(link => link.variant !== 'award' || awardPayment?.awardReceived === false)
+    : [{ ...awardHomeLinks[0], title: 'Award certificate', description: 'Download your PDF' }]
 
   return (
-    <div className="col-span-full grid auto-rows-fr gap-3">
-      {links.map(({ href, icon: Icon, title, description }) => (
-        <Link key={href} href={href} className={`group flex min-w-0 items-center gap-4 rounded-2xl border border-[#EBDDCA] bg-[#FFF8E7] p-4 text-[#171412] transition-colors hover:border-[#D68A38] hover:bg-[#FFF1D0] sm:p-5 ${focus}`}>
-          <span className="grid size-12 shrink-0 place-items-center rounded-[14px] border border-[#E9CB68] bg-[#FFE991] text-[#674413]">
-            <Icon size={25} strokeWidth={1.75} aria-hidden="true" />
+    <div className="hub-award-promos">
+      {links.map(({ href, variant, artwork, title, description }) => (
+        <Link key={href} href={href} className="hub-award-promo" data-variant={variant}>
+          <span className="hub-award-promo-copy">
+            <span className="hub-award-promo-title">{title}</span>
+            <span className="hub-award-promo-description">{description}</span>
           </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-lg font-semibold leading-tight tracking-tight">{title}</span>
-            <span className="mt-1 block text-sm leading-5 text-[#625449]">{description}</span>
+          <span className="hub-award-promo-arrow" aria-hidden="true"><ArrowRight size={15} /></span>
+          <span className="hub-award-promo-art">
+            <Image src={artwork} alt="" fill sizes="(max-width: 639px) 110px, 170px" className="object-contain" />
           </span>
-          <ArrowRight size={20} className="shrink-0" aria-hidden="true" />
         </Link>
       ))}
     </div>
@@ -94,7 +96,7 @@ export function AwardLetterCards() {
   return (
     <section className="mx-auto max-w-4xl py-1 text-[#171412]" aria-label="Letters and certificates">
       <p className="text-sm leading-6 text-[#625449] sm:text-base">
-        {canCreateLetters ? 'Create letters on Top100 letterhead or download your certificates.' : 'Download your Top100 award and Project100 service certificates.'}
+        {canCreateLetters ? 'Create letters on Top100 letterhead or download your award certificate.' : 'Download your Top100 award certificate.'}
       </p>
       <div className="mt-4 grid gap-3 sm:gap-4">
         {banners.map(banner => {

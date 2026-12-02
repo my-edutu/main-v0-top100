@@ -1,32 +1,56 @@
+'use client'
+
 import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 
 import Image from '@/components/safe-image'
+import { project100CommunityLandmark, project100CommunityName } from '@/lib/project100/impact/community-brand'
+import { project100Path } from '@/lib/project100/impact/navigation'
+import { useDashboardMember } from '../_providers/dashboard-member'
+import { useProject100Locale } from './project100/language'
+import { useProject100Welcome } from './project100/welcome-state'
 
 export function Project100LaunchCard() {
+  const { member } = useDashboardMember()
+  const { language, t } = useProject100Locale()
+  const { completed, community } = useProject100Welcome(member.status === 'approved')
+  const showLaunch = !community && completed === false && !member.project100Language
+  const landmark = community && project100CommunityLandmark(community)
+  const art = landmark?.key ?? (showLaunch ? 'launch' : 'school')
+  const href = community ? `${project100Path}/groups/${community.id}`
+    : completed ? `${project100Path}/groups` : project100Path
+  const title = community ? t(project100CommunityName(community))
+    : t(showLaunch ? 'Project100 Scholarship has been launched' : 'Project100 Scholarship')
+  const action = t(community ? 'Go to my community' : completed ? 'Choose my community' : 'Explore Project100')
+
   return (
-    <Link
-      href="/dashboard/me/project100-scholarship"
-      prefetch
-      className="relative isolate col-span-full flex min-h-[184px] items-end overflow-hidden rounded-[20px] bg-[#23180e] px-[18px] pb-4 pt-12 text-[#fff] min-[800px]:min-h-[220px] min-[800px]:px-7 min-[800px]:pb-6"
-    >
-      <Image
-        src="/project100/outreach/17-delta.webp"
-        alt=""
-        fill
-        sizes="(min-width: 1280px) 1000px, (min-width: 1024px) 78vw, 100vw"
-        className="object-cover object-[50%_45%]"
-        fetchPriority="high"
-      />
-      <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#17120e] via-[#17120e]/65 to-transparent" />
-      <div className="relative grid gap-2">
-        <h2 className="max-w-[460px] text-balance text-[21px] font-semibold leading-[1.15] tracking-tight min-[800px]:text-[26px]">
-          Project100 Scholarship has been launched
-        </h2>
-        <span className="inline-flex items-center gap-2 text-sm">
-          Explore Project100 <ArrowUpRight size={16} aria-hidden="true" />
+    <section className="hub-project100-promo" data-art={art} data-landmark={Boolean(landmark)} lang={language}>
+      <Link href={href} prefetch className="hub-project100-promo-link">
+        <span className="hub-project100-promo-art">
+          <Image
+            key={art}
+            src={landmark?.src ?? (showLaunch ? '/project100/outreach/17-delta.webp' : '/project100/illustrations/school.svg')}
+            alt=""
+            fill
+            sizes={art === 'school' ? '200px' : '(min-width: 1280px) 1000px, (min-width: 1024px) 78vw, 100vw'}
+            fetchPriority={art === 'school' ? 'auto' : 'high'}
+          />
         </span>
-      </div>
-    </Link>
+        <div className="hub-project100-promo-copy">
+          {community && <span className="hub-project100-promo-label">{t('Project100 Scholarship')}</span>}
+          <h2>{title}</h2>
+          <span className="hub-project100-promo-action">
+            {action} <ArrowUpRight size={16} aria-hidden="true" />
+          </span>
+        </div>
+      </Link>
+      {landmark && (
+        <small className="hub-project100-promo-credit">
+          <a href={landmark.source} aria-label={t('Photo by {author}', { author: landmark.author })}>{landmark.author}</a>
+          <span aria-hidden="true"> · </span>
+          <a href={landmark.licenseUrl}>{landmark.license}</a>
+        </small>
+      )}
+    </section>
   )
 }

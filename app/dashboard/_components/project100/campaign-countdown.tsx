@@ -1,10 +1,10 @@
 import { useProject100Locale } from "./language";
 import { useEffect, useState } from "react";
+import { project100CampaignClose } from "@/lib/project100/impact/campaign";
 
 const minute = 60_000;
 const launchMinute = Date.parse("2026-12-01T00:00:00+01:00") / minute;
-// The campaign runs through 31 January in Lagos.
-const closingMinute = Date.parse("2027-02-01T00:00:00+01:00") / minute;
+const closingMinute = project100CampaignClose / minute;
 
 function currentMinute() {
   return Math.floor(Date.now() / minute);

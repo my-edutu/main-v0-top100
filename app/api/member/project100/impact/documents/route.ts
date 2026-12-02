@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "@/lib/auth-server";
+import { getProject100Session } from "@/lib/project100/guest-server";
 import { candidateRecordFields, type CandidateRecord } from "@/lib/project100/impact/candidates";
 import { impactDocumentResponse, privateRecordHeaders } from "@/lib/project100/impact/documents";
 import { documentAvailable, documentQuery, type JourneyEntry } from "@/lib/project100/impact/records";
@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(request);
+    const session = await getProject100Session(request);
     if (!session?.user.id) throw new ImpactError("Authentication required.", 401);
     const memberId = session.user.id;
     const db = createAdminClient();

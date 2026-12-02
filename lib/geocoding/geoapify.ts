@@ -14,6 +14,8 @@
 // The API key is read from `GEOAPIFY_API_KEY` and stays on the server. Nothing
 // here is imported by a client component.
 
+import { nigeriaState } from '@/lib/awards/locations'
+
 export const NIGERIA_BOUNDS = {
   minLatitude: 4,
   maxLatitude: 14,
@@ -54,6 +56,7 @@ export type GeocodeFailure = {
 export type GeocodeResult = GeocodeSuccess | GeocodeFailure
 
 export type NigerianAddress = {
+  pin?: { latitude: number; longitude: number }
   addressLine1: string
   addressLine2?: string
   city: string
@@ -250,12 +253,18 @@ export async function geocodeNigerianAddress(input: NigerianAddress): Promise<Ge
   const baseUrl = env('GEOAPIFY_BASE_URL', 'https://api.geoapify.com')
   let url: URL
   try {
-    url = new URL('/v1/geocode/search', baseUrl)
+    url = new URL(input.pin ? '/v1/geocode/reverse' : '/v1/geocode/search', baseUrl)
   } catch {
     return failure('not_configured')
   }
-  url.searchParams.set('text', query)
-  url.searchParams.set('filter', 'countrycode:ng')
+  if (input.pin) {
+    if (!isNigerianCoordinate(input.pin.latitude, input.pin.longitude)) return failure('outside_nigeria')
+    url.searchParams.set('lat', String(input.pin.latitude))
+    url.searchParams.set('lon', String(input.pin.longitude))
+  } else {
+    url.searchParams.set('text', query)
+    url.searchParams.set('filter', 'countrycode:ng')
+  }
   url.searchParams.set('limit', '1')
   url.searchParams.set('format', 'json')
   url.searchParams.set('lang', 'en')
@@ -295,6 +304,13 @@ export async function geocodeNigerianAddress(input: NigerianAddress): Promise<Ge
         return failure('invalid_response')
       }
 
+      if (input.pin) {
+        const place = readProperties(payload)[0]
+        if (String(place?.country_code).toLowerCase() !== 'ng') return failure('outside_nigeria')
+        const state = nigeriaState(String(place.state ?? '')) ?? nigeriaState(String(place.state_code ?? '').replace(/^NG-/i, ''))
+        if (!state || state.code !== nigeriaState(input.state)?.code) return failure('no_match')
+        return { ok: true, ...input.pin, formattedAddress: query, resultType: 'confirmed_pin', confidence: null, countryCode: 'ng' }
+      }
       return interpret(payload, query)
     } catch (error) {
       if (isAbortError(error)) {

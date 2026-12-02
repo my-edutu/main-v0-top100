@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Languages } from "lucide-react";
-import { updateMemberProfile } from "@/lib/member-hub";
+import { updateMemberProfile, type MemberProfile } from "@/lib/member-hub";
+import { project100AccountEndpoint } from "@/lib/project100/guest-access";
 import { isProject100Language, project100Languages, type Project100Language } from "@/lib/project100/locale";
 import { useDashboardMember } from "../../_providers/dashboard-member";
 import { project100Locales } from "./messages";
@@ -33,7 +34,17 @@ export function Project100LanguageProvider({ children }: { children: ReactNode }
     setPending(next);
     setError(false);
     try {
-      const saved = await updateMemberProfile(member.id, { project100Language: next });
+      let saved: MemberProfile;
+      if (member.project100Guest) {
+        const response = await fetch(project100AccountEndpoint, {
+          method: "PATCH", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ project100Language: next }),
+        });
+        if (!response.ok) throw new Error("Project100 language was not saved.");
+        saved = (await response.json()).member;
+      } else {
+        saved = await updateMemberProfile(member.id, { project100Language: next });
+      }
       if (saved.project100Language !== next) throw new Error("Project100 language was not saved.");
       replaceMember(saved);
     } catch {
@@ -43,34 +54,34 @@ export function Project100LanguageProvider({ children }: { children: ReactNode }
     }
   }
 
+  return <LanguageContext.Provider value={{ language, pending, error, choose }}>{children}</LanguageContext.Provider>;
+}
+
+export function Project100LanguageGate({ children }: { children: ReactNode }) {
+  const preference = useContext(LanguageContext);
+  if (!preference) throw new Error("Project100 language requires the dashboard language provider.");
+  const { language, pending, error, choose } = preference;
+  if (language) return <div lang={language}>{children}</div>;
+
   return (
-    <LanguageContext.Provider value={{ language, pending, error, choose }}>
-      {language ? (
-        <div lang={language}>
-          <div className="p100-language-toolbar"><Project100LanguageSwitch /></div>
-          {children}
-        </div>
-      ) : (
-        <section className="p100-language-choice" aria-labelledby="p100-language-title" aria-busy={Boolean(pending)}>
-          <Languages size={23} aria-hidden="true" />
-          <h1 id="p100-language-title">
-            <span lang="en">Choose your language</span>
-            <span lang="fr">Choisissez votre langue</span>
-          </h1>
-          <div className="p100-language-options">
-            {project100Languages.map(option => (
-              <button key={option} type="button" lang={option} disabled={Boolean(pending)} onClick={() => void choose(option)}>
-                {pending === option ? project100Locales[option].t("Saving…") : names[option]}
-              </button>
-            ))}
-          </div>
-          {error && <p className="p100-language-error" role="alert">
-            <span lang="en">{project100Locales.en.t("Could not save your language. Try again.")}</span>
-            <span lang="fr">{project100Locales.fr.t("Could not save your language. Try again.")}</span>
-          </p>}
-        </section>
-      )}
-    </LanguageContext.Provider>
+    <section className="p100-language-choice" aria-labelledby="p100-language-title" aria-busy={Boolean(pending)}>
+      <Languages size={23} aria-hidden="true" />
+      <h1 id="p100-language-title">
+        <span lang="en">Choose your language</span>
+        <span lang="fr">Choisissez votre langue</span>
+      </h1>
+      <div className="p100-language-options">
+        {project100Languages.map(option => (
+          <button key={option} type="button" lang={option} disabled={Boolean(pending)} onClick={() => void choose(option)}>
+            {pending === option ? project100Locales[option].t("Saving…") : names[option]}
+          </button>
+        ))}
+      </div>
+      {error && <p className="p100-language-error" role="alert">
+        <span lang="en">{project100Locales.en.t("Could not save your language. Try again.")}</span>
+        <span lang="fr">{project100Locales.fr.t("Could not save your language. Try again.")}</span>
+      </p>}
+    </section>
   );
 }
 

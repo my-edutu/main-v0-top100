@@ -3,17 +3,22 @@ import { useProject100Locale } from "./language";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LoaderCircle, RefreshCw } from "lucide-react";
 import { fetchWithTimeout } from "@/lib/http/fetch-with-timeout";
-import type { ImpactTotals, ImpactView } from "@/lib/project100/impact/types";
+import type { ImpactCurrency, ImpactTotals, ImpactView } from "@/lib/project100/impact/types";
+
+export class ImpactRequestError extends Error {
+  constructor(message: string, public readonly status: number) { super(message); }
+}
 
 export async function impactRequest(url: string, init?: RequestInit) {
   const request = { ...init, cache: "no-store" } as const;
   const response = await ((init?.method ?? "GET") === "GET" ? fetchWithTimeout(url, request) : fetch(url, request));
   const body = await response.json().catch(() => ({}));
   if (!response.ok)
-    throw new Error(
+    throw new ImpactRequestError(
       typeof body.message === "string"
         ? body.message
         : "That did not go through. Please try again.",
+      response.status,
     );
   return body;
 }
@@ -88,12 +93,14 @@ export function useImpact(groupId?: string, admin = false, includeReport = false
 export function Totals({
   value,
   className = "",
+  zeroCurrency = "NGN",
 }: {
   value: ImpactTotals;
   className?: string;
+  zeroCurrency?: ImpactCurrency;
 }) {
   const { money } = useProject100Locale();
-  const primary = value.NGN === 0 && value.USD !== 0 ? "USD" : "NGN";
+  const primary = value.NGN !== 0 ? "NGN" : value.USD !== 0 ? "USD" : zeroCurrency;
   return (
     <span className={`p100-totals ${className}`}>
       <span>{money(value[primary], primary)}</span>

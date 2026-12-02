@@ -28,14 +28,15 @@ export function Project100GroupNavigation({ navigation }: {
               key={tab.id}
               href={navigation.groupPath + tab.suffix}
               prefetch
+              aria-label={t(tab.label)}
               aria-current={active ? "page" : undefined}
               className="relative flex min-w-0 flex-col items-center justify-center px-1 text-[11px] font-medium"
             >
               <span className="grid h-7 place-items-center">
-                <Icon size={20} strokeWidth={active ? 2.45 : 1.9} aria-hidden="true" />
+                <Icon size={20} strokeWidth={1.9} aria-hidden="true" />
               </span>
               <span>{t(tab.label)}</span>
-              <NavigationPending />
+              <NavigationPending announceOnly label={t("Opening page")} />
             </Link>
           );
         })}

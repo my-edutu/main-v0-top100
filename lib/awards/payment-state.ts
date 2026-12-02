@@ -107,6 +107,7 @@ export function mapPaymentView(
   } : null
   return {
     status, priceOptions, confirmedPayment, needsPayment: status !== 'paid',
+    awardReceived: order?.status === 'delivered',
     currentAttempt: status === 'paid' || !latest ? null : {
       id: latest.id, currency: latest.currency as AwardPaymentCurrency,
       amountMinor: Number(latest.requested_amount_minor), status: latest.status,

@@ -6,6 +6,7 @@ import PageHeader from "../components/PageHeader";
 import { project100Path } from "@/lib/project100/impact/navigation";
 import { CountrySettings } from "./country-settings";
 import { CommunityGoalEditor } from "./community-goal-editor";
+import { Project100ReferralLinks } from "./referral-links";
 import { GroupContent } from "@/app/dashboard/_components/project100/group-content";
 import { GroupFunding } from "@/app/dashboard/_components/project100/group-funding";
 import {
@@ -80,6 +81,7 @@ export default function Project100AdminPage() {
           </div>
         }
       />
+      <Project100ReferralLinks />
       <LoadState
         loading={loading && !view}
         error={error}

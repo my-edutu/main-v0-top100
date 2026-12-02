@@ -78,6 +78,23 @@ describe('GET /api/member/award/service-centres', () => {
     mocks.list.mockRejectedValue(new Error('carrier down'))
     const response = await GET(request())
     expect(response.status).toBe(503)
-    expect((await response.json()).message).toMatch(/temporarily unavailable/i)
+    expect(await response.json()).toEqual({
+      message: 'We could not check GIG collection centres right now.',
+      code: 'service_centre_unavailable',
+    })
+  })
+
+  it('returns an empty result when the state has no verified collection centres', async () => {
+    mocks.list.mockResolvedValue([])
+    const response = await GET(request('state=Osun&city=Iwo'))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ serviceCentres: [] })
+  })
+
+  it('finds collection centres with just the state', async () => {
+    const response = await GET(request('state=Osun'))
+    expect(response.status).toBe(200)
+    expect(mocks.list).toHaveBeenCalledWith({ state: 'Osun' })
+    expect((await response.json()).serviceCentres).toHaveLength(1)
   })
 })

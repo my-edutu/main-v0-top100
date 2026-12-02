@@ -16,10 +16,21 @@ export type DeliveryOrderView = {
   country: string
   postalCode: string
   deliveryMode: DeliveryMode
+  courierName?: string
+  deliveryEta?: string | null
+  /** Carrier pickup window for staff handoff reminders, when the quote supplies one. */
+  pickupDate?: string | null
+  pickupEtaTime?: string | null
   serviceCentreId?: number
   destination: string
   waybill: string | null
   trackingUrl: string | null
+  /** Canonical carrier state, when a tracking poll has run. */
+  trackingStatus?: string | null
+  /** Last carrier-provided description, kept separate from the canonical state. */
+  trackingDescription?: string | null
+  trackingCheckedAt?: string | null
+  trackingEventAt?: string | null
   paidAt: string | null
   paymentMode?: 'provider' | 'external_link'
 }
@@ -28,10 +39,15 @@ export type DeliveryOrderView = {
 export type IncludedDeliveryView = {
   waybill: string | null
   trackingUrl: string | null
+  trackingStatus?: string | null
+  trackingDescription?: string | null
+  trackingCheckedAt?: string | null
+  trackingEventAt?: string | null
 }
 
 /** Private staff queue projection; review metadata is never part of the member view. */
 export type AdminDeliveryOrderView = DeliveryOrderView & {
+  bookingStartedAt?: string | null
   memberId: string
   reviewReason?: string | null
   recoveryWaybill?: string | null

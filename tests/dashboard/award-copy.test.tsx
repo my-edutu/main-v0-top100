@@ -1,12 +1,20 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { AwardIntroduction } from '@/app/dashboard/_components/award-introduction'
+import { AwardHomeCards } from '@/app/dashboard/_components/award-letter-cards'
 import { AwardOptions } from '@/app/dashboard/_components/award-options'
 import { AwardPaymentFaq } from '@/app/dashboard/_components/award-payment-faq'
 import { AwardPaymentCard } from '@/app/dashboard/award-payment-card'
 import { AwardPaymentSuccess } from '@/app/dashboard/award-payment-success'
 import type { AwardPaymentView } from '@/lib/awards/payment'
+import { mapPaymentView } from '@/lib/awards/payment-state'
+
+const badge = vi.hoisted(() => ({ awardPayment: null as AwardPaymentView | null }))
+vi.mock('@/app/dashboard/_providers/dashboard-badges', () => ({ useDashboardBadges: () => badge }))
+vi.mock('@/app/dashboard/_providers/dashboard-member', () => ({
+  useDashboardMember: () => ({ member: { status: 'approved' } }),
+}))
 
 const paymentView: AwardPaymentView = {
   status: 'unpaid',
@@ -18,6 +26,28 @@ const paymentView: AwardPaymentView = {
   confirmedPayment: null,
   needsPayment: true,
 }
+
+describe('dashboard award promotions', () => {
+  it.each([
+    { status: 'loading', showAward: false },
+    { status: 'no order', showAward: true },
+    { status: 'paid', showAward: true },
+    { status: 'in_transit', showAward: true },
+    { status: 'delivered', showAward: false },
+  ])('shows the physical award promotion correctly when status is $status', ({ status, showAward }) => {
+    const order = status === 'no order' ? null : {
+      status,
+      paid_at: '2026-09-08T10:00:00.000Z',
+      paystack_reference: 'legacy-reference',
+      paystack_status: 'success',
+    }
+    badge.awardPayment = status === 'loading' ? null : mapPaymentView(order, [], paymentView.priceOptions)
+    const markup = renderToStaticMarkup(<AwardHomeCards />)
+
+    expect(markup).toContain('href="/dashboard/letters"')
+    expect(markup.includes('href="/dashboard/me/award"')).toBe(showAward)
+  })
+})
 
 describe('award payment copy', () => {
   it('leads with confirmed recognition and keeps prices off the overview', () => {

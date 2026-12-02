@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { androidCheckoutRejection, isAndroidPlayRequest } from "@/lib/play-distribution";
 import { z } from "zod";
 import { isAdminRole } from "@/lib/types/roles";
-import { getServerSession } from "@/lib/auth-server";
+import { getProject100Session } from "@/lib/project100/guest-server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkRateLimit, createRateLimitResponse } from "@/lib/rate-limit";
 import {
@@ -11,6 +11,7 @@ import {
   joinImpact,
   loadImpact,
   loadImpactReportGoals,
+  loadMemberContributionTotal,
 } from "@/lib/project100/impact/server";
 import {
   reconcileImpactContribution,
@@ -18,25 +19,31 @@ import {
 } from "@/lib/project100/impact/payments";
 export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
-  const session = await getServerSession(request);
-  if (!session?.user.id)
-    return NextResponse.json(
-      { message: "Authentication required." },
-      { status: 401 },
-    );
   try {
+    const session = await getProject100Session(request);
+    if (!session?.user.id)
+      return NextResponse.json(
+        { message: "Authentication required." },
+        { status: 401 },
+      );
     const db = createAdminClient();
     const profile = await impactProfile(db, session.user.id);
     const query = request.nextUrl.searchParams;
+    const groupId = query.get("group") ?? undefined;
+    const includeReport = query.get("report") === "1";
     const [view, reportGoals] = await Promise.all([
-      loadImpact(db, session.user.id, query.get("group") ?? undefined),
-      query.get("report") === "1" ? loadImpactReportGoals(db) : undefined,
+      loadImpact(db, session.user.id, groupId),
+      includeReport ? loadImpactReportGoals(db) : undefined,
     ]);
+    const myConfirmedTotal = includeReport && groupId
+      ? await loadMemberContributionTotal(db, session.user.id, groupId, view.contributions)
+      : undefined;
     const administrator = isAdminRole(profile.role);
     return NextResponse.json(
       {
         ...view,
         reportGoals,
+        myConfirmedTotal,
         checkoutEnabled: view.checkoutEnabled && !isAndroidPlayRequest(request),
         canSupportAnyGroup: administrator,
         canManageCommunity: administrator,
@@ -48,13 +55,13 @@ export async function GET(request: NextRequest) {
   }
 }
 export async function POST(request: NextRequest) {
-  const session = await getServerSession(request);
-  if (!session?.user.id)
-    return NextResponse.json(
-      { message: "Authentication required." },
-      { status: 401 },
-    );
   try {
+    const session = await getProject100Session(request);
+    if (!session?.user.id)
+      return NextResponse.json(
+        { message: "Authentication required." },
+        { status: 401 },
+      );
     const { action, input } = z
       .object({
         action: z.enum(["join", "checkout", "reconcile"]),

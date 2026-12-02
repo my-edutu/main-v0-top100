@@ -3,7 +3,6 @@
   min-width: 0;
 }
 
-.p100-report-back,
 .p100-report-text-link {
   display: inline-flex;
   align-items: center;
@@ -14,12 +13,6 @@
   font-weight: 600;
 }
 
-.p100-report-back {
-  justify-self: start;
-  color: #51493e;
-}
-
-.p100-report-back:hover,
 .p100-report-text-link:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -169,12 +162,40 @@
   margin-bottom: 20px;
 }
 
+.p100-report-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.p100 .p100-report-shuffle,
+.p100 .p100-report-scope button {
+  min-height: 44px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  color: #723e26;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.p100-report-shuffle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.p100-report-shuffle svg { flex: none; }
+.p100 .p100-report-shuffle:hover,
+.p100 .p100-report-scope button:hover { background: #f8f2e8; }
+.p100 .p100-report-scope button[aria-pressed="true"] { background: #f8e9c6; color: #382817; }
+
 .p100-impact-report .p100-report-rail {
   gap: 12px;
   padding: 0 0 8px;
   list-style: none;
   scrollbar-width: thin;
   overscroll-behavior-inline: contain;
+  overflow-anchor: none;
 }
 
 .p100-report-rail > li {
@@ -199,6 +220,11 @@
 .p100-report-state-cover {
   min-height: 118px;
   padding: 11px 13px;
+}
+
+.p100-report-state-cover:not([data-photo]) {
+  align-items: center;
+  min-height: 78px;
 }
 
 .p100-report-state-cover h3 {

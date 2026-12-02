@@ -12,9 +12,11 @@ export function deliveryCountry(value: string) {
 
 export const deliveryPreviewSchema = z.object({
   deliveryMode: z.enum(['home', 'service_centre']).default('home'),
+  provider: z.enum(['gig', 'shipbubble']).optional(),
+  pin: z.object({ latitude: z.number().min(4).max(14), longitude: z.number().min(2.5).max(15) }).strict().optional(),
   addressLine1: z.string().trim().max(200).default(''),
   addressLine2: z.string().trim().max(200).default(''),
-  city: z.string().trim().min(2, 'Enter your city or town.').max(100),
+  city: z.string().trim().max(100).default(''),
   state: z.string().trim().max(100).default(''),
   country: z.string().trim().min(2).max(100).optional(),
   countryCode: z.string().trim().length(2).optional(),
@@ -27,8 +29,10 @@ export const deliveryPreviewSchema = z.object({
   if (!country || (details.country && deliveryCountry(details.country)?.code !== country.code))
     issue('country', 'Select a valid delivery country.')
   const domestic = country?.code === 'NG'
+  if ((details.provider || details.pin) && (!domestic || details.deliveryMode !== 'home')) issue('deliveryMode', 'Choose Nigerian home delivery for this option.')
   if (domestic && !nigeriaState(details.state)) issue('state', 'Select a valid Nigerian state or FCT.')
   if (details.deliveryMode === 'home') {
+    if (details.city.length < 2) issue('city', 'Enter your city or town.')
     if (details.addressLine1.length < 4) issue('addressLine1', 'Enter a street address.')
     if (details.serviceCentreId) issue('serviceCentreId', 'Remove the service-centre selection for home delivery.')
     if (!domestic && [details.addressLine1, details.addressLine2].filter(Boolean).join(', ').length > 100)
@@ -54,5 +58,7 @@ export type DeliveryPreviewQuote = {
   deliveryMode: 'home' | 'service_centre'
   destination: string | null
   international?: boolean
+  courierName?: string
+  deliveryEta?: string | null
   sample?: boolean
 }

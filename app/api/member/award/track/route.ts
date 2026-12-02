@@ -9,6 +9,7 @@ import { canTransition, type AwardStatus } from '@/lib/awards/status'
 import { getCourier } from '@/lib/courier'
 import { loadOrderForUser, mapAwardOrder } from '@/lib/awards/server'
 import { isAwardMilestone, notifyAwardStatus } from '@/lib/awards/notify'
+import { advanceDeliveryTrackingState, normalizeDeliveryTrackingState, trackingStateFromObservation } from '@/lib/awards/delivery/tracking'
 
 export const runtime = 'nodejs'
 
@@ -42,30 +43,43 @@ export async function GET() {
 
   const columns: Record<string, unknown> = {}
 
+  const observedState = trackingStateFromObservation(tracking)
+  if (observedState === 'unknown') {
+    return NextResponse.json({ order: mapAwardOrder(order), message: 'No new courier update is available. Showing the last saved delivery status.' })
+  }
+
+  const trackingState = advanceDeliveryTrackingState(order.gig_tracking_status ?? order.status, observedState)
+  columns.gig_tracking_status = trackingState
+  columns.gig_tracking_checked_at = new Date().toISOString()
+
   // The stub adapter reports 'unknown' with a placeholder description
   // ("Tracking is unavailable for manually dispatched orders."). Writing that
   // unconditionally would overwrite a real courier description — including on
   // a delivered order — every time the member clicks "Refresh status".
-  if (tracking.status !== 'unknown') {
-    columns.gig_last_status = tracking.description
-  }
+  columns.gig_last_status = tracking.description
 
   // Only advance the status — never move an order backwards on a noisy read.
-  if (tracking.status !== 'unknown' && canTransition(order.status as AwardStatus, tracking.status as AwardStatus)) {
-    columns.status = tracking.status
+  const lifecycleState = normalizeDeliveryTrackingState(observedState)
+  if ((lifecycleState === 'in_transit' || lifecycleState === 'delivered') && canTransition(order.status as AwardStatus, lifecycleState as AwardStatus)) {
+    columns.status = lifecycleState
   }
 
   if (Object.keys(columns).length === 0) {
     return NextResponse.json({ order: mapAwardOrder(order), message: 'No new courier update is available. Showing the last saved delivery status.' })
   }
 
-  const { data: updated, error } = await supabase
+  let update = supabase
     .from('award_orders')
     .update(columns)
     .eq('id', order.id)
     .eq('status', order.status)
-    .select('*')
-    .maybeSingle()
+  // Compare-and-set the tracking projection as well as the lifecycle. Two
+  // browser refreshes may have read the same old row; the stale one must not
+  // replace the newer carrier observation.
+  update = order.gig_tracking_status === null || order.gig_tracking_status === undefined
+    ? update.is('gig_tracking_status', null)
+    : update.eq('gig_tracking_status', order.gig_tracking_status)
+  const { data: updated, error } = await update.select('*').maybeSingle()
 
   if (error) {
     console.error('[award-track] failed to update status', order.id, error)

@@ -20,7 +20,7 @@ export async function deliveryApi(request: Request, action: (member: { id: strin
     }
     return NextResponse.json(await action(user, body), { headers })
   } catch (error) {
-    if (error instanceof DeliveryError) return NextResponse.json({ message: error.message }, { status: error.status, headers })
+    if (error instanceof DeliveryError) return NextResponse.json({ message: error.message, code: error.code }, { status: error.status, headers })
     if (error instanceof ZodError) return NextResponse.json({ message: 'Check your delivery details.' }, { status: 400, headers })
     console.error('[award-delivery] Request could not be completed.')
     return NextResponse.json({ message: 'Delivery is temporarily unavailable. Please check its status before trying another payment.' }, { status: 503, headers })

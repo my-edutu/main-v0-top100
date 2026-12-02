@@ -33,9 +33,12 @@ export function DashboardBadgeProvider({ children }: { children: ReactNode }) {
   const [awardNeedsAttention, setAwardNeedsAttention] = useState(false)
   const [awardPayment, setAwardPayment] = useState<AwardPaymentView | null>(null)
 
-  useEffect(() => initializeAwardFunnel(), [])
+  useEffect(() => {
+    if (!member.project100Guest) initializeAwardFunnel()
+  }, [member.project100Guest])
 
   const refreshBadges = useCallback(async () => {
+    if (member.project100Guest) return
     try {
       const award = await fetchAwardPayment()
       setAwardPayment(award)
@@ -44,7 +47,7 @@ export function DashboardBadgeProvider({ children }: { children: ReactNode }) {
     } catch {
       // Keep the last known badge state when a transient request fails.
     }
-  }, [member.id])
+  }, [member.id, member.project100Guest])
 
   useEffect(() => {
     setUnreadUpdates(notifications.filter(
@@ -55,6 +58,7 @@ export function DashboardBadgeProvider({ children }: { children: ReactNode }) {
   }, [member.id, member.status, notifications])
 
   useEffect(() => {
+    if (member.project100Guest) return
     void refreshBadges()
     let timeout = 0
     const scheduleRefresh = () => {
@@ -67,15 +71,17 @@ export function DashboardBadgeProvider({ children }: { children: ReactNode }) {
     return () => {
       window.clearTimeout(timeout)
     }
-  }, [refreshBadges])
+  }, [refreshBadges, member.project100Guest])
 
   useEffect(() => {
+    if (member.project100Guest) return
     const badge = navigator as Navigator & { setAppBadge?: (count: number) => Promise<void>; clearAppBadge?: () => Promise<void> }
     const pending = unreadUpdates > 0 ? badge.setAppBadge?.(unreadUpdates) : badge.clearAppBadge?.()
     void pending?.catch(() => {})
-  }, [unreadUpdates])
+  }, [unreadUpdates, member.project100Guest])
 
   useEffect(() => {
+    if (member.project100Guest) return
     let stopped = false
     const controller = new AbortController()
     const check = async () => {
@@ -100,7 +106,7 @@ export function DashboardBadgeProvider({ children }: { children: ReactNode }) {
       const badge = navigator as Navigator & { clearAppBadge?: () => Promise<void> }
       void badge.clearAppBadge?.().catch(() => {})
     }
-  }, [member.id])
+  }, [member.id, member.project100Guest])
 
   const value = useMemo(
     () => ({

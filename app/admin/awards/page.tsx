@@ -54,6 +54,7 @@ import { AwardOutreachMetrics, AwardOutreachWorkspace, useAwardOutreach } from '
 import { formatNaira, totalKobo } from '@/lib/awards/money'
 import { canTransition, type AwardStatus } from '@/lib/awards/status'
 import { buildAdminAwardSummary, hasUnresolvedPaymentException, type AdminAwardSummary } from '@/lib/awards/admin-summary'
+import { deliveryTrackingPresentation } from '@/lib/awards/delivery/tracking'
 
 type AwardOrder = {
   id: string
@@ -75,6 +76,8 @@ type AwardOrder = {
   waybill: string | null
   trackingUrl: string | null
   deliveryStatus: string | null
+  trackingStatus?: string | null
+  trackingCheckedAt?: string | null
   paidAt: string | null
   createdAt: string
   memberName: string
@@ -989,7 +992,8 @@ export default function AdminAwardsPage() {
                       <span className="text-xs uppercase tracking-wide text-muted-foreground/70 block">
                         Delivery status
                       </span>
-                      {order.deliveryStatus ?? '—'}
+                      {order.waybill ? deliveryTrackingPresentation({ status: order.status, trackingStatus: order.trackingStatus }).label : order.deliveryStatus ?? '—'}
+                      {order.waybill && order.deliveryStatus ? <span className="mt-1 block text-xs text-muted-foreground/80">{order.deliveryStatus}</span> : null}
                     </div>
                   </div>
 

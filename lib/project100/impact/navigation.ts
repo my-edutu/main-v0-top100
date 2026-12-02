@@ -33,8 +33,8 @@ export function getProject100GroupNavigation(pathname: string, homeGroupId?: str
     const groupPath = homeGroupId ? `${project100Path}/groups/${homeGroupId}` : viewedGroupPath;
     return { groupPath, active: groupPath === viewedGroupPath ? active : null };
   };
-  const record = pathname.match(/^(\/dashboard\/me\/project100-scholarship\/groups\/[^/]+)\/journey\/(?:candidate|contribution)\/[^/]+\/?$/);
-  if (record) return resolve(record[1], project100GroupDetails.journey.tab);
+  const record = pathname.match(/^(\/dashboard\/me\/project100-scholarship\/groups\/[^/]+)\/journey\/(candidate|contribution)\/[^/]+\/?$/);
+  if (record) return resolve(record[1], record[2] === "contribution" ? "contribute" : project100GroupDetails.journey.tab);
   const match = pathname.match(/^(\/dashboard\/me\/project100-scholarship\/groups\/[^/]+)(?:\/([^/]+))?\/?$/);
   if (!match) return null;
   const [, groupPath, section] = match;
@@ -42,4 +42,8 @@ export function getProject100GroupNavigation(pathname: string, homeGroupId?: str
     return resolve(groupPath, project100GroupDetails[section].tab);
   const tab = project100GroupTabs.find(item => item.suffix === (section ? `/${section}` : ""));
   return tab ? resolve(groupPath, tab.id) : null;
+}
+
+export function isProject100GroupHome(pathname: string) {
+  return getProject100GroupNavigation(pathname)?.groupPath === pathname.replace(/\/$/, "");
 }

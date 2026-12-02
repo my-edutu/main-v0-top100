@@ -1,6 +1,7 @@
 import { reminderPreference } from "@/lib/project100/impact/announcements";
 import type { NextRequest } from "next/server";
 import { communityLeader, devCommunityAction, leaderGoalError } from "@/lib/project100/impact/community";
+import { demoProject100Groups } from "./project100-groups";
 import type { DemoDashboardStore } from "./store";
 
 export async function demoProject100Community(request: NextRequest, store: DemoDashboardStore) {
@@ -12,7 +13,11 @@ export async function demoProject100Community(request: NextRequest, store: DemoD
 
   if (request.method === "GET") {
     const groupId = request.nextUrl.searchParams.get("group");
-    if (!groupId) return respond({ completed: store.project100WelcomeCompleted === true });
+    if (!groupId) {
+      const group = demoProject100Groups.find(item => item.id === existingGroup);
+      const community = group ? { id: group.id, slug: group.slug, country: group.country, state: group.state } : null;
+      return respond({ completed: store.project100WelcomeCompleted === true, community });
+    }
     if (groupId !== existingGroup) return respond({ message: "Join this community to access its shared tools." }, 403);
     return respond(store.project100Community ?? { active: true, goal: null, candidates: [], myVote: null });
   }

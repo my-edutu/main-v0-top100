@@ -6,7 +6,7 @@
 // duplicate-shipment invariants directly rather than just the happy path.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { gigCourier, mapCarrierStatus, nairaToKobo, resetGigServiceCentreCache } from '@/lib/courier/gig'
+import { gigCourier, listGigServiceCentres, mapCarrierStatus, nairaToKobo, resetGigServiceCentreCache } from '@/lib/courier/gig'
 import { peekGigAuthCache, resetGigAuthCache } from '@/lib/courier/http'
 import { resetGigStationCache } from '@/lib/courier/gig'
 
@@ -98,6 +98,20 @@ const SERVICE_CENTRES_OK = {
   },
 }
 
+const LAGOS_STATIONS = { data: [{ StationId: 4, StationName: 'LAGOS', StationCode: 'LOS', StateName: 'LAGOS' }] }
+
+const OSUN_STATIONS = { data: [
+  { StationId: 15, StationName: 'IFE', StationCode: 'IFE', StateName: 'OSUN' },
+  { StationId: 281, StationName: 'OGBOMOSHO', StationCode: 'OGBO', StateName: 'OSUN' },
+  { StationId: 47, StationName: 'OSOGBO', StationCode: 'OSO', StateName: 'OSUN' },
+  { StationId: 29, StationName: 'IBADAN', StationCode: 'IBA', StateName: 'OYO' },
+] }
+
+const OSOGBO_CENTRES = { data: [
+  { StationId: 47, ServiceCentreId: 292, ServiceCentreName: 'OSOGBO (NIPCO Ogo-Oluwa)', Address: 'Oshogbo', Latitude: 7.7826709, Longitude: 4.5418141 },
+  { StationId: 47, ServiceCentreId: 477, ServiceCentreName: 'ILE-IFE (MAYFAIR)', Address: 'Exodus Filling Station, Mayfair, Ile-Ife', Latitude: 7.490462, Longitude: 4.5521274 },
+] }
+
 type Call = { url: string; init: RequestInit }
 
 let calls: Call[] = []
@@ -145,6 +159,7 @@ function stubFetch(routes: Record<string, unknown>) {
 function quoteStub(extra: Record<string, unknown> = {}) {
   return {
     '/login': LOGIN_OK,
+    '/localstations/get': LAGOS_STATIONS,
     '/v1/geocode/search': GEO_OK,
     '/price/v3': { Object: { GrandTotal: 3500 } },
     ...extra,
@@ -320,6 +335,14 @@ describe('gigCourier.quote', () => {
     expect(result).toMatchObject({ ok: false, code: 'carrier_error' })
     expect(!result.ok && result.reason).not.toContain('match this destination')
     expect(callsTo('/price/v3')).toHaveLength(0)
+  })
+
+  it('uses the Osogbo station for the alternate spelling Oshogbo', async () => {
+    delete process.env.GIG_RECEIVER_STATION_ID
+    stubFetch(quoteStub({ '/localstations/get': OSUN_STATIONS }))
+
+    const result = await gigCourier.quote({ ...ADDRESS, city: 'Oshogbo', state: 'Osun' })
+    expect(result).toMatchObject({ ok: true, delivery: { mode: 'home', stationId: 47 } })
   })
 
   it('falls back to DeliveryPrice when GrandTotal is absent', async () => {
@@ -545,6 +568,81 @@ describe('gigCourier.quote', () => {
   })
 })
 
+describe('collection centre discovery', () => {
+  beforeEach(() => { delete process.env.GIG_RECEIVER_STATION_ID })
+
+  it('uses the whole state for collection even with a home delivery station configured', async () => {
+    vi.stubEnv('GIG_RECEIVER_STATION_ID', '15')
+    vi.stubEnv('GIG_RECEIVER_STATION_MAP_JSON', JSON.stringify({ 'osun:ile ife': 15 }))
+    try {
+      stubFetch(quoteStub({
+        '/localstations/get': OSUN_STATIONS,
+        'StationId=15': { data: [] },
+        'StationId=281': { data: [] },
+        'StationId=47': OSOGBO_CENTRES,
+      }))
+      expect((await listGigServiceCentres({ state: 'Osun' })).map(centre => centre.id)).toEqual([477, 292])
+      expect(await gigCourier.quote({
+        ...ADDRESS, city: '', state: 'Osun', deliveryMode: 'service_centre', serviceCentreId: 477,
+      })).toMatchObject({ ok: true, delivery: { stationId: 47, serviceCentreId: 477 } })
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('offers Ile-Ife first even when its centre is under Osogbo and the Ife station has no centres', async () => {
+    stubFetch(quoteStub({
+      '/localstations/get': OSUN_STATIONS,
+      'StationId=15': { data: [] },
+      'StationId=281': { data: [{ StationId: 281, ServiceCentreId: 311, ServiceCentreName: 'OGBOMOSHO', Latitude: 1, Longitude: 1 }] },
+      'StationId=47': OSOGBO_CENTRES,
+    }))
+
+    expect((await listGigServiceCentres({ state: 'Osun', city: 'Ile-Ife' })).map(centre => centre.id)).toEqual([477, 292])
+    expect((await listGigServiceCentres({ state: 'Osun', city: 'Oshogbo' })).map(centre => centre.id)).toEqual([292, 477])
+    expect(callsTo('StationId=29')).toHaveLength(0)
+    expect(callsTo('StationId=15')).toHaveLength(1)
+  })
+
+  it('quotes the selected centre and its parent station for a town without its own station', async () => {
+    stubFetch(quoteStub({
+      '/localstations/get': OSUN_STATIONS,
+      'StationId=15': { data: [] },
+      'StationId=281': json({}, 503),
+      'StationId=47': OSOGBO_CENTRES,
+    }))
+    const input = { ...ADDRESS, city: 'Iwo', state: 'Osun', deliveryMode: 'service_centre' as const, serviceCentreId: 292 }
+
+    expect(await gigCourier.quote(input)).toMatchObject({
+      ok: true, delivery: { mode: 'service_centre', stationId: 47, serviceCentreId: 292 },
+    })
+    expect(JSON.parse(String(callsTo('/price/v3')[0].init.body))).toMatchObject({
+      ReceiverStationId: 47, ReceiverLocation: { Latitude: 7.7826709, Longitude: 4.5418141 },
+    })
+    expect(await gigCourier.quote({ ...input, serviceCentreId: 9999 })).toMatchObject({
+      ok: false, code: 'service_centre_unavailable',
+    })
+    expect(callsTo('/price/v3')).toHaveLength(1)
+  })
+
+  it('differentiates no centres from a failed lookup', async () => {
+    stubFetch(quoteStub({
+      '/localstations/get': OSUN_STATIONS,
+      'StationId=15': { data: [] },
+      'StationId=281': { data: [] },
+      'StationId=47': { data: [] },
+    }))
+    await expect(listGigServiceCentres({ state: 'Osun', city: 'Iwo' })).resolves.toEqual([])
+    resetGigServiceCentreCache()
+    stubFetch(quoteStub({
+      'StationId=15': { data: [] },
+      'StationId=281': { data: [] },
+      'StationId=47': { success: false, data: [] },
+    }))
+    await expect(listGigServiceCentres({ state: 'Osun', city: 'Iwo' })).rejects.toThrow()
+  })
+})
+
 // ---------------------------------------------------------------------------
 
 describe('token cache', () => {
@@ -641,6 +739,7 @@ describe('gigCourier.book', () => {
   it('books a service-centre order with the centre coordinates and id', async () => {
     stubFetch({
       '/login': LOGIN_OK,
+      '/localstations/get': LAGOS_STATIONS,
       '/serviceCentresByStation': SERVICE_CENTRES_OK,
       '/capture/preshipment': { Object: { waybill: 'AGL-SC-1' } },
     })
@@ -706,6 +805,7 @@ describe('gigCourier.book', () => {
   it('ignores a quoted destination that belongs to another service centre', async () => {
     stubFetch({
       '/login': LOGIN_OK,
+      '/localstations/get': LAGOS_STATIONS,
       '/serviceCentresByStation': SERVICE_CENTRES_OK,
       '/capture/preshipment': { Object: { waybill: 'AGL-SC-2' } },
     })

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildCheckoutRequest } from "@/lib/payments/bachs/checkout";
+import { project100CheckoutConfig, project100PaymentConfig } from "@/lib/project100/impact/checkout-config";
 import { verifiedImpactPayment } from "@/lib/project100/impact/payment-evidence";
 const config = {
   apiKey: "sk_sandbox_test",
@@ -12,6 +13,19 @@ const config = {
   siteUrl: "https://www.top100afl.com",
 };
 describe("Project100 hosted contribution", () => {
+  it("requires live credentials for the live site and can process callbacks after checkout closes", () => {
+    const env = {
+      NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: "https://top100afl.com", BACHS_CHECKOUT_HOSTS: "checkout.bachs.io",
+      BACHS_API_BASE_URL: "https://api.bachs.io", BACHS_API_KEY: "sk_live_test", BACHS_ORGANIZATION_ID: "org",
+      BACHS_PROJECT100_WEBHOOK_SECRET: "fixture-secret", PROJECT100_CHECKOUT_ENABLED: "true",
+    };
+    expect(project100CheckoutConfig(env)).not.toBeNull();
+    expect(project100CheckoutConfig({ ...env, BACHS_API_BASE_URL: "https://sandbox-api.bachs.io", BACHS_API_KEY: "sk_sandbox_test" })).toBeNull();
+    expect(project100CheckoutConfig({ ...env, BACHS_ORGANIZATION_ID: "" })).toBeNull();
+    expect(project100CheckoutConfig({ ...env, BACHS_AWARD_WEBHOOK_SECRET: env.BACHS_PROJECT100_WEBHOOK_SECRET })).toBeNull();
+    expect(project100CheckoutConfig({ ...env, PROJECT100_CHECKOUT_ENABLED: "false" })).toBeNull();
+    expect(project100PaymentConfig({ ...env, PROJECT100_CHECKOUT_ENABLED: "false" }).organizationId).toBe("org");
+  });
   it.each([
     { currency: "NGN", amountMinor: 125050, amount: "1250.50", billingCurrency: "NGN" },
     { currency: "USD", amountMinor: 250, amount: "2.50", billingCurrency: undefined },
@@ -81,6 +95,19 @@ describe("Project100 hosted contribution", () => {
       }).status,
     ).toBe("needs_review");
   });
+  it("only allows a local-currency charge for an adaptive USD reservation", () => {
+    const localCharge = { ...checkout.charge, currency: "XAF", amount_paid: "610000.00" };
+    expect(verifiedImpactPayment(contribution, { ...checkout, charge: localCharge }).status).toBe("needs_review");
+    expect(verifiedImpactPayment({ ...contribution, currency: "USD" }, {
+      ...checkout, currency: "USD", charge: localCharge,
+    }).status).toBe("paid");
+  });
+  it("keeps a processing payment retryable until final evidence arrives", () => {
+    expect(verifiedImpactPayment(contribution, {
+      ...checkout, status: "open", payment_status: "processing", charge: { status: "pending" },
+    }).status).toBe("pending");
+  });
+
   it("does not count refunds, disputes, pending checkout or a forged charge", () => {
     expect(
       verifiedImpactPayment(contribution, {

@@ -881,52 +881,6 @@
 .p100-icon-button:hover {
   background: #f2f1e8;
 }
-.p100-contribution {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  max-width: 720px;
-  margin: auto;
-}
-.p100-contribution fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
-}
-.p100-contribution legend {
-  font-size: 13px;
-  font-weight: 500;
-  margin-bottom: 10px;
-}
-.p100-suggestions {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 9px;
-}
-.p100-suggestions button {
-  border: 1px solid #dddccd;
-  min-height: 44px;
-  border-radius: 9px;
-  font-size: 13px;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-.p100-suggestions button[aria-pressed="true"] {
-  background: #fff7cc;
-  border-color: #d7be42;
-}
-.p100-radio-row {
-  display: flex;
-  gap: 22px;
-  flex-wrap: wrap;
-}
-.p100-radio-row label {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-}
 .p100 input[type="radio"],
 .p100 input[type="checkbox"] {
   width: 18px;
@@ -947,27 +901,6 @@
   display: block;
   margin-top: 3px;
 }
-.p100-review {
-  margin: 0;
-}
-.p100-review > div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 20px;
-  border-bottom: 1px solid var(--p100-line);
-  padding: 17px 0;
-  font-size: 14px;
-}
-.p100-review dt {
-  color: var(--p100-muted);
-  flex-shrink: 0;
-}
-.p100-review dd {
-  text-align: right;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
 .p100-payment-return {
   padding: 25px;
   border: 1px solid #e8dfaf;
@@ -981,11 +914,6 @@
 .p100-payment-return p {
   font-size: 13px;
   max-width: 650px;
-}
-.p100-confirmed {
-  background: #f2f8ed;
-  color: #354d2e;
-  border-color: #d8e5d0;
 }
 .p100-admin {
   max-width: 1250px;
@@ -1247,17 +1175,6 @@
   .p100-notice {
     flex-direction: column;
     align-items: flex-start;
-  }
-  .p100-suggestions {
-    gap: 7px;
-  }
-  .p100-suggestions button {
-    font-size: 12px;
-    padding: 5px;
-  }
-  .p100-contribution .p100-actions {
-    flex-direction: column;
-    align-items: stretch;
   }
   .p100-admin-table,
   .p100-admin-table tbody {

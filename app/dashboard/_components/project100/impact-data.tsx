@@ -2,11 +2,12 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createProject100ReadCache, pendingProject100Read } from "@/lib/project100/impact/read-cache";
+import { project100MemberImpactEndpoint } from "@/lib/project100/guest-access";
 import type { ImpactView } from "@/lib/project100/impact/types";
 import { useDashboardMember } from "../../_providers/dashboard-member";
 import { impactRequest } from "./shared";
 
-export const memberImpactEndpoint = "/api/member/project100/impact";
+export const memberImpactEndpoint = project100MemberImpactEndpoint;
 const ImpactReadsContext = createContext<ReturnType<typeof createProject100ReadCache> | null>(null);
 
 function ImpactReadProvider({ children }: { children: ReactNode }) {

@@ -17,6 +17,9 @@ export type ImpactGroup = {
   spent: ImpactTotals;
   members: number;
 };
+export function isImpactDestination({ active, country, state }: Pick<ImpactGroup, "active" | "country" | "state">) {
+  return active && (country === "Nigeria" ? Boolean(state?.trim()) : state === null);
+}
 export type ImpactMembership = { member_id: string; group_id: string };
 export type ImpactProject = {
   id: string;
@@ -84,6 +87,7 @@ export type ImpactView = {
   contributions: ImpactContribution[];
   totals: { raised: ImpactTotals; spent: ImpactTotals };
   reportGoals?: ImpactReportGoals | null;
+  myConfirmedTotal?: ImpactTotals | null;
   checkoutEnabled: boolean;
   checkoutPreview?: boolean;
   canSupportAnyGroup?: boolean;

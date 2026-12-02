@@ -3,6 +3,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { ArrowUpRight } from "lucide-react";
 import Image from "@/components/safe-image";
+import { project100CommunityLandmark, project100CommunityName } from "@/lib/project100/impact/community-brand";
 import {
   isProject100GroupDetail,
   project100GroupDetails,
@@ -16,13 +17,14 @@ import { Project100CampaignCountdown } from "./campaign-countdown";
 import { Project100CommunityReminders } from "./community-reminders";
 import { Project100CommunityTools } from "./community-tools";
 import { ContributionForm } from "./contribution-form";
-import { CommunityActivity, CommunityFunding, CommunityJoinWelcome, CommunityPeople } from "./group-community";
+import { CommunityActivity, CommunityFunding, CommunityJoinWelcome, CommunityPeople, CommunityShortcut } from "./group-community";
 import { GroupContent } from "./group-content";
 import { Project100JourneyPhotos } from "./journey-photos";
 import { Project100ImpactJourney } from "./impact-journey";
 import { Project100CandidateForm } from "./candidate-form";
+import { Project100DetailHeading, Project100Toolbar } from "./page-toolbar";
 import { UpdateComposer } from "./update-composer";
-import { LoadState } from "./shared";
+import { LoadState, Totals } from "./shared";
 
 const Project100ImpactReport = dynamic(
   () => import("./impact-report").then(module => module.Project100ImpactReport),
@@ -50,8 +52,8 @@ export function Project100GroupWorkspace({ screen, group, view, memberId, reload
   homeGroupPath?: string;
   showJoinWelcome?: boolean;
 }) {
-  const { t, number } = useProject100Locale();
-  const location = t(group.state ?? (group.slug === "cd" ? "DR Congo" : group.country));
+  const { t, number, money } = useProject100Locale();
+  const location = t(project100CommunityName(group));
   const isOwnGroup = view.membership?.group_id === group.id;
   const groupPath = `${project100Path}/groups/${group.id}`;
   const overviewPath = homeGroupPath ?? groupPath;
@@ -59,24 +61,32 @@ export function Project100GroupWorkspace({ screen, group, view, memberId, reload
   const otherGroupPath = view.membership ? `${project100Path}/groups/${view.membership.group_id}` : null;
   const communityLink = otherGroupPath ?? `${project100Path}/groups`;
 
-  if (screen === "plans") {
-    return <Project100ImpactReport group={group} location={location} view={view} reload={reload} overviewPath={overviewPath} />;
-  }
-
   if (isProject100GroupDetail(screen)) {
     const { title, tab } = project100GroupDetails[screen];
-    const back = tab === "community" ? ["/community", "Back to community"]
+    const isRecord = screen === "journey" && Boolean(recordKey);
+    const isContributionRecord = isRecord && recordKey?.source === "contribution";
+    const [suffix, backLabel] = tab === "community" ? ["/community", "Back to community"]
       : tab === "contribute" ? ["/support", "Back to Give"]
       : ["", "Back to overview"];
+    const back = isRecord ? { href: `${groupPath}/journey`, label: t("All impact records") }
+      : visitingAnotherGroup ? { href: overviewPath, label: t("Back to my community") }
+      : { href: `${groupPath}${suffix}`, label: t(backLabel) };
+
+    if (screen === "plans") return (
+      <>
+        <Project100Toolbar back={back} />
+        <Project100ImpactReport key={group.id} group={group} location={location} view={view} reload={reload} />
+      </>
+    );
+
+    if (screen === "candidate" && isOwnGroup && group.active) {
+      return <Project100CandidateForm key={group.id} group={group} groupPath={groupPath} preview={view.checkoutPreview} back={back} />;
+    }
+
     return (
       <>
-        <header className="p100-workspace-detail-heading">
-          <Link className="p100-back" href={visitingAnotherGroup ? overviewPath : `${groupPath}${back[0]}`}>
-            {visitingAnotherGroup ? t("Back to my community") : t(back[1])}
-          </Link>
-          <h1>{t(title)}</h1>
-          {screen !== "candidate" && <p className="p100-muted">{location}</p>}
-        </header>
+        <Project100DetailHeading back={back} title={t(isContributionRecord ? "Contribution receipt" : title)}
+          location={screen === "candidate" || isContributionRecord ? undefined : location} />
         <GroupDetail screen={screen} group={group} view={view} memberId={memberId} reload={reload} recordKey={recordKey} />
       </>
     );
@@ -84,7 +94,7 @@ export function Project100GroupWorkspace({ screen, group, view, memberId, reload
 
   const count = t(group.members === 1 ? "{count} member" : "{count} members", { count: number(group.members) });
   if (screen === "overview") {
-    const hasLagosLandmark = group.country === "Nigeria" && group.state === "Lagos";
+    const landmark = project100CommunityLandmark(group);
     const impactLink = (
       <Link className="p100-overview-impact" href={`${groupPath}/journey`}>
         {t("See your impact")} <ArrowUpRight size={16} aria-hidden="true" />
@@ -92,13 +102,13 @@ export function Project100GroupWorkspace({ screen, group, view, memberId, reload
     );
     return (
       <div className="p100-overview">
-        {hasLagosLandmark ? (
+        {landmark ? (
           <header className="p100-landmark-card">
-            <div className="p100-landmark-hero">
+            <div className="p100-landmark-hero" data-landmark={landmark.key}>
               <Image
                 className="p100-landmark-image"
-                src="/project100/landmarks/lagos-lekki-ikoyi-link-bridge.jpg"
-                alt={t("The illuminated Lekki–Ikoyi Link Bridge over the lagoon at night")}
+                src={landmark.src}
+                alt={t(landmark.alt)}
                 fill
                 sizes="(min-width: 808px) 460px, (min-width: 768px) 60vw, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
                 loading="eager"
@@ -110,12 +120,12 @@ export function Project100GroupWorkspace({ screen, group, view, memberId, reload
                 {impactLink}
               </div>
               <small className="p100-landmark-credit">
-                <a href="https://commons.wikimedia.org/wiki/File:Night-view-of-lekki-link-bridge.jpg" aria-label={t("Photo by S.aderogba")}>S.aderogba</a>
+                <a href={landmark.source} aria-label={t("Photo by {author}", { author: landmark.author })}>{landmark.author}</a>
                 <span aria-hidden="true"> · </span>
-                <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
+                <a href={landmark.licenseUrl}>{landmark.license}</a>
               </small>
             </div>
-            <Project100CampaignCountdown />
+            {landmark.key === "lagos" && <Project100CampaignCountdown />}
           </header>
         ) : (
           <header className="p100-workspace-cover">
@@ -146,8 +156,8 @@ export function Project100GroupWorkspace({ screen, group, view, memberId, reload
         </section>
 
         <div className="p100-overview-journey p100-home-links">
-          <HomeCard href={`${groupPath}/journey`} title={t("Certificates and receipts")} illustration="certificate"
-            summary={t("Download your documents and track your contributions.")} />
+          <HomeCard href={`${groupPath}/journey`} title={t("Your impact journey")} illustration="empty-receipts"
+            summary={t("Find your receipts and candidate referrals.")} />
           {isOwnGroup && group.active && (
             <HomeCard href={`${groupPath}/candidate`} title={t("Submit a candidate")} illustration="school-kit"
               summary={t("Refer a child for school support or record support you provided.")} />
@@ -157,51 +167,76 @@ export function Project100GroupWorkspace({ screen, group, view, memberId, reload
     );
   }
 
+  if (screen === "contribute") {
+    const goal = view.reportGoals?.[group.id];
+    const goalSummary = goal
+      ? t("Community goal · {amount}", { amount: money(goal.targetMinor, goal.currency) })
+      : t(view.reportGoals ? "No goal set yet." : "The community goal is unavailable.");
+    return (
+      <>
+        <header className="p100-workspace-detail-heading">
+          <h1>{t("Contribute")}</h1>
+          <p className="p100-muted">{location}</p>
+        </header>
+        <div className="p100-workspace-cover" data-screen="contribute">
+          <div className="p100-contribute-summary">
+            <dl className="p100-contribute-total">
+              <dt>{t("Your confirmed donations")}</dt>
+              <dd>
+                {view.myConfirmedTotal ? (
+                  <Totals value={view.myConfirmedTotal} zeroCurrency={goal?.currency ?? (group.country === "Nigeria" ? "NGN" : "USD")} />
+                ) : <span className="p100-contribute-unavailable">{t("Total unavailable")}</span>}
+              </dd>
+            </dl>
+            <p className="p100-contribute-goal">{goalSummary}</p>
+          </div>
+          <Image src={`/project100/illustrations/${artwork.contribute}.svg`} alt="" width={320} height={208} unoptimized loading="eager" />
+        </div>
+        {isOwnGroup || view.canSupportAnyGroup ? (
+          <Link className="p100-primary p100-workspace-action" href={`${groupPath}/give`}>
+            {t("Give what you can")} <ArrowUpRight size={18} aria-hidden="true" />
+          </Link>
+        ) : (
+          <Link className="p100-primary p100-workspace-action" href={communityLink}>
+            {otherGroupPath ? t("Go to my community") : t("Choose my community")}
+          </Link>
+        )}
+        <section className="p100-panel p100-give-supporters" aria-labelledby="p100-confirmed-contributions">
+          <h2 id="p100-confirmed-contributions">{t("Confirmed contributions")}</h2>
+          <GroupContent view={view} group={group} panel="supporters" reload={reload} />
+        </section>
+        <HomeCard href={`${groupPath}/journey`} title={t("Your contribution history")}
+          summary={t("View your receipts in your impact journey.")} />
+      </>
+    );
+  }
+
   return (
     <>
-      <header className="p100-workspace-cover" data-screen={screen}>
+      <header className="p100-workspace-cover" data-screen="community">
         <div>
-          <h1>{screen === "contribute" ? t("Contribute") : t("Community")}</h1>
-          <p>{screen === "community" ? `${location} · ${count}` : location}</p>
+          <h1>{t("Community")}</h1>
+          <p>{location} · {count}</p>
         </div>
-        <Image src={`/project100/illustrations/${artwork[screen]}.svg`} alt="" width={320} height={208} unoptimized loading="eager" />
+        <Image src={`/project100/illustrations/${artwork.community}.svg`} alt="" width={320} height={208} unoptimized loading="eager" />
       </header>
-
-      {screen === "contribute" && (
-        <>
-          {isOwnGroup || view.canSupportAnyGroup ? (
-            <Link className="p100-primary p100-workspace-action" href={`${groupPath}/give`}>
-              {t("Give what you can")} <ArrowUpRight size={18} aria-hidden="true" />
-            </Link>
-          ) : (
-            <Link className="p100-primary p100-workspace-action" href={communityLink}>
-              {otherGroupPath ? t("Go to my community") : t("Choose my community")}
-            </Link>
-          )}
-          <section className="p100-panel p100-give-supporters" aria-labelledby="p100-confirmed-contributions">
-            <h2 id="p100-confirmed-contributions">{t("Confirmed contributions")}</h2>
-            <GroupContent view={view} group={group} panel="supporters" reload={reload} />
-          </section>
-          <HomeCard href={`${groupPath}/journey`} title={t("Your contribution history")}
-            summary={t("Get receipts and certificates in your impact journey.")} />
-        </>
-      )}
-
-      {screen === "community" && (
-        <>
-          {isOwnGroup && (
-            <>
-              {showJoinWelcome && <CommunityJoinWelcome groupPath={groupPath} location={location} />}
-              <CommunityPeople group={group} groupPath={groupPath} names={view.memberNames ?? []} overview />
-              <Project100CommunityTools key={group.id} group={group} memberId={memberId} section="leader-preview" />
-            </>
-          )}
-          {(isOwnGroup || view.canManageCommunity) && <HomeCard href={`${groupPath}/reminders`} title={t("Notifications")}
-            summary={view.canManageCommunity ? t("Send an announcement to this group.") : t("Read group notifications and manage your email preference.")} />}
-          <CommunityFunding group={group} groupPath={groupPath} view={view} />
-          <CommunityActivity view={view} group={group} groupPath={groupPath} canPost={isOwnGroup && group.active} reload={reload} />
-        </>
-      )}
+      <div className="p100-community-overview">
+        {isOwnGroup && (
+          <>
+            {showJoinWelcome && <CommunityJoinWelcome groupPath={groupPath} location={location} />}
+            <CommunityPeople group={group} groupPath={groupPath} names={view.memberNames ?? []} overview />
+          </>
+        )}
+        {(isOwnGroup || view.canManageCommunity) && (
+          <div className="p100-community-actions">
+            {isOwnGroup && <Project100CommunityTools key={group.id} group={group} memberId={memberId} section="leader-preview" />}
+            <CommunityShortcut kind="notices" href={`${groupPath}/reminders`} title={t("Notifications")}
+              summary={view.canManageCommunity ? t("Send an announcement to this group.") : t("Read group notifications and manage your email preference.")} />
+          </div>
+        )}
+        <CommunityFunding group={group} groupPath={groupPath} view={view} />
+        <CommunityActivity view={view} group={group} groupPath={groupPath} canPost={isOwnGroup && group.active} reload={reload} />
+      </div>
     </>
   );
 }
@@ -235,7 +270,8 @@ function GroupDetail({ screen, group, view, memberId, reload, recordKey }: Works
   }
 
   if (screen === "journey") {
-    return <Project100ImpactJourney key={recordKey?.id ?? "history"} groupPath={groupPath} view={view} recordKey={recordKey} />;
+    return <Project100ImpactJourney key={recordKey?.id ?? "history"} groupPath={groupPath} view={view} recordKey={recordKey}
+      canGive={group.active && view.checkoutEnabled && (isOwnGroup || view.canSupportAnyGroup === true)} />;
   }
 
   if (screen === "give" && (isOwnGroup || view.canSupportAnyGroup)) {
@@ -259,9 +295,7 @@ function GroupDetail({ screen, group, view, memberId, reload, recordKey }: Works
 
   switch (screen) {
     case "candidate":
-      return group.active ? <Project100CandidateForm key={group.id} group={group} groupPath={groupPath} preview={view.checkoutPreview} /> : (
-        <p className="p100-notice">{t("Candidate submissions are closed for this community.")}</p>
-      );
+      return <p className="p100-notice">{t("Candidate submissions are closed for this community.")}</p>;
     case "goal":
     case "leader":
       return <Project100CommunityTools key={group.id} group={group} memberId={memberId} section={screen} />;

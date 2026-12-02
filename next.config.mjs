@@ -140,7 +140,7 @@ const nextConfig = {
           },
           {
             key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+            value: 'camera=(), microphone=(), geolocation=(self), interest-cohort=()',
           },
           {
             key: 'Content-Security-Policy',
@@ -159,6 +159,20 @@ const nextConfig = {
               "frame-ancestors 'none'",
             ].join('; '),
           },
+        ],
+      },
+      {
+        // The invitation and one-time email tokens live in this page's URL fragment.
+        source: '/project100/join',
+        headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'Cache-Control', value: 'private, no-store' },
+          { key: 'Content-Security-Policy', value: [
+            "default-src 'self'",
+            process.env.NODE_ENV === 'production' ? "script-src 'self' 'unsafe-inline'" : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+            "style-src 'self' 'unsafe-inline'", "img-src 'self' data:", "connect-src 'self'",
+            "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+          ].join('; ') },
         ],
       },
       {

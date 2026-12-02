@@ -1,9 +1,11 @@
 import { useProject100Locale } from "./language";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Shuffle } from "lucide-react";
+import { useRef, useState } from "react";
 import Image from "@/components/safe-image";
+import { shuffleAwardees } from "@/lib/awardees/shuffle";
 import { project100Path } from "@/lib/project100/impact/navigation";
-import type { ImpactGroup, ImpactReportGoal, ImpactView } from "@/lib/project100/impact/types";
+import { isImpactDestination, type ImpactGroup, type ImpactReportGoal, type ImpactView } from "@/lib/project100/impact/types";
 import { project100OutreachPhotos } from "@/lib/project100/outreach-photos";
 import { GroupContent } from "./group-content";
 import { Progress, Totals } from "./shared";
@@ -20,23 +22,28 @@ function outreachPhoto(state: string | null) {
   return file ? project100OutreachPhotos.find(image => image.src === `/project100/outreach/${file}.webp`) : undefined;
 }
 
-export function Project100ImpactReport({ group, location, view, reload, overviewPath }: {
+export function Project100ImpactReport({ group, location, view, reload }: {
   group: ImpactGroup;
   location: string;
   view: ImpactView;
   reload: () => Promise<void>;
-  overviewPath: string;
 }) {
-  const { t, number } = useProject100Locale();
+  const { t, number, language } = useProject100Locale();
+  const [scope, setScope] = useState<"countries" | "states">(group.country === "Nigeria" ? "states" : "countries");
+  const [shuffledIds, setShuffledIds] = useState<string[]>([]);
+  const rail = useRef<HTMLUListElement>(null);
   const childrenLabel = (children: number) => t(children === 1 ? "{count} child" : "{count} children", { count: number(children) });
   const { groups, reportGoals } = view;
   const groupPath = `${project100Path}/groups/${group.id}`;
   const heroPhoto = outreachPhoto(group.state);
   const goal = reportGoals?.[group.id];
   const childrenInGoals = groups.reduce((total, entry) => total + (reportGoals?.[entry.id]?.children ?? 0), 0);
-  const onlyStates = group.country === "Nigeria";
-  const spotlights = groups
-    .filter(entry => entry.active && entry.id !== group.id && (!onlyStates || entry.country === "Nigeria"))
+  const neighbours = groups.filter(entry => entry.id !== group.id && isImpactDestination(entry));
+  const states = neighbours.filter(entry => entry.country === "Nigeria");
+  const countries = neighbours.filter(entry => entry.country !== "Nigeria");
+  const selectedScope = scope === "states" && !states.length ? "countries" : scope === "countries" && !countries.length ? "states" : scope;
+  const order = new Map(shuffledIds.map((id, index) => [id, index]));
+  const spotlights = (selectedScope === "states" ? states : countries)
     .map(entry => {
       const peerGoal = reportGoals?.[entry.id];
       const photo = outreachPhoto(entry.state);
@@ -45,16 +52,23 @@ export function Project100ImpactReport({ group, location, view, reload, overview
       const rank = Number(hasFunding) * 8 + Number(Boolean(peerGoal)) * 4 + Number(Boolean(photo)) * 2 + Number(entry.members > 0);
       return { group: entry, goal: peerGoal, photo, hasFunding, rank };
     })
-    .filter(entry => entry.rank > 0)
-    .sort((a, b) => b.rank - a.rank || a.group.name.localeCompare(b.group.name))
-    .slice(0, 3);
+    .sort((a, b) => (order.get(a.group.id) ?? order.size) - (order.get(b.group.id) ?? order.size)
+      || b.rank - a.rank || t(a.group.state ?? a.group.country).localeCompare(t(b.group.state ?? b.group.country), language));
+
+  function rewindReports() {
+    requestAnimationFrame(() => { if (rail.current) rail.current.scrollLeft = 0; });
+  }
+
+  function shuffleReports() {
+    const currentIds = spotlights.map(entry => entry.group.id);
+    const nextOrder = shuffleAwardees(currentIds);
+    if (nextOrder[0] === currentIds[0]) nextOrder.push(...nextOrder.splice(0, 1));
+    setShuffledIds(nextOrder);
+    rewindReports();
+  }
 
   return (
     <div className="p100-impact-report">
-      <Link className="p100-report-back" href={overviewPath}>
-        <ArrowLeft size={16} aria-hidden="true" /> {overviewPath === groupPath ? t("Back to overview") : t("Back to my community")}
-      </Link>
-
       <div className="p100-report-lead">
         <header className="p100-report-hero">
           <div className="p100-report-hero-cover" data-photo={heroPhoto ? true : undefined}>
@@ -91,16 +105,33 @@ export function Project100ImpactReport({ group, location, view, reload, overview
           ) : (
             <>
               <p className="p100-muted">{reportGoals ? t("No goal set yet.") : t("The community goal is unavailable.")}</p>
-              <p className="p100-report-funding-line"><strong><Totals value={group.raised} /></strong> {t("raised")}</p>
+            <p className="p100-report-funding-line"><strong><Totals value={group.raised} zeroCurrency={group.country === "Nigeria" ? "NGN" : "USD"} /></strong> {t("raised")}</p>
             </>
           )}
         </section>
       </div>
 
       <section className="p100-report-neighbours" aria-labelledby="p100-report-neighbours">
-        <h2 id="p100-report-neighbours" className="hub-panel-title">{onlyStates ? t("Other states") : t("Other communities")}</h2>
+        <div className="p100-report-section-heading">
+          <h2 id="p100-report-neighbours" className="hub-panel-title">{t("Other communities")}</h2>
+          {spotlights.length > 1 && <button type="button" className="p100-report-shuffle" onClick={shuffleReports}>
+            <Shuffle size={16} aria-hidden="true" /> {t("Shuffle")}
+          </button>}
+        </div>
+        {states.length > 0 && countries.length > 0 && <div className="p100-report-scope" role="group" aria-label={t("Browse community reports")}>
+          {([["countries", "Countries"], ["states", "Nigerian states"]] as const).map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={selectedScope === value} onClick={() => {
+              if (selectedScope === value) return;
+              setScope(value);
+              setShuffledIds([]);
+              rewindReports();
+            }}>{t(label)}</button>
+          ))}
+        </div>}
+        <span className="sr-only" role="status">{shuffledIds.length > 0 && spotlights[0] &&
+          t("Showing {location} first.", { location: t(spotlights[0].group.state ?? spotlights[0].group.country) })}</span>
         {spotlights.length > 0 ? (
-          <ul className="hub-events-rail p100-report-rail">
+          <ul className="hub-events-rail p100-report-rail" ref={rail}>
             {spotlights.map(({ group: other, goal: otherGoal, photo, hasFunding }) => {
               const name = t(other.state ?? other.country);
               return (
@@ -134,7 +165,7 @@ export function Project100ImpactReport({ group, location, view, reload, overview
             })}
           </ul>
         ) : (
-          <p className="p100-muted">{onlyStates ? t("Other states will appear here as they set goals or raise funds.") : t("Other communities will appear here as they set goals or raise funds.")}</p>
+          <p className="p100-muted">{t("No other communities are available yet.")}</p>
         )}
       </section>
 

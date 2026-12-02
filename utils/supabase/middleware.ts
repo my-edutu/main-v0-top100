@@ -4,6 +4,7 @@ import { hasValidDemoSession } from '@/lib/dev-dashboard/auth'
 import { rejectCrossOriginMutation } from '@/lib/security/same-origin'
 import { isAdminRole, parseRole } from '@/lib/types/roles'
 import { onboardingComplete } from '@/lib/dashboard/onboarding'
+import { isProject100DashboardPath, isProject100ImpactPath, isProject100Token, project100AccountEndpoint, project100GuestCookie, project100SignInFor } from '@/lib/project100/guest-access'
 
 const MUTATION_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
@@ -55,7 +56,9 @@ export async function updateSession(request: NextRequest) {
   // Local interactive dashboard demo. This guard independently requires both
   // NODE_ENV=development and a loopback Host header, so the cookie has no
   // meaning in preview/staging/production even if it is copied there.
-  if (hasValidDemoSession(request)) {
+  const guestCookiePresent = isProject100Token(request.cookies.get(project100GuestCookie)?.value)
+  const guestApi = guestCookiePresent && (pathname === project100AccountEndpoint || isProject100ImpactPath(pathname))
+  if (hasValidDemoSession(request) && !guestApi) {
     if (pathname.startsWith('/api/member/')) {
       const url = request.nextUrl.clone()
       url.pathname = pathname.replace(/^\/api\/member\//, '/api/dev-dashboard/')
@@ -64,6 +67,12 @@ export async function updateSession(request: NextRequest) {
     if (pathname === '/dashboard' || pathname.startsWith('/dashboard/')) {
       return NextResponse.next({ request })
     }
+  }
+
+  // The Project100 shell verifies this opaque session through its account
+  // endpoint. The cookie is ignored for every Top100 page and API.
+  if ((isProject100DashboardPath(pathname) && guestCookiePresent) || (guestApi && !request.headers.has('authorization'))) {
+    return NextResponse.next({ request })
   }
 
   let supabaseResponse = NextResponse.next({
@@ -160,6 +169,9 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (!user && request.nextUrl.pathname.startsWith('/dashboard')) {
+    if (isProject100DashboardPath(pathname)) {
+      return NextResponse.redirect(new URL(project100SignInFor(pathname + request.nextUrl.search), request.url))
+    }
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     url.search = ''

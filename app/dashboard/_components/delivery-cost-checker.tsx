@@ -8,13 +8,25 @@ import { nigeriaStates } from '@/lib/awards/locations'
 import type { DeliveryMode } from '@/lib/courier/types'
 import { deliveryCountry, type DeliveryPreviewQuote } from '@/lib/awards/delivery-preview'
 import { isIwoDelivery } from '@/lib/festival/iwo-dispatch'
+import { DeliveryAssistance } from './delivery-assistance'
+import { DeliveryPinPicker, distanceKm, type DeliveryPin } from './delivery-pin'
 import { DeliveryCountry } from './delivery-country'
 import { DeliveryCityInput } from './delivery-city-input'
 import { IwoDispatchRequest } from './iwo-dispatch-request'
 import type { DeliveryLocationOptions } from '@/lib/awards/delivery-locations'
 import './delivery-cost.css'
 
-type ServiceCentre = { id: number; name: string; address: string }
+type ServiceCentre = { id: number; name: string; address: string; latitude?: number; longitude?: number }
+// GIG's public directory supplies street details for these Osun locations.
+const osunLocations = [
+  { name: 'Ile-Ife', address: 'Exodus Filling Station, opposite Airtel Office, Mayfair', match: /\bile[- ]ife\b.*\bmayfair\b/i },
+  { name: 'Osogbo', address: 'NIPCO Filling Station, Km 3 Gbongan–Ibadan Road, Ogo Oluwa', match: /\bosh?ogbo\b.*\bnipco\b/i },
+]
+const quoteRecoveryCodes = new Set([
+  'destination_unavailable', 'carrier_error', 'configuration', 'quote_failed',
+  'service_centre_unavailable', 'service_centre_invalid', 'geocoding_disabled',
+  'no_match', 'not_specific', 'invalid_address', 'outside_nigeria', 'timeout', 'network', 'http_error', 'invalid_response',
+])
 
 /**
  * The destination fields currently shown by the checker. Keeping this shape
@@ -100,6 +112,11 @@ export function DeliveryCostChecker({
   const [centresLoading, setCentresLoading] = useState(false)
   const [centreError, setCentreError] = useState('')
   const [quote, setQuote] = useState<DeliveryPreviewQuote | null>(null)
+  const [assisted, setAssisted] = useState(false)
+  const [alternate, setAlternate] = useState(false)
+  const [contactName, setContactName] = useState(recipientName ?? '')
+  const [contactPhone, setContactPhone] = useState('')
+  const [locationPin, setLocationPin] = useState<{ key: string; point: DeliveryPin } | null>(null)
   const [carrierUnavailable, setCarrierUnavailable] = useState(false)
   const [manualIwo, setManualIwo] = useState(false)
   const [error, setError] = useState('')
@@ -123,6 +140,17 @@ export function DeliveryCostChecker({
     ...(deliveryMode === 'service_centre' ? { serviceCentreId: Number(serviceCentreId) } : {}),
   }
 
+  const pinKey = JSON.stringify([deliveryMode, countryCode, state, city, addressLine1, addressLine2, postalCode])
+  const pin = locationPin?.key === pinKey ? locationPin.point : null
+  const allowAlternate = domestic && deliveryMode === 'home' && options?.alternateDoorstep
+  const preview = quoteEndpoint === '/api/member/award/delivery-quote'
+  const orderedCentres = centres.map(centre => ({ centre, km: pin ? distanceKm(pin, centre.latitude, centre.longitude) : Infinity }))
+  if (pin) orderedCentres.sort((a, b) => a.km - b.km)
+  const changePin = (point: DeliveryPin | null) => {
+    setLocationPin(point ? { key: pinKey, point } : null)
+    setQuote(null)
+    setError('')
+  }
   useEffect(() => {
     if (manualInternational) return
     const controller = new AbortController()
@@ -149,24 +177,34 @@ export function DeliveryCostChecker({
     setCentreError('')
   }
 
+  function chooseDeliveryMode(mode: DeliveryMode) {
+    setDeliveryMode(mode)
+    resetCentres()
+    setQuote(null)
+    setError('')
+    setCarrierUnavailable(false)
+  }
+
   async function findCentres() {
     if (busy.current) return
     busy.current = true
     setCentresLoading(true)
     setCarrierUnavailable(false)
-    resetCentres()
+    setCentreError('')
     setQuote(null)
     setError('')
     try {
-      const params = new URLSearchParams({ state, city })
+      const params = new URLSearchParams({ state })
       const response = await fetch(`/api/member/award/service-centres?${params}`, { cache: 'no-store' })
       const body = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(body.message || 'Could not load GIG centres. Please try again.')
-      if (!Array.isArray(body.serviceCentres)) throw new Error('Could not load GIG centres. Please try again.')
-      setCentres(body.serviceCentres)
+      if (!response.ok) throw new Error(body.message || 'We could not check GIG collection centres right now.')
+      if (!Array.isArray(body.serviceCentres)) throw new Error('We could not check GIG collection centres right now.')
+      const found: ServiceCentre[] = body.serviceCentres
+      setCentres(found)
+      setServiceCentreId(current => found.some(centre => String(centre.id) === current) ? current : '')
       setCentresLoaded(true)
     } catch (cause) {
-      setCentreError(cause instanceof Error ? cause.message : 'Could not load GIG centres. Please try again.')
+      setCentreError(cause instanceof Error && !(cause instanceof TypeError) ? cause.message : 'We could not check GIG collection centres right now.')
     } finally {
       busy.current = false
       setCentresLoading(false)
@@ -187,21 +225,26 @@ export function DeliveryCostChecker({
       const response = await fetch(quoteEndpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
         body: JSON.stringify({
-          deliveryMode, city, state, country: selectedCountry, countryCode, provinceCode,
+          deliveryMode, state, country: selectedCountry, countryCode, provinceCode,
           ...(deliveryMode === 'home'
-            ? { addressLine1, addressLine2, postalCode }
+            ? { city, addressLine1, addressLine2, postalCode, ...(domestic && pin ? { pin } : {}),
+                ...(allowAlternate && alternate ? { provider: 'shipbubble' } : {}),
+                ...(allowAlternate && preview && alternate ? { contact: { recipientName: contactName, phone: contactPhone } } : {}) }
             : { serviceCentreId: Number(serviceCentreId) }),
           ...extraFields,
         }),
+      }).catch(() => {
+        setCarrierUnavailable(true)
+        throw new Error('We could not check delivery prices right now. Please try again.')
       })
       const body = await response.json().catch(() => ({}))
       if (!response.ok) {
-        setCarrierUnavailable(['destination_unavailable', 'carrier_error', 'configuration', 'quote_failed'].includes(body.code))
+        setCarrierUnavailable(response.status >= 500 || quoteRecoveryCodes.has(body.code))
         throw new Error(body.message || 'We could not calculate delivery. Please try again.')
       }
       if (!body.quote || !Number.isSafeInteger(body.quote.amountMinor) || body.quote.amountMinor <= 0 || body.quote.currency !== 'NGN') {
         setCarrierUnavailable(true)
-        throw new Error('GIG did not return a usable delivery price. Please try again.')
+        throw new Error('The courier could not confirm a delivery price. Please try again.')
       }
       const nextQuote = body.quote as DeliveryPreviewQuote
       setQuote(nextQuote)
@@ -217,7 +260,17 @@ export function DeliveryCostChecker({
   const fieldClass = 'min-h-12 w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 text-base text-[#171412] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
   const selectedCentre = centres.find((centre) => String(centre.id) === serviceCentreId)
   const actionClass = 'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#ffdf45] px-5 text-sm font-medium text-[#171412] transition hover:bg-[#ffd62b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto'
+  const secondaryActionClass = 'inline-flex min-h-11 items-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2 text-left text-sm font-medium text-stone-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 disabled:opacity-50'
+  const noCentres = centresLoaded && !centreError && centres.length === 0
+  const showOsunLocations = deliveryMode === 'service_centre' && state === 'Osun' && !centres.length && (Boolean(centreError) || noCentres)
+  const needsDeliveryHelp = carrierUnavailable || Boolean(centreError) || noCentres
+  const iwoDelivery = isIwoDelivery(countryCode, state, city)
+  const deliveryHelpHref = `mailto:nigeriatop100@gmail.com?subject=${encodeURIComponent(`Award delivery help for ${[city.trim(), state, selectedCountry].filter(Boolean).join(', ')}`)}`
 
+  if (assisted) {
+    const fields = typeof quoteFields === 'function' ? quoteFields(draft) : quoteFields
+    return <DeliveryAssistance draft={draft} recipientName={String(fields?.recipientName || recipientName || contactName)} phone={String(fields?.phone || contactPhone)} onBack={() => setAssisted(false)} />
+  }
   if (manualIwo) return <IwoDispatchRequest address={[addressLine1, addressLine2].filter(Boolean).join(', ')} postalCode={postalCode} onBack={() => setManualIwo(false)} />
 
   return (
@@ -266,7 +319,7 @@ export function DeliveryCostChecker({
             <div className="grid gap-2 sm:grid-cols-2">
               {([{ value: 'home', label: 'Home delivery' }, { value: 'service_centre', label: 'Collect from a GIG centre' }] as const).map((mode) => (
                 <label key={mode.value} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 text-sm ${deliveryMode === mode.value ? 'border-orange-500 bg-orange-50 text-orange-950' : 'border-stone-300 text-stone-700'}`}>
-                  <input type="radio" name="delivery-mode" value={mode.value} checked={deliveryMode === mode.value} onChange={() => { setDeliveryMode(mode.value); resetCentres() }} className="h-4 w-4 shrink-0 accent-orange-700" />
+                  <input type="radio" name="delivery-mode" value={mode.value} checked={deliveryMode === mode.value} onChange={() => chooseDeliveryMode(mode.value)} className="h-4 w-4 shrink-0 accent-orange-700" />
                   {mode.label}
                 </label>
               ))}
@@ -282,6 +335,17 @@ export function DeliveryCostChecker({
             </div> : null}
 
             {additionalFields}
+            {allowAlternate && <div className="space-y-2">
+              <label className="block text-sm font-medium">Doorstep courier<select className={fieldClass} value={alternate ? 'alternate' : 'default'} onChange={e => setAlternate(e.target.value === 'alternate')}>
+                <option value="default">{preview ? 'GIG Logistics' : 'Try GIG first, then another courier'}</option>
+                <option value="alternate">Check another courier via Shipbubble</option>
+              </select></label>
+              {alternate && preview && <>
+                <p className="text-sm">Shipbubble uses your account email and the recipient details below to check this address.</p>
+                <label className="block text-sm">Recipient name<input className={fieldClass} required minLength={2} value={contactName} onChange={e => setContactName(e.target.value)} /></label>
+                <label className="block text-sm">Phone<input type="tel" className={fieldClass} required value={contactPhone} onChange={e => setContactPhone(e.target.value)} /></label>
+              </>}
+            </div>}
 
             {deliveryMode === 'home' ? <>
               <div className="space-y-2">
@@ -295,7 +359,7 @@ export function DeliveryCostChecker({
               </div>
             </> : null}
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className={`grid gap-4 ${deliveryMode === 'home' ? 'sm:grid-cols-2' : ''}`}>
               <div className="min-w-0 space-y-2">
                 <label htmlFor="delivery-state" className="text-sm font-medium text-[#292521]">{domestic ? 'State' : 'State or region (optional)'}</label>
                 {regions.length > 0 || locationsLoading ?
@@ -306,10 +370,10 @@ export function DeliveryCostChecker({
                 {locationMessage && <p role="status" className="text-xs leading-5 text-stone-600">{locationMessage}</p>}
                 {!domestic && selectedRegion?.code && <p className="text-xs leading-5 text-stone-600">Province code: {selectedRegion.code}</p>}
               </div>
-              <div className="min-w-0 space-y-2">
+              {deliveryMode === 'home' && <div className="min-w-0 space-y-2">
                 <label htmlFor="delivery-city" className="text-sm font-medium text-[#292521]">City or town</label>
-                <DeliveryCityInput key={`${countryCode}:${state}`} countryCode={countryCode} region={state} value={city} onChange={value => { setCity(value); setQuote(null); setError(''); setCarrierUnavailable(false); resetCentres() }} className={fieldClass} />
-              </div>
+                <DeliveryCityInput key={`${countryCode}:${state}`} countryCode={countryCode} region={state} value={city} onChange={value => { setCity(value); setQuote(null); setError(''); setCarrierUnavailable(false) }} className={fieldClass} />
+              </div>}
             </div>
 
             {!domestic && !locationsLoading && !selectedRegion?.code && (regions.length === 0 || !!state) && <div className="space-y-2">
@@ -318,28 +382,47 @@ export function DeliveryCostChecker({
               <p id="delivery-province-help" className="text-xs leading-5 text-stone-600">Use your address’s state or province code, if required. Choosing a listed region fills this automatically.</p>
             </div>}
 
+            {domestic && state && (deliveryMode === 'home' || centres.length > 0) && <DeliveryPinPicker key={pinKey} home={deliveryMode === 'home'} pin={pin} onChange={changePin} />}
             {deliveryMode === 'home' ? <div className="space-y-2">
               <label htmlFor="delivery-postal-code" className="text-sm font-medium text-[#292521]">Postal code <span className="font-normal text-stone-500">(optional)</span></label>
               <input id="delivery-postal-code" autoComplete="postal-code" maxLength={32} value={postalCode} onChange={(event) => setPostalCode(event.target.value)} className={fieldClass} />
             </div> : <div className="space-y-3">
-              <p className="text-sm leading-6 text-stone-600">Enter your state and city, then find a verified GIG collection centre.</p>
-              <button type="button" onClick={() => void findCentres()} disabled={!state || city.trim().length < 2} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-stone-300 px-4 text-sm font-medium text-stone-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 disabled:opacity-50">
+              <button type="button" onClick={() => void findCentres()} disabled={!state} className={secondaryActionClass}>
                 {centresLoading ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
                 {centresLoading ? 'Finding centres…' : centreError ? 'Retry finding centres' : 'Find GIG centres'}
               </button>
-              {centreError ? <p role="alert" className="text-sm leading-6 text-rose-800">{centreError}</p> : null}
-              {centresLoaded && centres.length === 0 ? <p role="status" className="text-sm leading-6 text-stone-600">No GIG centres were found for this location. Try another city or choose home delivery.</p> : null}
-              {centres.length > 0 ? <div className="space-y-2">
-                <label htmlFor="delivery-centre" className="text-sm font-medium text-[#292521]">GIG collection centre</label>
-                <select id="delivery-centre" required value={serviceCentreId} onChange={(event) => setServiceCentreId(event.target.value)} aria-describedby={selectedCentre ? 'delivery-centre-address' : undefined} className={fieldClass}>
-                  <option value="">Choose a centre</option>
-                  {centres.map((centre) => <option key={centre.id} value={centre.id}>{centre.name}</option>)}
-                </select>
-                {selectedCentre ? <p id="delivery-centre-address" className="break-words text-sm leading-6 text-stone-600">{selectedCentre.address || selectedCentre.name}</p> : null}
-              </div> : null}
+              {centreError && !showOsunLocations && (
+                <p role="status" className="text-sm leading-6 text-stone-600">
+                  {centres.length > 0 ? 'Showing centres from your last search. Retry to refresh the list.' : centreError}
+                </p>
+              )}
+              {noCentres && !showOsunLocations && <p role="status" className="text-sm leading-6 text-stone-600">GIG returned no results for online collection in {state}. Check GIG’s location directory or ask Top100 for help.</p>}
+              {centres.length > 0 && (
+                <fieldset className="min-w-0">
+                  <legend className="mb-2 text-sm font-medium text-[#292521]">Choose a GIG collection centre for {state}</legend>
+                  <div className="grid max-h-[24rem] gap-2 overflow-y-auto overscroll-contain p-1">
+                    {orderedCentres.map(({ centre, km }) => {
+                      const checked = String(centre.id) === serviceCentreId
+                      const published = state === 'Osun' ? osunLocations.find(location => location.match.test(centre.name)) : undefined
+                      const name = published?.name || centre.name
+                      const address = published?.address || centre.address
+                      return (
+                        <label key={centre.id} className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-[10px] border px-3 py-3 focus-within:ring-2 focus-within:ring-orange-500 ${checked ? 'border-orange-500 bg-orange-50' : 'border-stone-300 bg-white'}`}>
+                          <input type="radio" name="delivery-centre" value={centre.id} required checked={checked} onChange={() => setServiceCentreId(String(centre.id))} className="mt-0.5 size-4 shrink-0 accent-orange-700" />
+                          <span className="min-w-0 break-words">
+                            <span className="block text-sm font-medium leading-snug">{name || address}</span>
+                            {Number.isFinite(km) && <span className="block text-xs text-stone-600">{km.toFixed(1)} km straight-line distance</span>}
+                            {name && address && address !== name && <span className="mt-1 block text-sm font-normal leading-snug text-stone-600">{address}</span>}
+                          </span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                </fieldset>
+              )}
             </div>}
 
-            {isIwoDelivery(countryCode, state, city) && (
+            {iwoDelivery && deliveryMode === 'home' && (
               <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4">
                 <p className="text-sm leading-6 text-stone-700">For doorstep delivery to Iwo, request a manual quote through GIG Osogbo.</p>
                 <button type="button" onClick={() => setManualIwo(true)} className={actionClass}>Request doorstep delivery to Iwo</button>
@@ -348,10 +431,37 @@ export function DeliveryCostChecker({
 
             {error ? <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-800">{error}</p> : null}
 
-            {carrierUnavailable && !quoteUnavailable && renderQuoteNextStep && (
-              <div className="mb-3">{renderQuoteNextStep(draft, null)}</div>
+            {needsDeliveryHelp && !quoteUnavailable && (
+              <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                {domestic && <div className="flex flex-wrap items-center gap-2">
+                  {deliveryMode === 'home' && state ? (
+                    <button type="button" className={secondaryActionClass} onClick={() => { chooseDeliveryMode('service_centre'); void findCentres() }}>Find collection centres in {state}</button>
+                  ) : deliveryMode === 'service_centre' ? (
+                    <button type="button" className={secondaryActionClass} onClick={() => chooseDeliveryMode('home')}>Try home delivery</button>
+                  ) : null}
+                  {deliveryMode === 'service_centre' && iwoDelivery && <button type="button" className={secondaryActionClass} onClick={() => setManualIwo(true)}>Request doorstep delivery to Iwo</button>}
+                </div>}
+                {domestic && deliveryMode === 'service_centre' && (
+                  <div className="space-y-2 text-sm leading-6 text-stone-700">
+                    {showOsunLocations && (
+                      <>
+                        <p role="status">GIG lists these Osun locations. Ask Top100 to confirm collection before travelling.</p>
+                        <ul className="space-y-2">
+                          {osunLocations.map(location => (
+                            <li key={location.name}><span className="block font-medium">{location.name}</span>{location.address}</li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                    <a href="https://giglogistics.com/locations/" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-medium text-orange-800 underline underline-offset-4">View GIG locations</a>
+                  </div>
+                )}
+                {renderQuoteNextStep ? renderQuoteNextStep(draft, null) : (
+                  <a href={deliveryHelpHref} className="inline-flex min-h-11 items-center text-sm font-medium text-orange-800 underline underline-offset-4">Contact Top100 for delivery help</a>
+                )}
+              </div>
             )}
-            {quoteUnavailable ? (renderQuoteNextStep ? renderQuoteNextStep(draft, null) : <a className={`${actionClass} delivery-manual-quote`} href={`mailto:nigeriatop100@gmail.com?subject=${encodeURIComponent(`Award delivery quote to ${country}`)}`}>Request a delivery quote</a>) : <button type="submit" disabled={deliveryMode === 'service_centre' && !selectedCentre} className={actionClass}>
+            {quoteUnavailable ? (renderQuoteNextStep ? renderQuoteNextStep(draft, null) : <a className={`${actionClass} delivery-manual-quote`} href={`mailto:nigeriatop100@gmail.com?subject=${encodeURIComponent(`Award delivery quote to ${country}`)}`}>Request a delivery quote</a>) : (deliveryMode === 'home' || centres.length > 0) && <button type="submit" disabled={deliveryMode === 'service_centre' && !selectedCentre} className={actionClass}>
               {loading ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <MapPin className="h-4 w-4" aria-hidden="true" />}
               {loading ? 'Checking delivery cost…' : 'Check delivery cost'}
             </button>}
@@ -359,12 +469,14 @@ export function DeliveryCostChecker({
           </fieldset>
           {!manualInternational && <p className="mt-4 text-xs leading-5 text-stone-600">{quoteDisclaimer ?? (quoteEndpoint === '/api/member/award/delivery-quote' ? 'This check does not save your address, take payment or book delivery. Prices can change before delivery is arranged.' : 'Your destination is saved with this quote. No payment is taken and delivery is not booked until you confirm payment.')}</p>}
         </form>
+        {domestic && <button type="button" disabled={loading || centresLoading} className={secondaryActionClass + ' mt-4'} onClick={() => setAssisted(true)}>Ask Top100 to arrange delivery or view my request</button>}
       </div>
 
       {quote ? <div ref={quoteRef} tabIndex={-1} role="status" aria-label="Delivery estimate" className="delivery-cost-result rounded-[22px] border border-emerald-200 bg-emerald-50 p-5 sm:p-7">
-        <p className="text-sm font-medium text-emerald-900">{quote.sample ? 'Sample delivery estimate · Local preview' : quote.international ? 'International delivery estimate' : 'Live GIG delivery quote'}</p>
+        <p className="text-sm font-medium text-emerald-900">{quote.sample ? 'Sample delivery estimate · Local preview' : quote.international ? 'International delivery estimate' : quote.courierName ? quote.courierName + ' delivery quote' : 'Live GIG delivery quote'}</p>
         <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-[#171412]">{quote.international && <span className="text-base font-normal">From </span>}{money(quote.amountMinor, quote.currency)}</p>
         <p className="mt-2 text-sm text-emerald-950">{quote.international ? 'International home delivery' : quote.deliveryMode === 'home' ? 'Home delivery' : 'Collection from a GIG centre'}</p>
+        {quote.deliveryEta && <p className="mt-2 text-sm">Estimated delivery · {quote.deliveryEta}</p>}
         {quote.destination ? <p className="mt-3 break-words text-sm leading-6 text-emerald-950">Quoted to: {quote.destination}</p> : null}
         <p className="mt-3 text-xs leading-5 text-emerald-900">{quote.sample ? 'This sample price demonstrates the flow. It is not a live carrier rate.' : quote.international ? 'Lowest available carrier quote for your physical award. Final packaging can change the price.' : 'This is the current shipping price for your physical award.'} No payment has been taken.</p>
         {renderQuoteNextStep && <div className="mt-4">{renderQuoteNextStep(draft, quote)}</div>}

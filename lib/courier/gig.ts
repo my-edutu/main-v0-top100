@@ -43,22 +43,22 @@ import type {
 
 /** Shown to the member whenever we decline to quote. Never leaks carrier detail. */
 const MEMBER_SAFE_QUOTE_FAILURE =
-  'We could not calculate a delivery cost automatically. Our team will contact you with a delivery cost.'
+  'GIG could not calculate a delivery cost for these details. Try another delivery option or contact Top100 for help.'
 
 const MEMBER_SAFE_CONFIGURATION_FAILURE =
-  'Delivery quoting is temporarily unavailable. Our team will contact you with a delivery cost.'
+  'We could not check GIG prices right now. Try again or contact Top100 for help.'
 
 const MEMBER_SAFE_DESTINATION_FAILURE =
-  'We could not match this destination to a GIG station. Our team will contact you with a delivery cost.'
+  'We could not match this town to a GIG station for a home delivery quote. Check your town or look for collection centres in your state.'
 
 const MEMBER_SAFE_SERVICE_CENTRE_REQUIRED =
   'Choose a GIG service centre for service-centre delivery.'
 
 const MEMBER_SAFE_SERVICE_CENTRE_INVALID =
-  'That GIG service centre is not available for this destination. Choose another centre or use home delivery.'
+  'We could not verify this collection centre for the selected state. Find GIG centres again and choose one from the list.'
 
 const MEMBER_SAFE_SERVICE_CENTRE_UNAVAILABLE =
-  'We could not load GIG service centres right now. Please try again or use home delivery.'
+  'We could not verify the collection centre right now. Try finding GIG centres again or contact Top100 for help.'
 
 // ---------------------------------------------------------------------------
 // Endpoint paths (relative to GIG_API_BASE_URL, e.g.
@@ -225,6 +225,10 @@ function normalizedState(value: string): string {
   return ['abuja', 'abuja fct', 'fct abuja', 'f c t', 'federal capital territory', 'federal capital territory abuja'].includes(state) ? 'fct' : state
 }
 
+function normalizedCity(value: string): string {
+  return normalizedLocation(value).replace(/\boshogbo\b/g, 'osogbo').replace(/\bile ?ife\b/g, 'ife')
+}
+
 function stationFromPayload(value: unknown): GigStation | null {
   if (!value || typeof value !== 'object') return null
   const record = value as Record<string, unknown>
@@ -246,7 +250,7 @@ async function loadStations(): Promise<GigStation[]> {
         method: 'GET',
         retries: envNumber('GIG_RETRIES', 2),
       })
-      if (!result.ok) throw new Error(`GIG station lookup failed: ${result.error}`)
+      if (!result.ok || pickValue(result.data, 'success') === false) throw new Error('GIG station lookup failed.')
 
       const candidates = [
         pickValue(result.data, 'data.data'),
@@ -308,7 +312,7 @@ async function loadServiceCentres(stationId: number): Promise<GigServiceCentre[]
       method: 'GET',
       retries: envNumber('GIG_RETRIES', 2),
     })
-    if (!result.ok) throw new Error(`GIG service-centre lookup failed: ${result.error}`)
+    if (!result.ok || pickValue(result.data, 'success') === false) throw new Error('GIG service-centre lookup failed.')
 
     const candidates = [
       pickValue(result.data, 'data.data'),
@@ -317,18 +321,15 @@ async function loadServiceCentres(stationId: number): Promise<GigServiceCentre[]
       pickValue(result.data, 'Object'),
     ]
     const raw = candidates.find(Array.isArray)
-    const centres = Array.isArray(raw)
-      ? raw
-          .map((centre) => serviceCentreFromPayload(centre, stationId))
-          .filter((centre): centre is GigServiceCentre => centre !== null)
-      : []
-    if (centres.length === 0) {
-      throw new Error('GIG service-centre lookup returned no usable service centres.')
-    }
+    if (!Array.isArray(raw)) throw new Error('GIG service-centre lookup returned an invalid response.')
+    const centres = raw
+      .map((centre) => serviceCentreFromPayload(centre, stationId))
+      .filter((centre): centre is GigServiceCentre => centre !== null)
 
+    const cacheMs = envNumber('GIG_SERVICE_CENTRE_CACHE_MS', 86_400_000)
     serviceCentreCache.set(stationId, {
       centres,
-      expiresAt: Date.now() + envNumber('GIG_SERVICE_CENTRE_CACHE_MS', 86_400_000),
+      expiresAt: Date.now() + (centres.length ? cacheMs : Math.min(cacheMs, 300_000)),
     })
     return centres
   })().finally(() => {
@@ -349,19 +350,27 @@ export function resetGigServiceCentreCache(): void {
   inflightServiceCentres.clear()
 }
 
-async function receiverStationId(input: Pick<QuoteInput, 'state' | 'city'>): Promise<number> {
+type CarrierLocation = Pick<QuoteInput, 'state' | 'city'>
+
+function configuredReceiverStation(input: CarrierLocation): number | null {
   // A single explicit id is retained for Postman/testing and emergency
   // operations. Production should leave it unset so user destinations are
   // resolved below.
   const explicit = process.env.GIG_RECEIVER_STATION_ID?.trim()
-  if (explicit && /^\d+$/.test(explicit)) return Number(explicit)
+  if (explicit && /^\d+$/.test(explicit) && Number.isSafeInteger(Number(explicit)) && Number(explicit) > 0) return Number(explicit)
   const state = normalizedState(input.state)
   const city = normalizedLocation(input.city)
   const overrides = envJsonObject('GIG_RECEIVER_STATION_MAP_JSON')
   const override = overrides[`${state}:${city}`] ?? overrides[city]
-  if (typeof override === 'number' && Number.isSafeInteger(override) && override > 0) return override
-  if (typeof override === 'string' && /^\d+$/.test(override.trim())) return Number(override)
+  const id = typeof override === 'string' && /^\d+$/.test(override.trim()) ? Number(override) : override
+  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : null
+}
 
+async function receiverStationId(input: CarrierLocation): Promise<number> {
+  const configured = configuredReceiverStation(input)
+  if (configured !== null) return configured
+  const state = normalizedState(input.state)
+  const city = normalizedCity(input.city)
   let stations: GigStation[]
   try { stations = await loadStations() }
   catch {
@@ -370,30 +379,43 @@ async function receiverStationId(input: Pick<QuoteInput, 'state' | 'city'>): Pro
   }
   const inState = stations.filter((station) => normalizedState(station.state) === state)
   const exact = inState.filter((station) => {
-    const names = [station.name, station.code].map(normalizedLocation).filter(Boolean)
+    const names = [station.name, station.code].map(normalizedCity).filter(Boolean)
     return names.includes(city)
   })
   if (exact.length === 1) return exact[0].id
 
   const partial = inState.filter((station) => {
-    const names = [station.name, station.code].map(normalizedLocation).filter(Boolean)
-    return names.some((name) => name.includes(city) || city.includes(name))
+    const names = [station.name, station.code].map(normalizedCity).filter(Boolean)
+    return city && names.some((name) => locationIncludes(name, city) || locationIncludes(city, name))
   })
   if (partial.length === 1) return partial[0].id
   if (inState.length === 1) return inState[0].id
 
-  throw new Error(
-    `GIG has multiple or no stations for ${input.city}, ${input.state}. ` +
-      'Set GIG_RECEIVER_STATION_MAP_JSON for this destination or use manual pricing.',
-  )
+  throw new QuoteError('destination_unavailable', MEMBER_SAFE_DESTINATION_FAILURE)
 }
 
-/** Public directory helper so a member can choose a service centre before quoting. */
-export async function listGigServiceCentres(
-  input: Pick<QuoteInput, 'state' | 'city'>,
-): Promise<GigServiceCentre[]> {
-  const stationId = await receiverStationId(input)
-  return loadServiceCentres(stationId)
+function locationIncludes(location: string, city: string): boolean {
+  return ` ${location} `.includes(` ${city} `)
+}
+
+async function discoverServiceCentres(stateName: string) {
+  const state = normalizedState(stateName)
+  // GIG sometimes lists a town's collection centre under another station in
+  // the state. Search those stations and keep each centre's carrier station ID.
+  const stations = await loadStations()
+  const stationIds = [...new Set(stations.filter(station => normalizedState(station.state) === state).map(station => station.id))]
+  const results = await Promise.allSettled(stationIds.map(loadServiceCentres))
+  const centres = results.flatMap(result => result.status === 'fulfilled' ? result.value : [])
+  return { centres, incomplete: results.some(result => result.status === 'rejected') }
+}
+
+/** Members choose a verified collection centre before we price it. */
+export async function listGigServiceCentres(input: { state: string; city?: string }): Promise<GigServiceCentre[]> {
+  const { centres, incomplete } = await discoverServiceCentres(input.state)
+  if (incomplete && centres.length === 0) throw new Error('GIG collection centres could not be checked.')
+  const city = normalizedCity(input.city ?? '')
+  const matches = (centre: GigServiceCentre) => Number(Boolean(city) && locationIncludes(normalizedCity(centre.name), city))
+  return centres.sort((a, b) => matches(b) - matches(a) || a.name.localeCompare(b.name))
 }
 
 function senderCoordinates(): Coordinates | null {
@@ -494,37 +516,24 @@ async function resolveDelivery(input: DeliveryInput): Promise<ResolvedDelivery> 
   const reused = reusableDelivery(input.quotedDelivery, mode, input.serviceCentreId)
   if (reused) return reused
 
-  let station: number
-  try {
-    station = await receiverStationId(input)
-  } catch (error) {
-    if (error instanceof QuoteError) throw error
-    console.error('[gig] destination station could not be resolved:', (error as Error)?.message ?? error)
-    throw new QuoteError('destination_unavailable', MEMBER_SAFE_DESTINATION_FAILURE)
-  }
-
   if (mode === 'service_centre') {
     const requested = Number(input.serviceCentreId)
     if (!Number.isSafeInteger(requested) || requested <= 0) {
       throw new QuoteError('service_centre_required', MEMBER_SAFE_SERVICE_CENTRE_REQUIRED)
     }
 
-    let centres: GigServiceCentre[]
-    try {
-      centres = await loadServiceCentres(station)
-    } catch (error) {
-      console.error('[gig] service-centre directory unavailable:', (error as Error)?.message ?? error)
+    const directory = await discoverServiceCentres(input.state).catch(() => null)
+    const centre = directory?.centres.find(candidate => candidate.id === requested)
+    if (!directory || (!centre && directory.incomplete)) {
       throw new QuoteError('service_centre_unavailable', MEMBER_SAFE_SERVICE_CENTRE_UNAVAILABLE)
     }
-
-    const centre = centres.find((candidate) => candidate.id === requested)
     if (!centre) {
       throw new QuoteError('service_centre_invalid', MEMBER_SAFE_SERVICE_CENTRE_INVALID)
     }
 
     return {
       mode,
-      stationId: station,
+      stationId: centre.stationId,
       latitude: centre.latitude,
       longitude: centre.longitude,
       formattedAddress: centre.address || centre.name || null,
@@ -533,11 +542,13 @@ async function resolveDelivery(input: DeliveryInput): Promise<ResolvedDelivery> 
     }
   }
 
+  const station = await receiverStationId(input)
   if (!envFlag('GIG_GEOCODE_ENABLED', true)) {
     throw new QuoteError('geocoding_disabled', MEMBER_SAFE_CONFIGURATION_FAILURE)
   }
 
   const geocoded = await geocodeNigerianAddress({
+    ...(input.pin ? { pin: input.pin } : {}),
     addressLine1: input.addressLine1,
     addressLine2: input.addressLine2,
     city: input.city,

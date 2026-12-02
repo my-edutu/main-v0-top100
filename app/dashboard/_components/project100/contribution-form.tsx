@@ -1,7 +1,8 @@
 "use client";
 import { useProject100Locale } from "./language";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import type {
   ImpactCurrency,
   ImpactGroup,
@@ -11,6 +12,7 @@ import { journeyRecordHref } from "@/lib/project100/impact/records";
 import { project100Path } from "@/lib/project100/impact/navigation";
 import { contributionSchema } from "@/lib/project100/impact/validation";
 import { impactRequest } from "./shared";
+import { ContributionSuccess } from "./contribution-receipt";
 export function ContributionForm({
   group,
   enabled,
@@ -32,12 +34,21 @@ export function ContributionForm({
     ),
     [organisation, setOrganisation] = useState(""),
     [anonymous, setAnonymous] = useState(false);
-  const [review, setReview] = useState(false),
+  const [reviewAmount, setReviewAmount] = useState<number | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [paidId, setPaidId] = useState<string | null>(null);
+  const review = reviewAmount !== null;
   const reservation = useRef<{ signature: string; key: string } | null>(null);
   const submitting = useRef(false);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const amountField = useRef<HTMLInputElement>(null);
+  const hasReviewed = useRef(false);
+  useEffect(() => {
+    if (review) reviewHeading.current?.focus();
+    else if (hasReviewed.current) amountField.current?.focus();
+  }, [review]);
+
   const input = {
     groupId: group.id,
     amount: normalizeProject100Decimal(amount),
@@ -79,7 +90,8 @@ export function ContributionForm({
       return;
     }
     if (!review) {
-      setReview(true);
+      hasReviewed.current = true;
+      setReviewAmount(parsed.data.amountMinor);
       return;
     }
     submitting.current = true;
@@ -128,21 +140,10 @@ export function ContributionForm({
     }
   }
   if (paidId)
-    return (
-      <section className="p100-panel p100-confirmed p100-give-confirmed" role="status">
-        <h2>{preview ? t("Test contribution recorded") : t("Contribution confirmed")}</h2>
-        <p>{preview ? t("Your sample receipt is ready in your impact journey.") : t("Your contribution supports {location}.", { location })}</p>
-        <Link
-          className="p100-primary"
-          href={journeyRecordHref(group.id, "contribution", paidId)}
-        >
-          {t("View my receipt")}
-        </Link>
-      </section>
-    );
+    return <ContributionSuccess preview={preview} receiptHref={journeyRecordHref(group.id, "contribution", paidId)} />;
   if (!group.active || !enabled)
     return (
-      <section className="p100-panel p100-choice">
+      <section className="p100-give-message">
         <h2>{t("Contributions unavailable")}</h2>
         <p className="p100-muted">
           {group.active ? t("Online checkout is currently unavailable.") : t("This community is closed to new contributions.")}
@@ -153,18 +154,9 @@ export function ContributionForm({
     currency === "NGN"
       ? ["1000", "2500", "5000", "10000"]
       : ["1", "5", "10", "25"];
-  const parsed = contributionSchema.safeParse({
-    ...input,
-    idempotencyKey: "00000000-0000-4000-8000-000000000001",
-  });
-  const displayAmount = parsed.success ? money(parsed.data.amountMinor, currency) : amount;
+  const submitLabel = !review ? "Review contribution" : preview ? "Confirm contribution" : "Continue to Bachs";
   return (
-    <form onSubmit={submit} className="p100-panel p100-contribution p100-give-form">
-      <div className="p100-give-intro">
-        <h2>{review ? t("Review your contribution") : t("Give what you can")}</h2>
-        {!review && <Link className="p100-give-list-link" href={`${groupPath}/support#p100-confirmed-contributions`}>{t("See who gave")}</Link>}
-        {preview && <p className="p100-muted">{t("Local preview uses simulated payments.")}</p>}
-      </div>
+    <form onSubmit={submit} className="p100-give-form" aria-busy={busy}>
       {!review ? (
         <>
           <div className="p100-give-amount">
@@ -172,6 +164,7 @@ export function ContributionForm({
               <label>
                 {t("Your amount")}
                 <input
+                  ref={amountField}
                   required
                   inputMode="decimal"
                   value={amount}
@@ -192,7 +185,7 @@ export function ContributionForm({
               </label>
             </div>
             <p id="p100-currency-help" className="p100-fine">
-              {currency === "NGN" ? t("Minimum ₦1,000.") : t("Minimum $1. Bachs shows any local currency conversion before you pay.")}
+              {currency === "NGN" ? t("Minimum ₦1,000.") : t("Minimum $1.")}
             </p>
             <div className="p100-suggestions" role="group" aria-label={t("Suggested amounts")}>
               {suggestions.map((a) => (
@@ -226,7 +219,7 @@ export function ContributionForm({
             </div>
           </fieldset>
           {attribution === "organisation" && (
-            <label>
+            <label className="p100-give-organisation">
               {t("Organisation name")}
               <input
                 required
@@ -235,75 +228,69 @@ export function ContributionForm({
                 onChange={(e) => setOrganisation(e.target.value)}
                 placeholder={t("e.g. Top100 Africa Future Leaders")}
               />
-              <span className="p100-fine">
-                {t("The confirmed support will be credited to this organisation.")}
-              </span>
             </label>
           )}
           <label className="p100-checkbox">
             <input
               type="checkbox"
               checked={anonymous}
+              aria-labelledby="p100-credit-anonymous"
+              aria-describedby="p100-credit-visibility"
               onChange={(e) => setAnonymous(e.target.checked)}
             />
             <span>
-              {t("Give anonymously")}
-              <span className="p100-fine">
-                {anonymous ? t("Your amount appears under “Anonymous supporter”.") : t("Your chosen name and amount appear in the group’s list.")}
+              <span id="p100-credit-anonymous">{t("Give anonymously")}</span>
+              <span className="p100-fine" id="p100-credit-visibility">
+                {anonymous ? t("Your amount appears under “Anonymous supporter”.") : t("The group sees the credited name and amount.")}
               </span>
             </span>
           </label>
         </>
       ) : (
-        <dl className="p100-review">
-          <div>
-            <dt>{t("Contribution")}</dt>
-            <dd>
-              {displayAmount}
-            </dd>
-          </div>
-          <div>
-            <dt>{t("Credited to")}</dt>
-            <dd>
-              {anonymous
-                ? t("Anonymous supporter")
-                : attribution === "organisation"
-                  ? organisation
-                  : t("You")}
-            </dd>
-          </div>
-          <div>
-            <dt>{t("Destination")}</dt>
-            <dd>{location}</dd>
-          </div>
-          <div>
-            <dt>{t("Purpose")}</dt>
-            <dd>{t("Project100 education support")}</dd>
-          </div>
-        </dl>
+        <section className="p100-give-review" aria-labelledby="p100-give-review-heading">
+          <h2 id="p100-give-review-heading" ref={reviewHeading} tabIndex={-1}>{t("Review your contribution")}</h2>
+          <p className="p100-give-total">{money(reviewAmount, currency)}</p>
+          <dl>
+            <div>
+              <dt>{t("Destination")}</dt>
+              <dd>{location}</dd>
+            </div>
+            <div>
+              <dt>{t("Credited to")}</dt>
+              <dd>{anonymous ? t("Anonymous supporter") : attribution === "organisation" ? organisation : t("You")}</dd>
+            </div>
+          </dl>
+        </section>
       )}
       {error && (
         <p role="alert" className="p100-error">
           {t(error)}
         </p>
       )}
-      <div className="p100-actions">
-        {review && (
+      <div className="p100-give-actions">
+        {review && preview && <p className="p100-fine">{t("Preview only. No payment will be taken.")}</p>}
+        {review && !preview && currency === "USD" && <p className="p100-fine">{t("Check any currency conversion in Bachs before paying.")}</p>}
+        <button type="submit" className="p100-primary p100-give-cta" disabled={busy}>
+          {busy ? t("Processing…") : t(submitLabel)}
+          {!busy && <ArrowRight size={17} aria-hidden="true" />}
+        </button>
+        {review ? (
           <button
             type="button"
-            className="p100-secondary"
+            className="p100-give-link"
             onClick={() => {
-              setReview(false);
+              setReviewAmount(null);
               setError("");
             }}
             disabled={busy}
           >
             {t("Edit details")}
           </button>
+        ) : (
+          <Link className="p100-give-link" href={`${groupPath}/support#p100-confirmed-contributions`}>
+            {t("See who gave")} <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
         )}
-        <button className="p100-primary p100-give-cta" disabled={busy}>
-          {busy ? t("Processing…") : !review ? t("Continue to give") : preview ? t("Simulate contribution") : t("Give {amount} with Bachs", { amount: displayAmount })}
-        </button>
       </div>
       {error.includes("expired") && (
         <button
@@ -317,15 +304,12 @@ export function ContributionForm({
               /* optional */
             }
             setError("");
-            setReview(false);
+            setReviewAmount(null);
           }}
         >
           {t("Start a new contribution")}
         </button>
       )}
-      <p className="p100-fine">
-        {t("We count your contribution once payment is confirmed.")}
-      </p>
     </form>
   );
 }

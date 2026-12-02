@@ -1,0 +1,190 @@
+.p100-ballot-status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(76px, 25vw, 150px);
+  align-items: center;
+  gap: 14px;
+  padding: clamp(16px, 4.5vw, 24px);
+  border: 1px solid #eadcae;
+  border-radius: 20px;
+  background: #fff5d4;
+}
+
+.p100-ballot-status img {
+  width: 100%;
+  height: auto;
+}
+
+.p100-ballot-status-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.p100 .p100-ballot-status h2 {
+  font-size: clamp(22px, 5.8vw, 28px);
+  line-height: 1.15;
+}
+
+.p100-ballot-status p {
+  color: #544b37;
+  font-size: 14px;
+}
+
+.p100-ballot-status p.p100-ballot-status-label {
+  color: #694b15;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.p100-ballot-start {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+}
+
+.p100-ballot-card h2,
+.p100-ballot-candidacy h2 {
+  margin-bottom: 4px;
+}
+
+.p100-ballot-candidates {
+  display: grid;
+  gap: 8px;
+  margin: 13px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p100-ballot-card fieldset {
+  min-width: 0;
+}
+
+.p100 .p100-ballot-candidate {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 66px;
+  padding: 11px 12px;
+  border: 1px solid #e2ded3;
+  border-radius: 13px;
+  background: #fffdf9;
+}
+
+label.p100-ballot-candidate {
+  cursor: pointer;
+}
+
+.p100-ballot-candidate[data-selected="true"] {
+  border-color: #957226;
+  background: #fff8e4;
+}
+
+.p100-ballot-candidate:has(input:focus-visible) {
+  outline: 2px solid #89620e;
+  outline-offset: 2px;
+}
+
+.p100-ballot-person {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.p100-ballot-person strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.p100-ballot-person span {
+  color: var(--p100-muted);
+  font-size: 13px;
+}
+
+.p100-ballot-vote {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 32%;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: #e5eddd;
+  color: #304a2b;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.p100-ballot-candidate input,
+.p100-ballot-vote svg {
+  flex: none;
+}
+
+.p100-ballot-card .p100-ballot-submit {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.p100-ballot-submit[aria-disabled="true"] {
+  opacity: .55;
+  cursor: default;
+}
+
+.p100-ballot-candidacy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 4px;
+}
+
+.p100 .p100-ballot-candidacy h2 {
+  font-size: 18px;
+}
+
+.p100-ballot-help {
+  padding-inline: 4px;
+  border-top: 1px solid #e8e3d8;
+}
+
+.p100-ballot-help summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  color: #544b37;
+  font-size: 14px;
+  font-weight: 550;
+  list-style: none;
+  cursor: pointer;
+}
+
+.p100-ballot-help summary::-webkit-details-marker {
+  display: none;
+}
+
+.p100-ballot-help[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.p100-ballot-help p {
+  padding-bottom: 10px;
+}
+
+.p100-ballot-dialog {
+  width: calc(100% - 32px);
+  max-width: 420px;
+  border-radius: 18px;
+}
+
+@media (min-width: 640px) {
+  .p100-ballot-status .p100-ballot-start,
+  .p100-ballot-card .p100-ballot-submit {
+    width: auto;
+    justify-self: start;
+  }
+}

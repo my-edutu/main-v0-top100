@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh Top100 award delivery tracking every ten minutes
+
+[Timer]
+OnCalendar=*-*-* *:0/10:00
+AccuracySec=1s
+Persistent=true
+Unit=top100-award-delivery-tracking.service
+
+[Install]
+WantedBy=timers.target

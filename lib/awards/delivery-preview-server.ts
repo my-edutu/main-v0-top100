@@ -1,3 +1,4 @@
+import { quoteDomestic, serviceDetails } from './domestic-couriers'
 import { getCourier } from '@/lib/courier'
 import { listGigServiceCentres } from '@/lib/courier/gig'
 import { quoteGigInternationalDelivery } from '@/lib/courier/gig-international'
@@ -7,7 +8,7 @@ import { memberDeliveryPriceKobo } from './money'
 type PreviewResult = { ok: true; quote: DeliveryPreviewQuote } | { ok: false; status: number; code: string; message: string }
 
 /** Shared read-only delivery pricing for authenticated members and opted-in local previews. */
-export async function getLiveDeliveryPreview(details: DeliveryPreviewInput): Promise<PreviewResult> {
+export async function getLiveDeliveryPreview(details: DeliveryPreviewInput, contact?: { recipientName: string; phone: string; email?: string | null }): Promise<PreviewResult> {
   if (details.countryCode !== 'NG') {
     const result = await quoteGigInternationalDelivery(details)
     if (!result.ok) return result
@@ -18,27 +19,16 @@ export async function getLiveDeliveryPreview(details: DeliveryPreviewInput): Pro
     }
     return { ok: true, quote: { ...result.quote, amountMinor } }
   }
-  const courier = getCourier()
-  if (courier.name !== 'gig') return {
-    ok: false, status: 503, code: 'configuration',
-    message: 'Live delivery quotes are temporarily unavailable. Our team can help with pricing.',
-  }
   try {
-    const quote = await courier.quote({
-      recipientName: 'Award recipient', phone: '',
-      addressLine1: details.addressLine1, addressLine2: details.addressLine2,
-      city: details.city, state: details.state, country: 'Nigeria', postalCode: details.postalCode,
-      deliveryMode: details.deliveryMode,
-      ...(details.deliveryMode === 'service_centre' ? { serviceCentreId: details.serviceCentreId } : {}),
-    })
+    const quote = await quoteDomestic({ ...details, recipientName: contact?.recipientName ?? 'Award recipient', phone: contact?.phone ?? '', email: contact?.email })
     if (!quote.ok) return {
-      ok: false, status: quote.code === 'carrier_error' ? 502 : 422,
+      ok: false, status: quote.code === 'configuration' ? 503 : quote.code === 'carrier_error' ? 502 : 422,
       code: quote.code ?? 'quote_failed', message: quote.reason,
     }
     const amountMinor = memberDeliveryPriceKobo(quote.shippingKobo, quote.currency)
     if (amountMinor === null) throw new Error('Unusable carrier price')
     return { ok: true, quote: {
-      amountMinor, currency: 'NGN',
+      amountMinor, currency: 'NGN', ...serviceDetails(quote.delivery),
       deliveryMode: quote.delivery.mode, destination: quote.delivery.formattedAddress,
     } }
   } catch {
@@ -46,8 +36,8 @@ export async function getLiveDeliveryPreview(details: DeliveryPreviewInput): Pro
   }
 }
 
-export async function getLiveDeliveryCentres(state: string, city: string) {
+export async function getLiveDeliveryCentres(state: string, city?: string) {
   if (getCourier().name !== 'gig') throw new Error('Carrier is unavailable')
   const centres = await listGigServiceCentres({ state, city })
-  return centres.map(({ id, name, address }) => ({ id, name, address }))
+  return centres.map(({ id, name, address, latitude, longitude }) => ({ id, name, address, latitude, longitude }))
 }

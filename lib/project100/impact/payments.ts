@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { parseBachsAmount } from "@/lib/payments/bachs/money";
 import { isAdminRole } from "@/lib/types/roles";
-import { bachsConfig } from "@/lib/payments/bachs/config";
-import { createCheckoutSession } from "@/lib/payments/bachs/checkout";
+import { createCheckoutSession, trustedBachsCheckoutUrl } from "@/lib/payments/bachs/checkout";
 import { verifyBachsSignature } from "@/lib/payments/bachs/signature";
 import type { BachsConfig } from "@/lib/payments/bachs/types";
 import { contributionSchema } from "./validation";
+import { project100CheckoutConfig, project100PaymentConfig } from "./checkout-config";
 import { verifiedImpactPayment } from "./payment-evidence";
 import { checkDB, ImpactError, type ImpactDB } from "./server";
 import type { ImpactCurrency } from "./types";
@@ -35,6 +35,7 @@ async function providerGet(config: BachsConfig, path: string) {
       Authorization: `Bearer ${config.apiKey}`,
       Accept: "application/json",
     },
+    redirect: "error",
     cache: "no-store",
     signal: AbortSignal.timeout(8000),
   });
@@ -56,10 +57,8 @@ export async function startImpactCheckout(
   body: unknown,
 ) {
   const input = contributionSchema.parse(body);
-  if (
-    process.env.PROJECT100_CHECKOUT_ENABLED !== "true" ||
-    !process.env.BACHS_PROJECT100_WEBHOOK_SECRET
-  )
+  const config = project100CheckoutConfig();
+  if (!config)
     throw new ImpactError(
       "Online contributions will open soon. You can join your group now.",
       503,
@@ -68,7 +67,6 @@ export async function startImpactCheckout(
     throw new ImpactError(
       "Add an email address to your account before contributing.",
     );
-  const config = bachsConfig();
   const { data, error } = await db.rpc("reserve_project100_contribution", {
     p_member: member.id,
     p_input: input,
@@ -111,7 +109,7 @@ export async function startImpactCheckout(
     }
     return {
       contributionId: reserved.id,
-      checkoutUrl: reserved.checkout_url,
+      checkoutUrl: trustedBachsCheckoutUrl(reserved.checkout_url, config.checkoutHosts),
       status: "pending",
     };
   }
@@ -191,14 +189,14 @@ export async function reconcileImpactContribution(
     return { status: contribution.status };
   if (!contribution.checkout_id) return { status: "pending" };
   const checkout = await providerGet(
-    bachsConfig(),
+    project100PaymentConfig(),
     `/v1/checkout-sessions/${encodeURIComponent(contribution.checkout_id)}`,
   );
   const evidence = verifiedImpactPayment(contribution, checkout);
   if (evidence.status === "pending" || evidence.status === "expired")
-    return {
-      status: contribution.status === "paid" ? "paid" : evidence.status,
-    };
+    return contribution.status === "paid"
+      ? { status: "paid", groupId: contribution.group_id }
+      : { status: evidence.status, groupId: contribution.group_id };
   const settled = await db.rpc("settle_project100_contribution", {
     p_id: id,
     p_event_id: `reconcile:${id}:${evidence.status}`,
@@ -206,7 +204,8 @@ export async function reconcileImpactContribution(
     p_charge_id: evidence.chargeId ?? null,
   });
   checkDB(settled.error);
-  return { status: settled.data as string };
+  const status = settled.data as string;
+  return status === "paid" ? { status, groupId: contribution.group_id } : { status };
 }
 export function verifyImpactWebhook(
   rawBody: string,
@@ -255,7 +254,7 @@ export async function processImpactEvent(
       data: z.record(z.string(), z.unknown()),
     })
     .parse(JSON.parse(rawBody));
-  const config = bachsConfig();
+  const config = project100PaymentConfig();
   if (config.organizationId && event.organization_id !== config.organizationId)
     throw new ImpactError("Invalid webhook account.", 400);
   const reversal = /^(refund\.(created|paid)|dispute\.(created|updated))$/.test(

@@ -47,7 +47,8 @@ describe('local delivery price preview', () => {
   })
   it('lists real carrier centres when live pricing is enabled', async () => {
     vi.stubEnv('DEV_DASHBOARD_LIVE_DELIVERY_QUOTES', 'true')
-    const response = await handleDemoMemberRequest(new NextRequest('http://localhost:3025/api/member/award/service-centres?state=Lagos&city=Ikeja', { headers }), ['award', 'service-centres'], createDemoDashboardStore(), 'development')
+    const response = await handleDemoMemberRequest(new NextRequest('http://localhost:3025/api/member/award/service-centres?state=Lagos', { headers }), ['award', 'service-centres'], createDemoDashboardStore(), 'development')
+    expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ serviceCentres: [{ id: 18, name: 'GIG centre', address: 'Verified centre address' }] })
   })
   it('never permits local-demo courier access in production even when the flag is set', async () => {
@@ -80,10 +81,30 @@ describe('local delivery price preview', () => {
     expect(centres.status).toBe(200)
     expect(await centres.json()).toMatchObject({ serviceCentres: [{ id: 9001, name: 'Sample GIG collection centre' }] })
     const quote = await handleDemoMemberRequest(new NextRequest('http://localhost:3025/api/member/award/delivery-quote', {
-      method: 'POST', headers, body: JSON.stringify({ state: 'Lagos', city: 'Ikeja', deliveryMode: 'service_centre', serviceCentreId: 9001 }),
+      method: 'POST', headers, body: JSON.stringify({ state: 'Lagos', deliveryMode: 'service_centre', serviceCentreId: 9001 }),
     }), ['award', 'delivery-quote'], store, 'development')
     expect(quote.status).toBe(200)
     expect(await quote.json()).toMatchObject({ quote: { sample: true, amountMinor: 700000, deliveryMode: 'service_centre' } })
     expect(store.awardOrder).toBeNull()
+  })
+})
+
+describe('assisted delivery requests', () => {
+  it('reuses the active reference, blocks an unoffered price and allows a new request after withdrawal', async () => {
+    const store = createDemoDashboardStore()
+    const call = async (body?: object) => {
+      const request = new NextRequest('http://localhost:3025/api/member/award/delivery-assistance', {
+        method: body ? 'POST' : 'GET', headers, ...(body ? { body: JSON.stringify(body) } : {}),
+      })
+      return handleDemoMemberRequest(request, ['award', 'delivery-assistance'], store, 'development')
+    }
+    const recipient = { recipientName: 'Test Awardee', phone: '+2348031234567', address: 'Test Street', city: 'Iwo', state: 'Osun', preference: 'home' }
+    const submit = { action: 'request', recipient }
+    const first = (await (await call(submit)).json()).request
+    const identity = { id: first.id, updated_at: first.updated_at }
+    expect((await (await call(submit)).json()).request.id).toBe(first.id)
+    expect((await call({ action: 'accept', ...identity })).status).toBe(409)
+    expect((await (await call({ action: 'withdraw', ...identity })).json()).request.status).toBe('closed')
+    expect((await (await call(submit)).json()).request.id).not.toBe(first.id)
   })
 })
