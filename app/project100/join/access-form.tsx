@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Mail, ChevronRight } from "lucide-react";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Image from "@/components/safe-image";
 import { project100AccessEndpoint, isProject100Token } from "@/lib/project100/guest-access";
@@ -10,7 +10,7 @@ const copy = {
     title: "Join Project100", subtitle: "Help children return to school with a community near you.",
     name: "Full name", email: "Email address", referral: "Referral code (optional)",
     join: "Email me a verification link", signIn: "Email me a sign-in link",
-    returning: "Already joined Project100?", newGuest: "New to Project100?", change: "Start again",
+    change: "Change email", requestNew: "Request a new link", returningCopy: "Use the email you joined your community with.", referralToggle: "Have a referral code?", joinTab: "Join",
     signInLabel: "Sign in", joinLabel: "Join Project100",
     top100: "Sign in as a Top100 awardee", verify: "Verify your email", verifyCopy: "Continue to open your Project100 dashboard.",
     proceed: "Continue to Project100", busy: "Please wait…", sent: "Check your inbox",
@@ -22,7 +22,7 @@ const copy = {
     title: "Rejoindre Project100", subtitle: "Aidez les enfants à retourner à l’école avec une communauté près de chez vous.",
     name: "Nom complet", email: "Adresse e-mail", referral: "Code de parrainage (facultatif)",
     join: "Recevoir un lien de vérification", signIn: "Recevoir un lien de connexion",
-    returning: "Vous avez déjà rejoint Project100 ?", newGuest: "Vous découvrez Project100 ?", change: "Recommencer",
+    change: "Modifier l’adresse e-mail", requestNew: "Demander un nouveau lien", returningCopy: "Utilisez l’adresse e-mail associée à votre communauté.", referralToggle: "Vous avez un code de parrainage ?", joinTab: "S’inscrire",
     signInLabel: "Se connecter", joinLabel: "Rejoindre Project100",
     top100: "Se connecter en tant que lauréat Top100", verify: "Vérifiez votre adresse e-mail", verifyCopy: "Continuez pour accéder à votre tableau de bord Project100.",
     proceed: "Accéder à Project100", busy: "Veuillez patienter…", sent: "Consultez votre boîte de réception",
@@ -62,7 +62,7 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
       : { action: "sign-in", next: destination, language, email };
     try {
       const response = await fetch(project100AccessEndpoint, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+        signal: AbortSignal.timeout(20000), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       });
       const result = await response.json();
       if (!response.ok) {
@@ -80,7 +80,7 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
       }
       setState("sent");
     } catch (cause) {
-      setError(cause instanceof Error && cause.message ? cause.message : t.genericError);
+      setError(cause instanceof Error && ["TypeError", "SyntaxError", "TimeoutError", "AbortError"].includes(cause.name) ? t.genericError : cause instanceof Error && cause.message ? cause.message : t.genericError);
       setState("ready");
     }
   }
@@ -97,28 +97,36 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
       <section className="p100-guest-entry-card" aria-labelledby="project100-entry-title">
         <div className="p100-guest-entry-cover">
           <Image src="/project100/outreach/17-delta.webp" alt="" fill sizes="(max-width: 500px) 92vw, 460px" className="object-cover" />
-          <span>Project100 Scholarship</span>
+          <span>Project100<br />Scholarship</span>
         </div>
         <div className="p100-guest-entry-body">
           <div className="p100-guest-entry-heading">
-            <h1 id="project100-entry-title">{verify ? t.verify : state === "sent" ? t.sent : join ? t.title : t.signInLabel}</h1>
-            <label><span className="sr-only">Language / Langue</span><select value={language} onChange={event => setLanguage(event.target.value === "fr" ? "fr" : "en")}>
+            {state === "sent" ? <Mail size={24} aria-hidden="true" /> : <span>{language === "fr" ? "Langue" : "Language"}</span>}
+            <label><span className="sr-only">Language / Langue</span><select disabled={state === "busy"} value={language} onChange={event => setLanguage(event.target.value === "fr" ? "fr" : "en")}>
               <option value="en" lang="en">English</option><option value="fr" lang="fr">Français</option>
             </select></label>
           </div>
-          <p>{verify ? t.verifyCopy : state === "sent" ? t.sentCopy : t.subtitle}</p>
+          {!verify && state !== "sent" && <div className="p100-entry-modes" role="group" aria-label={language === "fr" ? "Accès à Project100" : "Project100 access"}>
+            <button disabled={state === "busy"} aria-pressed={join} onClick={() => reset(true)}>{t.joinTab}</button>
+            <button disabled={state === "busy"} aria-pressed={!join} onClick={() => reset(false)}>{t.signInLabel}</button>
+          </div>}
+          <header className="p100-entry-intro" aria-live="polite">
+            <h1 id="project100-entry-title">{verify ? t.verify : state === "sent" ? t.sent : join ? t.title : t.signInLabel}</h1>
+            {state === "sent" && <strong>{email.trim()}</strong>}
+            <p>{verify ? t.verifyCopy : state === "sent" ? t.sentCopy : join ? t.subtitle : t.returningCopy}</p>
+          </header>
           {state === "sent" ? (
             <button className="p100-guest-entry-text-action" onClick={() => reset(join)}>{t.change}</button>
           ) : (
             <form onSubmit={submit}>
               {!verify && <>
-                {join && <label>{t.name}<input required autoComplete="name" minLength={2} maxLength={100} value={name} onChange={event => setName(event.target.value)} /></label>}
-                <label>{t.email}<input required autoComplete="email" maxLength={254} type="email" value={email} onChange={event => setEmail(event.target.value)} /></label>
+                {join && <label>{t.name}<input disabled={state === "busy"} required autoComplete="name" minLength={2} maxLength={100} value={name} onChange={event => setName(event.target.value)} /></label>}
+                <label>{t.email}<input disabled={state === "busy"} required autoComplete="email" maxLength={254} type="email" value={email} onChange={event => setEmail(event.target.value)} /></label>
                 {join && <>
                   {isProject100Token(params.get("ref")) && referral === null ? (
                     <p>{language === "fr" ? "Ce lien contient votre code. Si la personne qui vous invite a une communauté active, vous la rejoindrez après vérification de votre e-mail." : "Your invite includes a code. If your inviter has an active community, you’ll join it after verifying your email."} <button type="button" className="p100-guest-entry-text-action" onClick={() => setReferral("")}>{language === "fr" ? "Changer" : "Change"}</button></p>
-                  ) : <label>{t.referral}<input autoCapitalize="none" spellCheck={false} maxLength={48}
-                    value={referral ?? params.get("ref") ?? ""} onChange={event => setReferral(event.target.value)} /></label>}
+                  ) : <details className="p100-entry-referral" open={params.has("ref") || undefined}><summary><ChevronRight aria-hidden="true" size={15} />{t.referralToggle}</summary><label>{t.referral}<input disabled={state === "busy"} autoCapitalize="none" spellCheck={false} maxLength={48}
+                    value={referral ?? params.get("ref") ?? ""} onChange={event => setReferral(event.target.value)} /></label></details>}
                   <p>{t.signupNotice}</p>
                 </>}
               </>}
@@ -129,9 +137,7 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
               </button>
             </form>
           )}
-          {verify ? <button className="p100-guest-entry-text-action" onClick={() => reset(false)}>{t.change}</button> : state !== "sent" && (
-            <p>{join ? t.returning : t.newGuest} <button className="p100-guest-entry-text-action" onClick={() => reset(!join)}>{join ? t.signInLabel : t.joinLabel}</button></p>
-          )}
+          {verify && <button disabled={state === "busy"} className="p100-guest-entry-text-action" onClick={() => reset(false)}>{t.requestNew}</button>}
           <a className="p100-guest-entry-text-action" href={`/login?redirect=${encodeURIComponent(destination)}`}>{t.top100}</a>
         </div>
       </section>
