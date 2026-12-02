@@ -90,7 +90,7 @@ export const festivalDispatchSchema = z.object({
 
 export type FestivalContact = z.infer<typeof festivalContactSchema>
 export type FestivalRsvp = z.infer<typeof festivalRsvpSchema>
-export type FestivalDispatch = z.infer<typeof festivalDispatchSchema>
+export type FestivalDispatch = z.infer<typeof festivalDispatchSchema> & { requestType?: 'iwo-doorstep' }
 export type FestivalResponse = {
   attending: boolean | null
   awardee: FestivalContact | null

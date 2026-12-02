@@ -23,6 +23,24 @@ describe('authenticated profile edits', () => {
     m.user.mockResolvedValue(null)
     expect((await PATCH(new NextRequest('https://www.top100afl.com/api/member/me', { method: 'PATCH' }))).status).toBe(401)
   })
+  it('saves the selected Project100 language as an account preference', async () => {
+    m.rpc.mockResolvedValue({ data: { id: 'member-1', notification_prefs: { project100Language: 'fr' } }, error: null })
+    const result = await PATCH(new NextRequest('https://top100afl.com/api/member/me', {
+      method: 'PATCH', body: JSON.stringify({ project100Language: 'fr' }),
+    }))
+    expect(result.status).toBe(200)
+    expect(m.rpc).toHaveBeenCalledWith('update_member_profile_atomic', {
+      p_profile_id: 'member-1', p_columns: {}, p_preference_patch: { project100Language: 'fr' }, p_increment_bio: false,
+    })
+    expect((await result.json()).member.project100Language).toBe('fr')
+  })
+  it('rejects unsupported Project100 languages without writing preferences', async () => {
+    const result = await PATCH(new NextRequest('https://top100afl.com/api/member/me', {
+      method: 'PATCH', body: JSON.stringify({ project100Language: 'es' }),
+    }))
+    expect(result.status).toBe(400)
+    expect(m.rpc).not.toHaveBeenCalled()
+  })
   it('saves and returns career details through the restricted atomic update', async () => {
     const career = { name: 'Acme', type: 'startup', role: 'Founder', linkedinUrl: 'https://www.linkedin.com/company/acme/', isPublic: false }
     m.rpc.mockResolvedValue({ data: { id: 'member-1', career }, error: null })

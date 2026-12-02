@@ -8,6 +8,7 @@ import { FESTIVAL_DATE, FESTIVAL_VENUE, canAttendFestival } from '@/lib/festival
 import { festivalRequest } from '@/lib/festival/client'
 import { festivalDispatchSchema, festivalRsvpSchema, type FestivalDispatch, type FestivalResponse } from '@/lib/festival/interest'
 import { INTERNATIONAL_DISPATCH_PATH, internationalDispatchCountry, internationalDispatchSchema } from '@/lib/festival/international-dispatch'
+import { IWO_DISPATCH_PATH, IWO_DISPATCH_TYPE } from '@/lib/festival/iwo-dispatch'
 import { DeliveryCostChecker, type DeliveryQuoteDraft } from '../_components/delivery-cost-checker'
 import { DeliveryCountry } from '../_components/delivery-country'
 import { RouteSection } from '../_components/route-section'
@@ -147,9 +148,11 @@ export function FestivalResponseForm({ mode, initialCountry }: { mode: 'rsvp' | 
         </section>
       ) : dispatch && !international && !followUp ? (
         <>
-          {response?.pickup === 'dispatch' && savedDispatch && (savedInternationalCountry
-            ? <Link href={INTERNATIONAL_DISPATCH_PATH} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">View your international delivery request</Link>
-            : <Button type="button" variant="outline" onClick={() => setFollowUp({ draft: null })}>Review your saved dispatch request</Button>)}
+          {response?.pickup === 'dispatch' && savedDispatch && (savedDispatch.requestType === IWO_DISPATCH_TYPE
+            ? <Link href={IWO_DISPATCH_PATH} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">View your Iwo delivery request</Link>
+            : savedInternationalCountry
+              ? <Link href={INTERNATIONAL_DISPATCH_PATH} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">View your international delivery request</Link>
+              : <Button type="button" variant="outline" onClick={() => setFollowUp({ draft: null })}>Review your saved dispatch request</Button>)}
           <DeliveryCostChecker
             title="Get a delivery quote"
             description="Get a GIG quote for delivery in Nigeria, or submit your address for an international quote."

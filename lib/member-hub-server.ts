@@ -9,6 +9,7 @@ import type {
 } from '@/lib/member-hub'
 import { readAwardCouponOffer } from '@/lib/awards/popup'
 import { readProfileCareer } from '@/lib/profile-career'
+import { isProject100Language } from '@/lib/project100/locale'
 
 const PREF_DEFAULTS = {
   recruiterVisible: true,
@@ -102,6 +103,7 @@ export function mapProfileToMemberWithLegacy(
     onboardingStep: typeof prefs.onboardingStep === 'number' ? prefs.onboardingStep : 0,
     onboardingWelcomeSeenAt: typeof prefs.onboardingWelcomeSeenAt === 'string' ? prefs.onboardingWelcomeSeenAt : null,
     dashboardLoginCount: typeof prefs.dashboardLoginCount === 'number' ? prefs.dashboardLoginCount : 0,
+    project100Language: isProject100Language(prefs.project100Language) ? prefs.project100Language : null,
     recruiterVisible: bool(prefs.recruiterVisible, PREF_DEFAULTS.recruiterVisible),
     socialLinks: Array.isArray(prefs.socialLinks) ? prefs.socialLinks : [],
     socialLinksConsent: prefs.socialLinksConsent === true,
@@ -175,6 +177,10 @@ export function buildProfileUpdate(patch: Record<string, unknown>, existingPrefs
 
   const prefs = { ...existingPrefs }
   const preferencePatch: Record<string, unknown> = {}
+  if (isProject100Language(patch.project100Language)) {
+    prefs.project100Language = patch.project100Language
+    preferencePatch.project100Language = patch.project100Language
+  }
   for (const key of ['socialLinks', 'socialLinksConsent', 'contactEmailConsent']) {
     if (key in patch) { prefs[key] = patch[key]; preferencePatch[key] = patch[key] }
   }

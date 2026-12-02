@@ -1,5 +1,6 @@
 import { mapPaymentView, type PaymentAttemptRow } from '@/lib/awards/payment-state'
 import type { FestivalContact, FestivalDispatch } from './interest'
+import { IWO_DISPATCH_TYPE } from './iwo-dispatch'
 
 export const fulfillmentQueues = ['pickup', 'dispatch-paid', 'dispatch-pending', 'review'] as const
 export type FulfillmentQueue = (typeof fulfillmentQueues)[number]
@@ -141,6 +142,7 @@ export function buildFulfillmentRoster(source: FulfillmentSources, now = new Dat
     const activeDeliveries = memberDeliveries.filter((delivery) => !['quoted', 'expired'].includes(delivery.status) || delivery.possiblePayment)
     const delivery = activeDeliveries[0] ?? memberDeliveries[0]
     const dispatchAddress = rsvp?.dispatch
+    const iwoRequest = dispatchAddress?.requestType === IWO_DISPATCH_TYPE
     const delegate = rsvp?.pickup === 'festival' ? rsvp.pickup_delegate : null
     const pickup = rsvp ? rsvp.pickup === 'festival' && (rsvp.attending === true || Boolean(delegate?.name && delegate?.phone)) : ticket?.pickup_requested === true
     const dispatch = rsvp ? rsvp.pickup === 'dispatch' : ticket?.pickup_requested === false
@@ -180,17 +182,18 @@ export function buildFulfillmentRoster(source: FulfillmentSources, now = new Dat
     } else if (dispatch || delivery) {
       queue = 'dispatch-pending'
       status = delivery && ['creating', 'open'].includes(delivery.status) ? 'Awaiting delivery payment'
-        : delivery?.status === 'quoted' && Date.parse(delivery.expiresAt) > now.getTime() ? 'Quote available'
-          : delivery?.status === 'expired' || delivery?.status === 'quoted' ? 'Updated quote needed'
-            : dispatchAddress ? 'Delivery quote needed' : 'Delivery details or quote needed'
+        : iwoRequest ? 'Confirm Iwo doorstep quote with GIG Osogbo'
+          : delivery?.status === 'quoted' && Date.parse(delivery.expiresAt) > now.getTime() ? 'Quote available'
+            : delivery?.status === 'expired' || delivery?.status === 'quoted' ? 'Updated quote needed'
+              : dispatchAddress ? 'Delivery quote needed' : 'Delivery details or quote needed'
     } else {
       status = 'Awaiting pickup or dispatch choice'
     }
 
-    const shipping = queue === 'pickup' && !activeDeliveries.length ? undefined : delivery
+    const shipping = !activeDeliveries.length && (queue === 'pickup' || iwoRequest) ? undefined : delivery
     const destination = shipping
       ? [shipping.city, shipping.region, shipping.country]
-      : dispatchAddress ? [dispatchAddress.city, dispatchAddress.region, dispatchAddress.country]
+      : dispatchAddress ? [iwoRequest ? dispatchAddress.address : null, dispatchAddress.city, dispatchAddress.region, dispatchAddress.country]
         : legacyShipping ? [order?.city, order?.state, order?.country] : []
     records.push({
       memberId,

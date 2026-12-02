@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { festivalRequest } from '@/lib/festival/client'
 import type { FestivalAdminResponse, FestivalResponseList } from '@/lib/festival/interest'
+import { IWO_DISPATCH_TYPE } from '@/lib/festival/iwo-dispatch'
 import { FestivalListActions } from './festival-list-actions'
 import { FestivalDetailGroup, FestivalPagination, FestivalRecord, FestivalStatus, festivalControl } from './festival-list-ui'
 
@@ -31,7 +32,7 @@ function toCsv(item: FestivalAdminResponse) {
   return [
     awardeeName(item), awardee?.email || item.email, awardee?.phone ?? '',
     attending === null ? 'Pending' : attending ? 'Attending' : 'Not attending',
-    pickup === 'festival' ? 'Festival pickup' : 'Dispatch',
+    pickup === 'festival' ? 'Festival pickup' : dispatch?.requestType === IWO_DISPATCH_TYPE ? 'Iwo doorstep via GIG Osogbo' : 'Dispatch',
     guest?.name ?? '', guest?.email ?? '', guest?.phone ?? '',
     dispatch?.recipient ?? '', dispatch?.phone ?? '', dispatch?.address ?? '', dispatch?.city ?? '',
     dispatch?.region ?? '', dispatch?.postalCode ?? '', dispatch?.country ?? '',
@@ -41,6 +42,7 @@ function toCsv(item: FestivalAdminResponse) {
 function ResponseRecord({ item, number }: { item: FestivalAdminResponse; number: number }) {
   const email = item.awardee?.email || item.email
   const isPickup = item.pickup === 'festival'
+  const iwoRequest = item.dispatch?.requestType === IWO_DISPATCH_TYPE
   return (
     <FestivalRecord
       number={number}
@@ -55,7 +57,7 @@ function ResponseRecord({ item, number }: { item: FestivalAdminResponse; number:
       }
       fulfillment={
         <FestivalStatus tone={isPickup || item.dispatch ? 'neutral' : 'pending'}>
-          {isPickup ? 'Festival pickup' : item.dispatch ? 'Dispatch details received' : 'Dispatch details pending'}
+          {isPickup ? 'Festival pickup' : iwoRequest ? 'Iwo doorstep via GIG Osogbo' : item.dispatch ? 'Dispatch details received' : 'Dispatch details pending'}
         </FestivalStatus>
       }
     >

@@ -1,6 +1,6 @@
 import { reminderPreference } from "@/lib/project100/impact/announcements";
 import type { NextRequest } from "next/server";
-import { devCommunityAction } from "@/lib/project100/impact/community";
+import { communityLeader, devCommunityAction, leaderGoalError } from "@/lib/project100/impact/community";
 import type { DemoDashboardStore } from "./store";
 
 export async function demoProject100Community(request: NextRequest, store: DemoDashboardStore) {
@@ -29,6 +29,7 @@ export async function demoProject100Community(request: NextRequest, store: DemoD
   const view = store.project100Community ??= { active: true, goal: null, candidates: [], myVote: null };
   switch (input.action) {
     case "set-goal":
+      if (communityLeader(view.candidates)?.id !== memberId) return respond({ message: leaderGoalError }, 403);
       if (view.goal)
         return respond({ message: "This goal has already been set. Contact Project100 to request a change." }, 409);
       view.goal = { ...input.goal, revision: 1 };

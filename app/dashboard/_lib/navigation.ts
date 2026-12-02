@@ -99,6 +99,7 @@ export function resolveDashboardTitle(pathname: string) {
   if (pathname === '/dashboard/festival/rsvp') return 'Festival RSVP'
   if (pathname === '/dashboard/festival/dispatch') return 'Award dispatch'
   if (pathname === '/dashboard/festival/dispatch/international') return 'International delivery'
+  if (pathname === '/dashboard/festival/dispatch/iwo') return 'Iwo doorstep delivery'
   if (pathname === '/dashboard/introductions') return 'Introductions'
   if (pathname === '/dashboard/applications') return 'Applications'
   if (pathname === '/dashboard/me/interview') return 'Request an interview'

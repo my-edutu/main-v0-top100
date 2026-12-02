@@ -55,4 +55,19 @@ describe('International award dispatch requests', () => {
     expect((await submit({ dispatch })).status).toBe(200)
     expect(services.save).toHaveBeenCalledWith('member-1', { dispatch })
   })
+
+  it('saves Iwo as the doorstep destination and records Osogbo separately', async () => {
+    const iwoDispatch = { ...address, country: 'Nigeria', region: 'Osun', city: 'Iwo', phone: '+2348031234567' }
+    const response = await submit({ iwoDispatch })
+    expect(response.status).toBe(200)
+    expect(services.save).toHaveBeenCalledWith('member-1', {
+      dispatch: { ...iwoDispatch, requestType: 'iwo-doorstep' },
+    })
+  })
+
+  it('rejects a different destination for the Iwo doorstep route', async () => {
+    const iwoDispatch = { ...address, country: 'Nigeria', region: 'Osun', city: 'Osogbo' }
+    expect((await submit({ iwoDispatch })).status).toBe(400)
+    expect(services.save).not.toHaveBeenCalled()
+  })
 })

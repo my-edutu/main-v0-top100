@@ -1,5 +1,5 @@
 import type { AwardOrder } from '@/lib/awards'
-import type { FestivalInterest, FestivalTicket } from '@/lib/festival/interest'
+import type { FestivalInterest, FestivalResponse, FestivalTicket } from '@/lib/festival/interest'
 import type {
   AwardPaymentCurrency,
   AwardPaymentView,
@@ -76,6 +76,7 @@ export type DemoDashboardStore = {
   project100Membership?: NonNullable<import("@/lib/project100/impact/types").ImpactView["membership"]>
   programmeInterest?: { id: string; details: import("@/lib/programme-manager/interest").CommunityDetails }
   festivalInterest?: FestivalInterest | null
+  festivalResponse?: FestivalResponse
   festivalTicket?: FestivalTicket | null
   profile: MemberProfile
   notifications: MemberNotification[]

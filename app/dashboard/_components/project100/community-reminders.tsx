@@ -1,12 +1,14 @@
 'use client'
 
+import { useProject100Locale } from "./language";
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { reminderEndpoint, type CommunityReminderView } from '@/lib/project100/impact/announcements'
 import { Project100AnnouncementComposer } from './community-announcement'
-import { impactRequest, LoadState, shortDate } from './shared'
+import { impactRequest, LoadState } from './shared'
 
 export function Project100CommunityReminders({ groupId, active }: { groupId: string; active: boolean }) {
+  const { t, date } = useProject100Locale();
   const [view, setView] = useState<CommunityReminderView | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [error, setError] = useState('')
@@ -44,30 +46,30 @@ export function Project100CommunityReminders({ groupId, active }: { groupId: str
   return (
     <>
       {view.canCompose && (active ? <Project100AnnouncementComposer groupId={groupId} />
-        : <p className="p100-notice">This community is closed to new announcements.</p>)}
+        : <p className="p100-notice">{t("This community is closed to new announcements.")}</p>)}
       {view.isMember && <>
         <section className="p100-panel p100-reminder-panel" aria-labelledby="p100-email-preferences">
-          <h2 id="p100-email-preferences">Email preferences</h2>
+          <h2 id="p100-email-preferences">{t("Email preferences")}</h2>
           <label className="p100-reminder-toggle">
-            <span><strong>Community emails</strong><small>Receive Project100 announcements from your group. You can opt out anytime.</small></span>
+            <span><strong>{t("Community emails")}</strong><small>{t("Receive Project100 announcements from your group. You can opt out anytime.")}</small></span>
             <input type="checkbox" role="switch" checked={view.enabled} disabled={saving} onChange={event => void updatePreference(event.target.checked)} />
           </label>
-          {error && <p className="p100-error" role="alert">{error}</p>}
-          {!error && message && <p className="p100-fine" role="status">{message}</p>}
+          {error && <p className="p100-error" role="alert">{t(error)}</p>}
+          {!error && message && <p className="p100-fine" role="status">{t(message)}</p>}
         </section>
         <section className="p100-panel p100-reminder-panel" aria-labelledby="p100-group-inbox">
           <div className="p100-journey-title">
-            <h2 id="p100-group-inbox">Recent notifications</h2>
-            <Link className="p100-back" href="/dashboard/updates">All updates</Link>
+            <h2 id="p100-group-inbox">{t("Recent notifications")}</h2>
+            <Link className="p100-back" href="/dashboard/updates">{t("All updates")}</Link>
           </div>
           {view.alerts.length ? <ul className="p100-community-alerts">
             {view.alerts.map(alert => (
               <li key={alert.id}>
-                <div className="p100-journey-title"><strong>{alert.title}{!alert.read_at && <span className="p100-alert-unread">Unread</span>}</strong><time dateTime={alert.delivered_at} className="p100-fine">{shortDate(alert.delivered_at)}</time></div>
+                <div className="p100-journey-title"><strong>{alert.title}{!alert.read_at && <span className="p100-alert-unread">{t("Unread")}</span>}</strong><time dateTime={alert.delivered_at} className="p100-fine">{date(alert.delivered_at)}</time></div>
                 <p className="p100-muted p100-announcement-message">{alert.body}</p>
               </li>
             ))}
-          </ul> : <p className="p100-muted">New announcements from this community will appear here.</p>}
+          </ul> : <p className="p100-muted">{t("New announcements from this community will appear here.")}</p>}
         </section>
       </>}
     </>

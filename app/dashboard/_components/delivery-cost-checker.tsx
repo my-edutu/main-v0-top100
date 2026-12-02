@@ -7,8 +7,10 @@ import Link from 'next/link'
 import { nigeriaStates } from '@/lib/awards/locations'
 import type { DeliveryMode } from '@/lib/courier/types'
 import { deliveryCountry, type DeliveryPreviewQuote } from '@/lib/awards/delivery-preview'
+import { isIwoDelivery } from '@/lib/festival/iwo-dispatch'
 import { DeliveryCountry } from './delivery-country'
 import { DeliveryCityInput } from './delivery-city-input'
+import { IwoDispatchRequest } from './iwo-dispatch-request'
 import type { DeliveryLocationOptions } from '@/lib/awards/delivery-locations'
 import './delivery-cost.css'
 
@@ -99,6 +101,7 @@ export function DeliveryCostChecker({
   const [centreError, setCentreError] = useState('')
   const [quote, setQuote] = useState<DeliveryPreviewQuote | null>(null)
   const [carrierUnavailable, setCarrierUnavailable] = useState(false)
+  const [manualIwo, setManualIwo] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [locationData, setLocationData] = useState<{ countryCode: string; options: DeliveryLocationOptions } | null>(null)
@@ -214,6 +217,8 @@ export function DeliveryCostChecker({
   const fieldClass = 'min-h-12 w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 text-base text-[#171412] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
   const selectedCentre = centres.find((centre) => String(centre.id) === serviceCentreId)
   const actionClass = 'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#ffdf45] px-5 text-sm font-medium text-[#171412] transition hover:bg-[#ffd62b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto'
+
+  if (manualIwo) return <IwoDispatchRequest address={[addressLine1, addressLine2].filter(Boolean).join(', ')} postalCode={postalCode} onBack={() => setManualIwo(false)} />
 
   return (
     <section className="delivery-cost-checker min-w-0 max-w-2xl space-y-6">
@@ -333,6 +338,13 @@ export function DeliveryCostChecker({
                 {selectedCentre ? <p id="delivery-centre-address" className="break-words text-sm leading-6 text-stone-600">{selectedCentre.address || selectedCentre.name}</p> : null}
               </div> : null}
             </div>}
+
+            {isIwoDelivery(countryCode, state, city) && (
+              <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <p className="text-sm leading-6 text-stone-700">For doorstep delivery to Iwo, request a manual quote through GIG Osogbo.</p>
+                <button type="button" onClick={() => setManualIwo(true)} className={actionClass}>Request doorstep delivery to Iwo</button>
+              </div>
+            )}
 
             {error ? <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-800">{error}</p> : null}
 

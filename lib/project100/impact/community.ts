@@ -2,6 +2,8 @@ import { z } from "zod";
 import type { ImpactCurrency } from "./types";
 import { currencySchema, impactAmountSchema } from "./validation";
 
+export const leaderGoalError = "Only the elected community leader can set the goal.";
+
 export const communityGoalInput = z.object({
   children: z.string().regex(/^[1-9]\d{0,3}$/, "Enter a whole number of children.").transform(Number).pipe(z.number().max(1000)),
   cost: impactAmountSchema,

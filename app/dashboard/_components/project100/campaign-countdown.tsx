@@ -1,3 +1,4 @@
+import { useProject100Locale } from "./language";
 import { useEffect, useState } from "react";
 
 const minute = 60_000;
@@ -9,17 +10,18 @@ function currentMinute() {
   return Math.floor(Date.now() / minute);
 }
 
-function remainingTimeLabel(now: number) {
+function remainingTimeLabel(now: number, t: ReturnType<typeof useProject100Locale>["t"]) {
   const beforeLaunch = now < launchMinute;
   const minutesLeft = (beforeLaunch ? launchMinute : closingMinute) - now;
   const days = Math.floor(minutesLeft / 1440);
   const hours = Math.floor(minutesLeft / 60) % 24;
   const minutes = minutesLeft % 60;
-  const duration = days > 0 ? `${days}d ${hours}h` : `${hours}h ${minutes}m`;
-  return beforeLaunch ? `Starts in ${duration}` : `${duration} left`;
+  const duration = days > 0 ? t("{days}d {hours}h", { days, hours }) : t("{hours}h {minutes}m", { hours, minutes });
+  return t(beforeLaunch ? "Starts in {duration}" : "{duration} left", { duration });
 }
 
 export function Project100CampaignCountdown() {
+  const { t } = useProject100Locale();
   // The group workspace mounts after the browser loads its group data.
   const [now, setNow] = useState(currentMinute);
   const ended = now >= closingMinute;
@@ -33,15 +35,15 @@ export function Project100CampaignCountdown() {
   return (
     <div className="p100-campaign-countdown">
       <div>
-        <span className="p100-campaign-countdown-label">Two-month campaign</span>
+        <span className="p100-campaign-countdown-label">{t("Two-month campaign")}</span>
         <span className="p100-campaign-countdown-dates">
-          <time dateTime="2026-12-01">1 Dec 2026</time> – <time dateTime="2027-01-31">31 Jan 2027</time>
+          <time dateTime="2026-12-01">{t("1 Dec 2026")}</time> – <time dateTime="2027-01-31">{t("31 Jan 2027")}</time>
         </span>
       </div>
       {ended ? (
-        <strong>Campaign ended</strong>
+        <strong>{t("Campaign ended")}</strong>
       ) : (
-        <strong role="timer">{remainingTimeLabel(now)}</strong>
+        <strong role="timer">{remainingTimeLabel(now, t)}</strong>
       )}
     </div>
   );

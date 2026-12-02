@@ -11,6 +11,7 @@ import { getCurrentUser } from '@/lib/auth-server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { PARTICIPANT_HANDBOOK } from '@/lib/handbook/participant-handbook'
 import { PARTICIPANT_HANDBOOK_CAMPAIGN_ID } from '@/lib/dashboard/participant-handbook-broadcast'
+import { isProject100Language } from '@/lib/project100/locale'
 import {
   mapProfileToMember,
   mapNotification,
@@ -175,6 +176,9 @@ export async function PATCH(request: NextRequest) {
 
   if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
     return NextResponse.json({ message: 'Invalid request body.' }, { status: 400 })
+  }
+  if ('project100Language' in patch && !isProject100Language(patch.project100Language)) {
+    return NextResponse.json({ message: 'Choose English or French for Project100.' }, { status: 400 })
   }
   if ('career' in patch) {
     const result = profileCareerSchema.safeParse(patch.career)

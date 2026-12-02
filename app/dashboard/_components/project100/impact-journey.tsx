@@ -1,5 +1,6 @@
 "use client";
 
+import { useProject100Locale } from "./language";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -9,12 +10,13 @@ import {
   contributionStatus, documentAvailable, documentHref, impactCandidatesEndpoint, journeyRecordHref,
   type JourneyEntry, type RecordKey,
 } from "@/lib/project100/impact/records";
-import { impactMoney, type ImpactView } from "@/lib/project100/impact/types";
-import { impactRequest, LoadState, shortDate } from "./shared";
+import type { ImpactView } from "@/lib/project100/impact/types";
+import { impactRequest, LoadState } from "./shared";
 
 export function Project100ImpactJourney({ groupPath, view, recordKey, serviceOnly = false }: {
   groupPath: string; view: ImpactView; recordKey?: RecordKey; serviceOnly?: boolean;
 }) {
+  const { t } = useProject100Locale();
   const [data, setData] = useState<{ candidates?: CandidateRecord[]; entry?: JourneyEntry } | null>(null);
   const [error, setError] = useState("");
   const endpoint = recordKey ? documentHref("record", recordKey.source, recordKey.id) : impactCandidatesEndpoint;
@@ -30,7 +32,7 @@ export function Project100ImpactJourney({ groupPath, view, recordKey, serviceOnl
   const retry = () => { setError(""); setAttempt(value => value + 1); };
   if (recordKey) return (
     <>
-      <Link className="p100-back" href={`${groupPath}/journey`}>All impact records</Link>
+      <Link className="p100-back" href={`${groupPath}/journey`}>{t("All impact records")}</Link>
       <LoadState loading={!data && !error} error={error} retry={retry} />
       {data?.entry && <RecordCard entry={data.entry} groups={view.groups} expanded />}
     </>
@@ -43,47 +45,48 @@ export function Project100ImpactJourney({ groupPath, view, recordKey, serviceOnl
   return (
     <div className="p100-journey">
       {view.checkoutPreview && (!serviceOnly || Boolean(candidates?.length)) && (
-        <p className="p100-fine">{serviceOnly ? "Local preview shows sample certificates." : "Local preview shows sample contributions and documents."}</p>
+        <p className="p100-fine">{serviceOnly ? t("Local preview shows sample certificates.") : t("Local preview shows sample contributions and documents.")}</p>
       )}
       {!serviceOnly && <section className="p100-journey-section" aria-labelledby="p100-journey-contributions">
-        <h2 id="p100-journey-contributions">Contributions</h2>
+        <h2 id="p100-journey-contributions">{t("Contributions")}</h2>
         {view.contributions.length ? view.contributions.map(record => (
           <RecordCard key={record.id} entry={{ source: "contribution", record }} groups={view.groups} />
         )) : (
           <div className="p100-panel p100-choice p100-journey-panel">
-            <p className="p100-muted">Your contributions and receipts will appear here.</p>
-            <Link className="p100-secondary" href={`${groupPath}/support`}>Go to Give</Link>
+            <p className="p100-muted">{t("Your contributions and receipts will appear here.")}</p>
+            <Link className="p100-secondary" href={`${groupPath}/support`}>{t("Go to Give")}</Link>
           </div>
         )}
       </section>}
       <section className="p100-journey-section" aria-labelledby="p100-journey-candidates">
-        <h2 id="p100-journey-candidates">{serviceOnly ? "Your service certificates" : "Candidate referrals"}</h2>
+        <h2 id="p100-journey-candidates">{serviceOnly ? t("Your service certificates") : t("Candidate referrals")}</h2>
         <LoadState loading={!data && !error} error={error} retry={retry} />
         {candidates?.map(record => (
           <RecordCard key={record.id} entry={{ source: "candidate", record }} groups={view.groups} />
         ))}
         {candidates?.length === 0 && (serviceOnly ? (
           <div className="p100-panel p100-choice p100-journey-panel">
-            <p className="p100-muted">Your Project100 impact certificate isn’t ready yet. It will be available here after your group completes its school support work and Project100 verifies your service.</p>
+            <p className="p100-muted">{t("Your Project100 impact certificate isn’t ready yet. It will be available here after your group completes its school support work and Project100 verifies your service.")}</p>
             <Link className="p100-primary" href={project100Path}>
-              Go to Project100 Scholarship <ArrowRight size={18} aria-hidden="true" />
+              {t("Go to Project100 Scholarship")} <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </div>
-        ) : <p className="p100-muted">No candidate referrals yet.</p>)}
+        ) : <p className="p100-muted">{t("No candidate referrals yet.")}</p>)}
       </section>
     </div>
   );
 }
 
 function RecordCard({ entry, groups, expanded = false }: { entry: JourneyEntry; groups: ImpactView["groups"]; expanded?: boolean }) {
+  const { t, money, date } = useProject100Locale();
   const { id, group_id, created_at } = entry.record;
   const contribution = entry.source === "contribution";
   const group = groups.find(item => item.id === group_id);
-  const location = group?.state ?? group?.country ?? "Project100 community";
-  const date = entry.source === "contribution" ? entry.record.paid_at ?? created_at : entry.record.reviewed_at ?? created_at;
-  const title = entry.source === "contribution" ? impactMoney(entry.record.amount_minor, entry.record.currency)
-    : entry.record.stage === "delivered" ? "School support record" : "Candidate referral";
-  const status = entry.source === "contribution" ? contributionStatus(entry.record) : candidateStatusLabels[entry.record.status];
+  const location = t(group?.state ?? group?.country ?? "Project100 community");
+  const recordedAt = entry.source === "contribution" ? entry.record.paid_at ?? created_at : entry.record.reviewed_at ?? created_at;
+  const title = entry.source === "contribution" ? money(entry.record.amount_minor, entry.record.currency)
+    : t(entry.record.stage === "delivered" ? "School support record" : "Candidate referral");
+  const status = t(entry.source === "contribution" ? contributionStatus(entry.record) : candidateStatusLabels[entry.record.status]);
   const receipt = documentAvailable("receipt", entry);
   const certificate = documentAvailable("certificate", entry);
   return (
@@ -92,15 +95,15 @@ function RecordCard({ entry, groups, expanded = false }: { entry: JourneyEntry; 
         {expanded ? <h2>{title}</h2> : <h3>{title}</h3>}
         <span className="p100-status" data-current={receipt || certificate}>{status}</span>
       </div>
-      <p className="p100-muted">{location} · {shortDate(date)}</p>
-      {entry.source === "candidate" && <p className="p100-muted">{entry.record.support.map(value => candidateSupportOptions[value]).join(", ")}</p>}
-      {expanded && <p className="p100-fine">Record reference <span className="p100-record-reference">{id}</span></p>}
+      <p className="p100-muted">{location} · {date(recordedAt)}</p>
+      {entry.source === "candidate" && <p className="p100-muted">{entry.record.support.map(value => t(candidateSupportOptions[value])).join(", ")}</p>}
+      {expanded && <p className="p100-fine">{t("Record reference")} <span className="p100-record-reference">{id}</span></p>}
       <div className="p100-journey-actions">
-        {receipt && <a className="p100-secondary" href={documentHref("receipt", entry.source, id)}>Download receipt</a>}
-        {certificate && <a className="p100-secondary" href={documentHref("certificate", entry.source, id)}>Download certificate</a>}
-        {!expanded && <Link className="p100-back" href={journeyRecordHref(group_id, entry.source, id)}>View record</Link>}
+        {receipt && <a className="p100-secondary" href={documentHref("receipt", entry.source, id)}>{t("Download receipt")}</a>}
+        {certificate && <a className="p100-secondary" href={documentHref("certificate", entry.source, id)}>{t("Download certificate")}</a>}
+        {!expanded && <Link className="p100-back" href={journeyRecordHref(group_id, entry.source, id)}>{t("View record")}</Link>}
       </div>
-      {expanded && !contribution && !certificate && <p className="p100-fine">A certificate becomes available after Project100 verifies delivered support.</p>}
+      {expanded && !contribution && !certificate && <p className="p100-fine">{t("A certificate becomes available after Project100 verifies delivered support.")}</p>}
     </article>
   );
 }

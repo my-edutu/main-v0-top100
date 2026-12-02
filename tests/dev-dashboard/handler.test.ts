@@ -50,6 +50,18 @@ describe('interactive local dashboard demo API', () => {
     expect(data.message).toBe('Authentication required.')
   })
 
+  it('loads the saved Iwo doorstep request with the original address and branch request', async () => {
+    const iwoDispatch = {
+      recipient: 'Amina Example', phone: '+2348031234567', country: 'Nigeria', city: 'Iwo', region: 'Osun',
+      address: '12 Sample Street, near the sample market', postalCode: '',
+    }
+    expect((await call(store, 'GET', 'festival-rsvp')).data).toEqual({ response: null })
+    expect((await call(store, 'POST', 'festival-rsvp', { iwoDispatch })).response.status).toBe(200)
+    expect((await call(store, 'GET', 'festival-rsvp')).data.response).toMatchObject({
+      pickup: 'dispatch', dispatch: { ...iwoDispatch, requestType: 'iwo-doorstep' },
+    })
+  })
+
   it('locks the first Project100 destination and returns it on later visits', async () => {
     const path = 'project100/impact'
     const initial = await call(store, 'GET', path)
@@ -59,6 +71,24 @@ describe('interactive local dashboard demo API', () => {
     expect((await call(store, 'POST', path, { action: 'join', input: { groupId: lagos.id } })).response.status).toBe(200)
     expect((await call(store, 'POST', path, { action: 'join', input: { groupId: ghana.id } })).response.status).toBe(409)
     expect((await call(store, 'GET', path)).data.membership.group_id).toBe(lagos.id)
+  })
+
+  it('requires the demo member to win the ballot before setting a Project100 goal', async () => {
+    const impact = 'project100/impact'
+    const community = `${impact}/community`
+    const { data } = await call(store, 'GET', impact)
+    const groupId = data.groups.find((group: { country: string }) => group.country === 'Cameroon').id
+    const submitGoal = { action: 'set-goal', groupId, goal: { children: '10', cost: '30', currency: 'USD', revision: 0 } }
+    await call(store, 'POST', impact, { action: 'join', input: { groupId } })
+
+    expect((await call(store, 'POST', community, submitGoal)).response.status).toBe(403)
+    await call(store, 'POST', community, { action: 'stand', groupId })
+    expect((await call(store, 'POST', community, submitGoal)).response.status).toBe(403)
+    await call(store, 'POST', community, { action: 'vote', groupId, candidateId: store.profile.id })
+
+    expect((await call(store, 'POST', community, submitGoal)).response.status).toBe(200)
+    expect((await call(store, 'GET', `${community}?group=${groupId}`)).data.goal.targetMinor).toBe(30000)
+    expect((await call(store, 'POST', community, submitGoal)).response.status).toBe(409)
   })
 
   it('loads and persists profile edits', async () => {

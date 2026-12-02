@@ -7,6 +7,7 @@ import { useReducedMotion } from 'framer-motion'
 
 import SafeImage from '@/components/safe-image'
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from '@/components/ui/carousel'
+import { project100Path } from '@/lib/project100/impact/navigation'
 import project100Cover from '@/public/dashboard/banners/project100-scholarship-roadside.png'
 
 const promotions = [
@@ -21,7 +22,7 @@ const promotions = [
   {
     title: 'Project100 Scholarship',
     description: 'Join your group. Keep a child in school.',
-    href: '/dashboard/me/project100-scholarship',
+    href: project100Path,
     image: project100Cover,
     background: 'bg-[#dff2e7]',
     imageBlend: 'from-[#dff2e7]',
@@ -71,6 +72,7 @@ export function DashboardFeaturedPromotions({ home = false }: { home?: boolean }
           <CarouselItem key={promotion.href} className="pl-0" aria-label={promotion.title} aria-hidden={index !== active}>
             {'image' in promotion ? <Link
               href={promotion.href}
+              prefetch={promotion.href === project100Path ? true : undefined}
               aria-label={promotion.title}
               tabIndex={index === active ? 0 : -1}
               className={`relative isolate flex min-h-[132px] items-center overflow-hidden rounded-2xl px-4 py-4 text-[#211d24] focus-visible:!outline-offset-[-3px] sm:min-h-[152px] sm:px-7 ${promotion.background}`}

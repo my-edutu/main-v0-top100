@@ -31,6 +31,7 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
       "20261201120000_project100_community_reminders.sql",
       "20261201120500_project100_lock_member_goals.sql",
       "20261201121000_project100_community_announcements.sql",
+      "20261201170000_project100_leader_goals.sql",
     ]) {
       await pool!.query(readFileSync(`supabase/migrations/${migration}`, "utf8"));
     }
@@ -59,7 +60,16 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
 
   it("computes the target and protects a shared goal against stale concurrent changes", async () => {
     const goal = { children: 10, costMinor: 3040, currency: "USD", revision: 0 };
-    const results = await Promise.allSettled([act(amara, "set-goal", goal), act(bola, "set-goal", goal)]);
+    const denied = { code: "42501", message: "Only the elected community leader can set the goal." };
+    await expect(act(amara, "set-goal", goal)).rejects.toMatchObject(denied);
+    await act(amara, "stand");
+    await act(bola, "stand");
+    await act(amara, "vote", { candidateId: amara });
+    await act(bola, "vote", { candidateId: bola });
+    await expect(act(amara, "set-goal", goal)).rejects.toMatchObject(denied);
+    await act(bola, "vote", { candidateId: amara });
+    await expect(act(bola, "set-goal", goal)).rejects.toMatchObject(denied);
+    const results = await Promise.allSettled([act(amara, "set-goal", goal), act(amara, "set-goal", goal)]);
     expect(results.map(entry => entry.status).sort()).toEqual(["fulfilled", "rejected"]);
     expect((await snapshot(amara)).goal).toEqual({ ...goal, targetMinor: 30400, revision: 1 });
     await expect(act(outsider, "set-goal", { ...goal, revision: 1 })).rejects.toThrow(/Join this community/);

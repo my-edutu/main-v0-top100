@@ -53,11 +53,11 @@ const letterBanners = [
   },
   {
     title: 'Project100 Scholarship Certificate of Service',
-    href: `${project100Path}/certificates`,
+    href: project100Path,
     surface: 'bg-[linear-gradient(108deg,#F8DEB3_0%,#FBE8CE_57%,#FFF2E2_100%)] text-[#3C2A17]',
     artwork: '/images/award-letters/certificate.webp',
-    description: 'Find certificates for your verified Project100 Scholarship service.',
-    action: 'View service certificates',
+    description: 'Join your local group and help children return to school.',
+    action: 'Open Project100',
   },
 ] as const
 
@@ -107,6 +107,7 @@ export function AwardLetterCards() {
               key={href}
               href={href}
               download={download || undefined}
+              prefetch={href === project100Path ? true : undefined}
               className={`group relative isolate grid min-h-[172px] min-w-0 grid-cols-[minmax(0,1fr)_minmax(76px,30%)] items-center overflow-hidden rounded-[24px] px-4 py-5 sm:min-h-[205px] sm:grid-cols-[minmax(0,1fr)_minmax(130px,33%)] sm:px-8 sm:py-6 ${surface} ${focus}`}
             >
               <div className="relative z-10 min-w-0">

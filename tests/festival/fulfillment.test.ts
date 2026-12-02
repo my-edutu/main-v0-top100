@@ -66,6 +66,25 @@ describe('festival fulfillment roster', () => {
       .toMatchObject({ records: [{ queue: 'dispatch-paid', status: 'Waybill issued', waybill: 'AWB1' }] })
   })
 
+  it('shows the actual Iwo address and requested GIG branch when staff need to confirm a doorstep quote', () => {
+    const manualRequest = {
+      ...rsvp, pickup: 'dispatch', dispatch: {
+        recipient: 'Amina Example', phone: '+2348031234567', city: 'Iwo', region: 'Osun', country: 'Nigeria',
+        address: '12 Sample Street, near the sample market', postalCode: '', requestType: 'iwo-doorstep' as const,
+      },
+    }
+    const unacceptedQuote = { ...delivery, status: 'quoted', verified: false, possiblePayment: false, paidAt: null }
+    expect(roster({ responses: [manualRequest], deliveries: [unacceptedQuote] })).toMatchObject({
+      records: [{
+        queue: 'dispatch-pending', status: 'Confirm Iwo doorstep quote with GIG Osogbo',
+        destination: '12 Sample Street, near the sample market, Iwo, Osun, Nigeria', shippingPaidAt: null,
+      }],
+    })
+    expect(roster({ responses: [manualRequest], deliveries: [delivery] })).toMatchObject({
+      records: [{ queue: 'dispatch-paid', destination: 'Ikeja, Lagos, Nigeria', shippingPaidAt: paidAt }],
+    })
+  })
+
   it('holds records for conflicting methods or an unverified shipping payment', () => {
     expect(roster({ deliveries: [delivery] })).toMatchObject({ records: [{ queue: 'review', status: 'Check pickup against existing delivery' }] })
     expect(roster({ responses: [], deliveries: [{ ...delivery, verified: false }] })).toMatchObject({

@@ -10,6 +10,7 @@ import { awardLettersPath, letterOptions } from '../_lib/award-letters'
 import { useDashboardBadges } from '../_providers/dashboard-badges'
 import { useDashboardMember } from '../_providers/dashboard-member'
 import { top100DashboardTheme } from '@/lib/dashboard/theme'
+import { project100Path } from '@/lib/project100/impact/navigation'
 import { MemberAvatar } from './member-avatar'
 
 function CountBadge({ count }: { count: number }) {
@@ -26,6 +27,7 @@ export function DashboardAppBar() {
   const pathname = usePathname()
   const router = useRouter()
   const { member } = useDashboardMember()
+  const project100InFrench = member.project100Language === 'fr' && (pathname === project100Path || pathname.startsWith(`${project100Path}/`))
   const { unreadUpdates } = useDashboardBadges()
   const isHome = pathname === '/dashboard'
   const isNewPost = pathname === '/dashboard/me/posts/new'
@@ -39,7 +41,7 @@ export function DashboardAppBar() {
   const isOpportunityDetail = isOpportunityDetailPath(pathname)
   const hasStickyHeader = isHome || isOpportunitiesRoute || isOpportunityDetail
   const [isScrolled, setIsScrolled] = useState(false)
-  const title = previewKind ? `${letterOptions[previewKind].title} preview` : pathname === '/dashboard/me/profile' ? 'Update your profile' : resolveDashboardTitle(pathname)
+  const title = project100InFrench ? 'Bourse Project100' : previewKind ? `${letterOptions[previewKind].title} preview` : pathname === '/dashboard/me/profile' ? 'Update your profile' : resolveDashboardTitle(pathname)
   const inAppHistory = useRef<string[]>([])
 
   useEffect(() => {
@@ -79,7 +81,7 @@ export function DashboardAppBar() {
   }, [isMembersRoute])
 
   return (
-    <header className={`hub-app-bar h-[60px] border-b text-[#171412] ${hasStickyHeader ? 'sticky top-0 z-40' : ''} ${isOpportunityDetail ? '!bg-white' : ''} ${top100DashboardTheme.appBar}`}>
+    <header lang={project100InFrench ? 'fr' : undefined} className={`hub-app-bar h-[60px] border-b text-[#171412] ${hasStickyHeader ? 'sticky top-0 z-40' : ''} ${isOpportunityDetail ? '!bg-white' : ''} ${top100DashboardTheme.appBar}`}>
       <div className="flex h-full items-center gap-2 px-4 sm:px-6">
         {isHome ? (
           <div className="flex min-w-0 items-center gap-2">
@@ -99,7 +101,7 @@ export function DashboardAppBar() {
             <button
               type="button"
               onClick={goBack}
-              aria-label={previewKind ? 'Back to letter details' : isLetterForm ? 'Back to all letters' : 'Go back'}
+              aria-label={project100InFrench ? 'Retour' : previewKind ? 'Back to letter details' : isLetterForm ? 'Back to all letters' : 'Go back'}
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#171412] transition hover:bg-[#FFE7D5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2"
             >
               <ArrowLeft className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
@@ -133,7 +135,9 @@ export function DashboardAppBar() {
           ) : null}
           <Link
             href="/dashboard/updates"
-            aria-label={unreadUpdates > 0 ? `Updates (${unreadUpdates} unread)` : 'Updates'}
+            aria-label={project100InFrench
+              ? unreadUpdates > 0 ? `Notifications (${unreadUpdates} non lues)` : 'Notifications'
+              : unreadUpdates > 0 ? `Updates (${unreadUpdates} unread)` : 'Updates'}
             className="relative flex h-11 w-11 items-center justify-center rounded-xl text-[#171412] transition hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2"
           >
             <Bell className="h-5 w-5" strokeWidth={2.35} aria-hidden="true" />
@@ -141,8 +145,8 @@ export function DashboardAppBar() {
           </Link>
           <a
             href="mailto:nigeriatop100@gmail.com?subject=Africa%20Future%20Leaders%20member%20support"
-            aria-label="Contact customer support by email"
-            title="Contact support"
+            aria-label={project100InFrench ? 'Contacter l’assistance par e-mail' : 'Contact customer support by email'}
+            title={project100InFrench ? 'Contacter l’assistance' : 'Contact support'}
             className="flex h-11 w-11 items-center justify-center rounded-xl text-[#171412] transition hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2"
           >
             <Mail className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
@@ -159,7 +163,7 @@ export function DashboardAppBar() {
           ) : !isHome ? (
             <Link
               href="/dashboard/me"
-              aria-label={`Open ${member.name}'s account`}
+              aria-label={project100InFrench ? 'Ouvrir votre compte' : `Open ${member.name}'s account`}
               className="flex h-11 w-11 items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-800 focus-visible:ring-offset-2"
             >
               <MemberAvatar src={member.avatarUrl} initials={member.avatarInitials} />

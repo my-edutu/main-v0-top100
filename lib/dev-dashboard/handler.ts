@@ -2,9 +2,11 @@ import type { NextRequest } from 'next/server'
 import { randomInt, randomUUID } from 'node:crypto'
 import { festivalInterestSchema, pickupPaymentState } from '@/lib/festival/interest'
 import { canAttendFestival } from '@/lib/festival/config'
+import { festivalResponseSubmissionSchema } from '@/lib/festival/response-submission'
 import { nigeriaStates } from '@/lib/awards/locations'
 import { IMPACT_COUNTRIES, type ImpactView } from '@/lib/project100/impact/types'
 import { joinSchema } from '@/lib/project100/impact/validation'
+import { isProject100Language } from '@/lib/project100/locale'
 import { androidCheckoutRejection, isAndroidPlayRequest } from '@/lib/play-distribution'
 import { deliveryPreviewSchema } from '@/lib/awards/delivery-preview'
 import { getLiveDeliveryPreview, getLiveDeliveryCentres } from '@/lib/awards/delivery-preview-server'
@@ -165,6 +167,9 @@ function routeMe(request: NextRequest, store: DemoDashboardStore) {
 
   return readBody(request).then((patch) => {
     if (!patch) return json({ message: 'Invalid request body.' }, 400)
+    if ('project100Language' in patch && !isProject100Language(patch.project100Language)) {
+      return json({ message: 'Choose English or French for Project100.' }, 400)
+    }
 
     if ('career' in patch) {
       const result = profileCareerSchema.safeParse(patch.career)
@@ -195,6 +200,7 @@ function routeMe(request: NextRequest, store: DemoDashboardStore) {
     for (const key of editable) {
       if (patch[key] !== undefined) (store.profile as any)[key] = patch[key]
     }
+    if (isProject100Language(patch.project100Language)) store.profile.project100Language = patch.project100Language
     return json({ member: store.profile })
   })
 }
@@ -1005,6 +1011,19 @@ export async function handleDemoMemberRequest(
           ? json({ message: error.message }, 400)
           : json({ message: 'Your letter could not be prepared. Please try again.' }, 503)
       }
+    }
+    case 'festival-rsvp': {
+      if (path.length !== 1 || !['GET', 'POST'].includes(request.method)) break
+      if (!canAttendFestival(store.profile.status)) return json({ message: 'This form is available to approved Top100 awardees.' }, 403)
+      if (request.method === 'POST') {
+        const parsed = festivalResponseSubmissionSchema.safeParse(await readBody(request))
+        if (!parsed.success) return json({ message: 'Check your entries and try again.' }, 400)
+        const current = store.festivalResponse ?? { attending: null, awardee: null, guest: null, dispatch: null }
+        store.festivalResponse = 'rsvp' in parsed.data
+          ? { ...parsed.data.rsvp, dispatch: parsed.data.rsvp.pickup === 'dispatch' ? current.dispatch : null }
+          : { ...current, pickup: 'dispatch', dispatch: parsed.data.dispatch }
+      }
+      return json({ response: store.festivalResponse ?? null })
     }
     case 'festival-interest': {
       if (!canAttendFestival(store.profile.status))

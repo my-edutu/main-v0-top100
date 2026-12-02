@@ -3,11 +3,13 @@ import { z } from "zod";
 import { getServerSession } from "@/lib/auth-server";
 import { rejectCrossOriginMutation } from "@/lib/security/same-origin";
 import { createAdminClient } from "@/lib/supabase/server";
-import { communityAction } from "@/lib/project100/impact/community";
+import { communityAction, leaderGoalError } from "@/lib/project100/impact/community";
 import { checkDB, ImpactError, impactErrorResponse, impactProfile } from "@/lib/project100/impact/server";
 
 function checkCommunityDB(error: { code?: string; message?: string } | null) {
-  if (error?.code === "42501") throw new ImpactError("Join this community to access its shared tools.", 403);
+  if (error?.code === "42501") throw new ImpactError(
+    error.message === leaderGoalError ? leaderGoalError : "Join this community to access its shared tools.", 403,
+  );
   if (error?.code === "P0001") throw new ImpactError(error.message ?? "This change could not be saved.", 409);
   checkDB(error);
 }

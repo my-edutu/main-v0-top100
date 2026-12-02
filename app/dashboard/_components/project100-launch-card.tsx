@@ -7,6 +7,7 @@ export function Project100LaunchCard() {
   return (
     <Link
       href="/dashboard/me/project100-scholarship"
+      prefetch
       className="relative isolate col-span-full flex min-h-[184px] items-end overflow-hidden rounded-[20px] bg-[#23180e] px-[18px] pb-4 pt-12 text-[#fff] min-[800px]:min-h-[220px] min-[800px]:px-7 min-[800px]:pb-6"
     >
       <Image

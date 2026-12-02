@@ -1,11 +1,13 @@
 "use client";
+import { useProject100Locale } from "./language";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LoaderCircle, RefreshCw } from "lucide-react";
+import { fetchWithTimeout } from "@/lib/http/fetch-with-timeout";
 import type { ImpactTotals, ImpactView } from "@/lib/project100/impact/types";
-import { impactMoney } from "@/lib/project100/impact/types";
 
 export async function impactRequest(url: string, init?: RequestInit) {
-  const response = await fetch(url, { ...init, cache: "no-store" });
+  const request = { ...init, cache: "no-store" } as const;
+  const response = await ((init?.method ?? "GET") === "GET" ? fetchWithTimeout(url, request) : fetch(url, request));
   const body = await response.json().catch(() => ({}));
   if (!response.ok)
     throw new Error(
@@ -90,12 +92,13 @@ export function Totals({
   value: ImpactTotals;
   className?: string;
 }) {
+  const { money } = useProject100Locale();
   const primary = value.NGN === 0 && value.USD !== 0 ? "USD" : "NGN";
   return (
     <span className={`p100-totals ${className}`}>
-      <span>{impactMoney(value[primary], primary)}</span>
+      <span>{money(value[primary], primary)}</span>
       {primary === "NGN" && value.USD !== 0 && (
-        <span className="p100-usd">{impactMoney(value.USD, "USD")}</span>
+        <span className="p100-usd">{money(value.USD, "USD")}</span>
       )}
     </span>
   );
@@ -109,13 +112,14 @@ export function LoadState({
   error: string;
   retry: () => void;
 }) {
+  const { t } = useProject100Locale();
   if (error)
     return (
       <div className="p100-notice" role="alert">
-        <p>{error}</p>
+        <p>{t(error)}</p>
         <button className="p100-secondary" onClick={retry}>
           <RefreshCw size={16} />
-          Try again
+          {t("Try again")}
         </button>
       </div>
     );
@@ -125,7 +129,7 @@ export function LoadState({
         size={20}
         className="animate-spin motion-reduce:animate-none"
       />
-      Loading your community’s impact…
+      {t("Loading your community’s impact…")}
     </div>
   ) : null;
 }

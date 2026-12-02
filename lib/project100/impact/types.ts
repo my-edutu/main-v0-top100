@@ -97,8 +97,8 @@ export const IMPACT_COUNTRIES = [
   "Benin",
   "Democratic Republic of the Congo",
 ] as const;
-export const impactMoney = (minor: number, currency: ImpactCurrency) =>
-  new Intl.NumberFormat("en-NG", {
+export const impactMoney = (minor: number, currency: ImpactCurrency, locale = "en-NG") =>
+  new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
     maximumFractionDigits: minor % 100 === 0 ? 0 : 2,

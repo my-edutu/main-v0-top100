@@ -1,7 +1,8 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/server'
 import { FESTIVAL_KEY } from './config'
-import type { FestivalDispatch, FestivalResponse, FestivalResponseList, FestivalRsvp } from './interest'
+import type { FestivalDispatch, FestivalResponse, FestivalResponseList } from './interest'
+import type { FestivalResponseSubmission } from './response-submission'
 
 type Row = {
   attending: boolean | null
@@ -39,7 +40,7 @@ export async function getFestivalResponse(memberId: string) {
 
 export async function saveFestivalResponse(
   memberId: string,
-  submission: { rsvp: FestivalRsvp } | { dispatch: FestivalDispatch },
+  submission: FestivalResponseSubmission,
 ) {
   const update = 'rsvp' in submission
     ? {

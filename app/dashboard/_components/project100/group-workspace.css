@@ -331,7 +331,125 @@
 .p100-home-card.p100-community-profile {
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 12px;
-  padding-block: 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #f8f7f2;
+}
+
+.p100-community-profile-label {
+  display: block;
+  font-size: 13px;
+}
+
+.p100-workspace .p100-community-section {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+.p100-community-section h2 {
+  font-size: 18px;
+}
+
+.p100-community-section h3 {
+  font-size: 14px;
+}
+
+.p100-workspace .p100-community-welcome {
+  background: #fff6dc;
+  border-color: #f0e2bc;
+}
+
+.p100-community-section-heading,
+.p100-community-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+}
+
+.p100-community-section-heading {
+  justify-content: space-between;
+}
+
+.p100-community-section-heading a,
+.p100-community-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: #803c21;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.p100-community-funding {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8f7f2;
+}
+
+.p100-community-funding > div + div {
+  border-inline-start: 1px solid var(--p100-line);
+  padding-inline-start: 14px;
+}
+
+.p100-community-funding dt {
+  color: var(--p100-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.p100-community-funding dd {
+  margin: 4px 0 0;
+  font-size: clamp(18px, 6vw, 25px);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.p100-community-funding-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-block: 6px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.p100-community-activity .p100-tab-content {
+  margin: 0;
+}
+
+.p100-community-activity .p100-empty {
+  padding: 12px 14px;
+}
+
+.p100-community-activity .p100-journal {
+  gap: 10px;
+}
+
+.p100-community-activity .p100-journal-entry > img {
+  aspect-ratio: 4 / 3;
+}
+
+.p100-community-activity .p100-journal-entry > div {
+  padding: 12px;
+}
+
+.p100-community-activity .p100-journal-entry p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .p100-home-card .p100-home-card-body {

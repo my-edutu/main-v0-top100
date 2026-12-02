@@ -7,6 +7,7 @@
 // which enforce auth + membership + BIO-limit rules on the server.
 
 import type { AwardCouponOffer } from '@/lib/awards/popup'
+import type { Project100Language } from '@/lib/project100/locale'
 
 import { fetchWithTimeout } from '@/lib/http/fetch-with-timeout'
 import { dashboardRead } from '@/lib/http/dashboard-read'
@@ -21,6 +22,7 @@ export type MemberProfile = {
   onboardingStep?: number
   onboardingWelcomeSeenAt?: string | null
   dashboardLoginCount?: number
+  project100Language?: Project100Language | null
   id: string
   name: string
   email: string

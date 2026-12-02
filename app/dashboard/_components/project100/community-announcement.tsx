@@ -1,16 +1,31 @@
 'use client'
 
+import { useProject100Locale } from "./language";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   announcementCounts, announcementEndpoint, announcementInput,
   type AnnouncementAudience, type AnnouncementHistory, type AnnouncementResult,
 } from '@/lib/project100/impact/announcements'
-import { impactRequest, shortDate } from './shared'
+import { impactRequest } from './shared'
 
 type Overview = { audience: AnnouncementAudience; history: AnnouncementHistory[] }
 type Announcement = ReturnType<typeof announcementInput.parse>
 
 export function Project100AnnouncementComposer({ groupId, showGroupName = false }: { groupId: string; showGroupName?: boolean }) {
+  const { t, date, language, number } = useProject100Locale();
+
+  function formatCounts(counts: AnnouncementResult, preview = false) {
+    if (language === "en") return announcementCounts(counts, preview);
+    const channels = [];
+    if (counts.notified > 0) {
+      channels.push(t(counts.notified === 1 ? "{count} dashboard notification" : "{count} dashboard notifications", { count: number(counts.notified) }));
+    }
+    if (counts.queued > 0) {
+      const count = number(counts.queued);
+      channels.push(t(preview ? "{count} emails to queue" : "{count} emails queued", { count }));
+    }
+    return channels.join(" · ");
+  }
   const [overview, setOverview] = useState<Overview | null>(null)
   const [step, setStep] = useState<Announcement | null>(null)
   const [busy, setBusy] = useState(false)
@@ -84,48 +99,48 @@ export function Project100AnnouncementComposer({ groupId, showGroupName = false 
 
   return (
     <section className="p100-panel p100-reminder-panel" aria-labelledby="p100-compose-heading">
-      <h2 id="p100-compose-heading">Write an announcement</h2>
+      <h2 id="p100-compose-heading">{t("Write an announcement")}</h2>
       {showGroupName && audience && <p className="p100-muted">{audience.groupName}</p>}
       <form ref={form} className="p100-announcement-form" hidden={step !== null} onSubmit={review}>
-        <label>Subject<input name="subject" required maxLength={120} disabled={busy} /></label>
-        <label>Message<textarea name="message" required maxLength={2000} rows={5} disabled={busy} /></label>
+        <label>{t("Subject")}<input name="subject" required maxLength={120} disabled={busy} /></label>
+        <label>{t("Message")}<textarea name="message" required maxLength={2000} rows={5} disabled={busy} /></label>
         <fieldset className="p100-reminder-channels">
-          <legend>Delivery channels</legend>
+          <legend>{t("Delivery channels")}</legend>
           <label className="p100-checkbox">
             <input type="checkbox" checked={inApp} onChange={event => setInApp(event.target.checked)} disabled={busy} />
-            <span>Dashboard notification <small>{audience ? `${audience.members} eligible members` : 'Approved members in this group'}</small></span>
+            <span>{t("Dashboard notification")} <small>{audience ? t("{count} eligible members", { count: number(audience.members) }) : t("Approved members in this group")}</small></span>
           </label>
           <label className="p100-checkbox">
             <input type="checkbox" checked={email} onChange={event => setEmail(event.target.checked)} disabled={busy} />
-            <span>Email <small>{audience ? `${audience.emailOptIns} opted-in members` : 'Members in this group who opted in'}</small></span>
+            <span>{t("Email")} <small>{audience ? t("{count} opted-in members", { count: number(audience.emailOptIns) }) : t("Members in this group who opted in")}</small></span>
           </label>
         </fieldset>
-        <button className="p100-primary" disabled={busy || (!inApp && !email)}>{busy ? 'Loading recipients…' : 'Review announcement'}</button>
+        <button className="p100-primary" disabled={busy || (!inApp && !email)}>{busy ? t("Loading recipients…") : t("Review announcement")}</button>
       </form>
       {step && audience && (
         <div className="p100-announcement-review">
-          <h3 tabIndex={-1} ref={reviewHeading}>Review announcement</h3>
+          <h3 tabIndex={-1} ref={reviewHeading}>{t("Review announcement")}</h3>
           <div><strong>{step.subject}</strong><p className="p100-announcement-message">{step.message}</p></div>
           {reviewCount ? (
-            <p className="p100-muted">{announcementCounts({ notified: step.inApp ? audience.members : 0, queued: step.email ? audience.emailOptIns : 0 }, true)}</p>
-          ) : <p className="p100-muted">There are no recipients on the selected channels.</p>}
+            <p className="p100-muted">{formatCounts({ notified: step.inApp ? audience.members : 0, queued: step.email ? audience.emailOptIns : 0 }, true)}</p>
+          ) : <p className="p100-muted">{t("There are no recipients on the selected channels.")}</p>}
           <div className="p100-actions">
-            <button className="p100-primary" type="button" disabled={busy || !reviewCount} onClick={() => void publish()}>{busy ? 'Publishing…' : 'Publish announcement'}</button>
-            <button className="p100-secondary" type="button" disabled={busy} onClick={() => { setStep(null); setError('') }}>Edit announcement</button>
+            <button className="p100-primary" type="button" disabled={busy || !reviewCount} onClick={() => void publish()}>{busy ? t("Publishing…") : t("Publish announcement")}</button>
+            <button className="p100-secondary" type="button" disabled={busy} onClick={() => { setStep(null); setError('') }}>{t("Edit announcement")}</button>
           </div>
         </div>
       )}
-      {error && <p className="p100-error" role="alert">{error}</p>}
-      {result && <p className="p100-success" role="status">{announcementCounts(result)}.</p>}
+      {error && <p className="p100-error" role="alert">{t(error)}</p>}
+      {result && <p className="p100-success" role="status">{formatCounts(result)}.</p>}
       <div className="p100-reminder-history">
-        <h3>Recent announcements</h3>
-        {!overview && !error && <p className="p100-muted">Loading announcements…</p>}
-        {overview && !overview.history.length && <p className="p100-muted">No announcements published to this group yet.</p>}
+        <h3>{t("Recent announcements")}</h3>
+        {!overview && !error && <p className="p100-muted">{t("Loading announcements…")}</p>}
+        {overview && !overview.history.length && <p className="p100-muted">{t("No announcements published to this group yet.")}</p>}
         {overview && overview.history.length > 0 && <ul className="p100-community-alerts">
           {overview.history.map(entry => (
             <li key={entry.id}>
-              <div className="p100-journey-title"><strong>{entry.subject}</strong><time dateTime={entry.created_at} className="p100-fine">{shortDate(entry.created_at)}</time></div>
-              <p className="p100-muted">{announcementCounts({ notified: entry.notified_count, queued: entry.email_count })}</p>
+              <div className="p100-journey-title"><strong>{entry.subject}</strong><time dateTime={entry.created_at} className="p100-fine">{date(entry.created_at)}</time></div>
+              <p className="p100-muted">{formatCounts({ notified: entry.notified_count, queued: entry.email_count })}</p>
             </li>
           ))}
         </ul>}

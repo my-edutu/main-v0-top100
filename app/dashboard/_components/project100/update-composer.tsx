@@ -1,5 +1,6 @@
 "use client";
 
+import { useProject100Locale } from "./language";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "@/components/safe-image";
 import { ImagePlus } from "lucide-react";
@@ -17,6 +18,7 @@ export function UpdateComposer({
   onSaved?: () => Promise<void>;
   photoOnly?: boolean;
 }) {
+  const { t } = useProject100Locale();
   const [caption, setCaption] = useState(""),
     [file, setFile] = useState<File | null>(null),
     [busy, setBusy] = useState(false),
@@ -69,11 +71,11 @@ export function UpdateComposer({
   const filePicker = (
     <label className="p100-file">
       {admin && <ImagePlus size={18} aria-hidden="true" />}
-      <span>{file ? file.name : photoOnly ? "Choose a photo" : "Add a photo (optional)"}</span>
+      <span>{file ? file.name : photoOnly ? t("Choose a photo") : t("Add a photo (optional)")}</span>
       <input
         ref={fileRef}
         type="file"
-        aria-label={photoOnly ? "Choose a photo" : "Add a photo"}
+        aria-label={photoOnly ? t("Choose a photo") : t("Add a photo")}
         required={photoOnly}
         accept="image/jpeg,image/png,image/webp"
         disabled={busy}
@@ -97,17 +99,17 @@ export function UpdateComposer({
   return (
     <form onSubmit={publish} className="p100-composer" data-photo-only={photoOnly}>
       {photoOnly && filePicker}
-      {photoOnly && !file && <p className="p100-fine">JPG, PNG or WebP, up to 5MB.</p>}
-      {photoOnly && file && preview && <Image src={preview} alt="Selected photo preview" width={520} height={320} unoptimized className="p100-upload-preview" />}
+      {photoOnly && !file && <p className="p100-fine">{t("JPG, PNG or WebP, up to 5MB.")}</p>}
+      {photoOnly && file && preview && <Image src={preview} alt={t("Selected photo preview")} width={520} height={320} unoptimized className="p100-upload-preview" />}
       <label>
-        {photoOnly ? "Photo caption" : "Impact update"}
+        {photoOnly ? t("Photo caption") : t("Impact update")}
         <textarea
           required
           minLength={3}
           maxLength={2000}
           value={caption}
           onChange={(e) => setCaption(e.target.value)}
-          placeholder={photoOnly ? "What does this photo show?" : "Describe what your group did or what changed"}
+          placeholder={photoOnly ? t("What does this photo show?") : t("Describe what your group did or what changed")}
           rows={3}
           disabled={busy}
         />
@@ -115,25 +117,25 @@ export function UpdateComposer({
       {!photoOnly && <>
         <div className="p100-composer-bottom">
           {filePicker}
-          <button className="p100-primary" disabled={busy}>{busy ? "Sharing…" : "Share update"}</button>
+          <button className="p100-primary" disabled={busy}>{busy ? t("Sharing…") : t("Share update")}</button>
         </div>
-        <p className="p100-fine">JPG, PNG or WebP, up to 5MB. Share only photos you have permission to share.</p>
+        <p className="p100-fine">{t("JPG, PNG or WebP, up to 5MB. Share only photos you have permission to share.")}</p>
       </>}
       {photoOnly && <>
         <label className="p100-checkbox p100-photo-permission">
           <input required type="checkbox" checked={permission} disabled={busy} onChange={event => setPermission(event.target.checked)} />
-          I have permission to share this photo with my Project100 group.
+          {t("I have permission to share this photo with my Project100 group.")}
         </label>
-        <button className="p100-primary" disabled={busy}>{busy ? "Uploading…" : "Upload photo"}</button>
+        <button className="p100-primary" disabled={busy}>{busy ? t("Uploading…") : t("Upload photo")}</button>
       </>}
       {error && (
         <p className="p100-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       {saved && (
         <p className="p100-success" role="status">
-          {photoOnly ? "Photo shared in your group’s impact history." : "Update published to impact history."}
+          {photoOnly ? t("Photo shared in your group’s impact history.") : t("Update published to impact history.")}
         </p>
       )}
     </form>

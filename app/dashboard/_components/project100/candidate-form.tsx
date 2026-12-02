@@ -1,5 +1,6 @@
 "use client";
 
+import { useProject100Locale } from "./language";
 import { useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Check, ChevronDown } from "lucide-react";
@@ -27,9 +28,10 @@ type SupportOption = keyof typeof candidateSupportOptions;
 export function Project100CandidateForm({ group, groupPath, preview }: {
   group: ImpactGroup; groupPath: string; preview?: boolean;
 }) {
+  const { t } = useProject100Locale();
   const [step, setStep] = useState(0);
   const [consent, setConsent] = useState<{ source: ConsentSource | ""; signature: string; accepted: boolean }>({ source: "", signature: "", accepted: false });
-  const [details, setDetails] = useState({ candidateName: "", country: group.country, state: group.state ?? "", community: "", school: "" });
+  const [details, setDetails] = useState({ candidateName: "", country: null as string | null, state: group.state ?? "", community: "", school: "" });
   const [stage, setStage] = useState<SupportStage | "">("");
   const [support, setSupport] = useState<SupportOption[]>([]);
   const [story, setStory] = useState("");
@@ -42,6 +44,7 @@ export function Project100CandidateForm({ group, groupPath, preview }: {
   const confirmationHeading = useRef<HTMLHeadingElement>(null);
   const promptField = useRef<HTMLTextAreaElement>(null);
   const consentInput = { ...consent, version: candidateConsentVersion };
+  const candidateDetails = { ...details, country: details.country ?? group.country };
   const lastStep = step === stepTitles.length - 1;
 
   function moveToStep(next: number) {
@@ -56,7 +59,7 @@ export function Project100CandidateForm({ group, groupPath, preview }: {
 
   async function copyStoryPrompt() {
     try {
-      await navigator.clipboard.writeText(storyPrompt);
+      await navigator.clipboard.writeText(t(storyPrompt));
       setPromptFeedback("Prompt copied.");
     } catch {
       promptField.current?.select();
@@ -68,7 +71,7 @@ export function Project100CandidateForm({ group, groupPath, preview }: {
     key.current ??= crypto.randomUUID();
     const parsed = candidateSubmissionSchema.safeParse({
       submissionId: key.current, groupId: group.id, consent: consentInput,
-      ...details, stage, support, story,
+      ...candidateDetails, stage, support, story,
     });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Check the candidate details.");
@@ -97,7 +100,7 @@ export function Project100CandidateForm({ group, groupPath, preview }: {
       return;
     }
     const parsed = step === 0 ? candidateConsentSchema.safeParse(consentInput)
-      : step === 1 ? candidateDetailsSchema.safeParse(details)
+      : step === 1 ? candidateDetailsSchema.safeParse(candidateDetails)
       : schoolSupportSchema.safeParse({ stage, support });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Check the details and continue.");
@@ -108,11 +111,11 @@ export function Project100CandidateForm({ group, groupPath, preview }: {
 
   if (result) return (
     <section className="p100-candidate-flow p100-journey-panel">
-      <h2 ref={confirmationHeading} tabIndex={-1}>{preview ? "Sample candidate submitted" : "Candidate submitted"}</h2>
-      <p className="p100-muted">Track the review in your Impact journey.</p>
+      <h2 ref={confirmationHeading} tabIndex={-1}>{preview ? t("Sample candidate submitted") : t("Candidate submitted")}</h2>
+      <p className="p100-muted">{t("Track the review in your Impact journey.")}</p>
       <div className="p100-actions">
-        <Link className="p100-primary" href={journeyRecordHref(group.id, "candidate", result.id)}>View my record</Link>
-        <Link className="p100-secondary" href={`${groupPath}/give`}>Contribute to {group.state ?? group.country}</Link>
+        <Link className="p100-primary" href={journeyRecordHref(group.id, "candidate", result.id)}>{t("View my record")}</Link>
+        <Link className="p100-secondary" href={`${groupPath}/give`}>{t("Contribute to {location}", { location: t(group.state ?? group.country) })}</Link>
       </div>
     </section>
   );
@@ -120,78 +123,79 @@ export function Project100CandidateForm({ group, groupPath, preview }: {
   return (
     <section className="p100-candidate-flow" aria-labelledby="p100-candidate-step">
       <header className="p100-candidate-step">
-        <Project100StepProgress steps={stepLabels} step={step} label="Referral progress" />
-        <h2 id="p100-candidate-step" ref={stepHeading} tabIndex={-1}>{stepTitles[step]}</h2>
+        <Project100StepProgress steps={stepLabels.map(label => t(label))} step={step} label={t("Referral progress")}
+          progressText={t("Step {current} of {total}", { current: step + 1, total: stepLabels.length })} />
+        <h2 id="p100-candidate-step" ref={stepHeading} tabIndex={-1}>{t(stepTitles[step])}</h2>
       </header>
       <form className="p100-candidate-form" onSubmit={advance}>
         {step === 0 && <>
-          <p className="p100-muted">The Project100 review team receives this referral privately. Have permission in place before you share a child’s details.</p>
-          <CandidatePicker label="Who gave consent?" placeholder="Choose a source" options={candidateConsentSources}
+          <p className="p100-muted">{t("The Project100 review team receives this referral privately. Have permission in place before you share a child’s details.")}</p>
+          <CandidatePicker label={t("Who gave consent?")} placeholder={t("Choose a source")} options={candidateConsentSources}
             value={consent.source} onSelect={source => setConsent(current => ({ ...current, source }))} />
           <label className="p100-checkbox p100-candidate-consent">
             <input type="checkbox" name="accepted" checked={consent.accepted} required
               onChange={event => setConsent(current => ({ ...current, accepted: event.target.checked }))} />
-            <span>{candidateConsentStatement}</span>
+            <span>{t(candidateConsentStatement)}</span>
           </label>
-          <label>Your full name as signature
+          <label>{t("Your full name as signature")}
             <input name="signature" value={consent.signature} minLength={2} maxLength={120} autoComplete="name" required
               onChange={event => setConsent(current => ({ ...current, signature: event.target.value }))} />
           </label>
         </>}
         {step === 1 && <>
-          <label>Candidate’s name
+          <label>{t("Candidate’s name")}
             <input name="candidateName" value={details.candidateName} maxLength={120} autoComplete="off" required
               onChange={event => updateDetail("candidateName", event.target.value)} />
           </label>
           <div className="p100-candidate-fields">
-            <label>Country
-              <input name="country" value={details.country} maxLength={90} required onChange={event => updateDetail("country", event.target.value)} />
+            <label>{t("Country")}
+              <input name="country" value={details.country ?? t(group.country)} maxLength={90} required onChange={event => updateDetail("country", event.target.value)} />
             </label>
-            <label><span>State or region <span className="p100-fine">(optional)</span></span>
+            <label><span>{t("State or region")} <span className="p100-fine">{t("(optional)")}</span></span>
               <input name="state" value={details.state} maxLength={90} onChange={event => updateDetail("state", event.target.value)} />
             </label>
           </div>
-          <label>Local community
+          <label>{t("Local community")}
             <input name="community" value={details.community} maxLength={120} required onChange={event => updateDetail("community", event.target.value)} />
           </label>
-          <label>Proposed or current school
+          <label>{t("Proposed or current school")}
             <input name="school" value={details.school} maxLength={160} required onChange={event => updateDetail("school", event.target.value)} />
           </label>
         </>}
         {step === 2 && <>
-          <CandidatePicker label="Support status" placeholder="Choose a status" options={supportStatuses} value={stage} onSelect={setStage} />
+          <CandidatePicker label={t("Support status")} placeholder={t("Choose a status")} options={supportStatuses} value={stage} onSelect={setStage} />
           <fieldset className="p100-candidate-options">
-            <legend>What support is needed or was provided?</legend>
+            <legend>{t("What support is needed or was provided?")}</legend>
             {(Object.keys(candidateSupportOptions) as SupportOption[]).map(option => (
               <label className="p100-checkbox" key={option}>
                 <input type="checkbox" name="support" value={option} checked={support.includes(option)} onChange={event => {
                   const checked = event.target.checked;
                   setSupport(current => checked ? [...current, option] : current.filter(item => item !== option));
                 }} />
-                {candidateSupportOptions[option]}
+                {t(candidateSupportOptions[option])}
               </label>
             ))}
           </fieldset>
         </>}
         {lastStep && <>
-          <label><span>Story <span className="p100-fine">(optional)</span></span>
+          <label><span>{t("Story")} <span className="p100-fine">{t("(optional)")}</span></span>
             <textarea name="story" value={story} disabled={busy} rows={5} maxLength={2000}
-              placeholder="What has kept the child out of school? How would this support help?" onChange={event => setStory(event.target.value)} />
+              placeholder={t("What has kept the child out of school? How would this support help?")} onChange={event => setStory(event.target.value)} />
           </label>
           <details className="p100-story-guide">
-            <summary>Use AI to edit your story</summary>
-            <p>Use the prompt with anonymised notes. Leave out names, schools, addresses and other identifying details. Check the facts before submitting.</p>
-            <textarea ref={promptField} rows={5} readOnly aria-label="AI writing prompt" value={storyPrompt} />
+            <summary>{t("Use AI to edit your story")}</summary>
+            <p>{t("Use the prompt with anonymised notes. Leave out names, schools, addresses and other identifying details. Check the facts before submitting.")}</p>
+            <textarea ref={promptField} rows={5} readOnly aria-label={t("AI writing prompt")} value={t(storyPrompt)} />
             <div className="p100-actions">
-              <button className="p100-text-button" type="button" onClick={() => void copyStoryPrompt()}>Copy prompt</button>
-              <span className="p100-fine" role="status">{promptFeedback}</span>
+              <button className="p100-text-button" type="button" onClick={() => void copyStoryPrompt()}>{t("Copy prompt")}</button>
+              <span className="p100-fine" role="status">{t(promptFeedback)}</span>
             </div>
           </details>
         </>}
-        {error && <p className="p100-error" role="alert">{error}</p>}
+        {error && <p className="p100-error" role="alert">{t(error)}</p>}
         <div className="p100-candidate-actions">
-          {step > 0 && <button className="p100-secondary" type="button" disabled={busy} onClick={() => moveToStep(step - 1)}>Back</button>}
-          <button className="p100-primary" type="submit" disabled={busy}>{busy ? "Submitting…" : lastStep ? "Submit candidate" : "Continue"}</button>
+          {step > 0 && <button className="p100-secondary" type="button" disabled={busy} onClick={() => moveToStep(step - 1)}>{t("Back")}</button>}
+          <button className="p100-primary" type="submit" disabled={busy}>{busy ? t("Submitting…") : lastStep ? t("Submit candidate") : t("Continue")}</button>
         </div>
       </form>
     </section>
@@ -205,6 +209,7 @@ function CandidatePicker<Value extends string>({ label, placeholder, options, va
   value: Value | "";
   onSelect: (value: Value) => void;
 }) {
+  const { t, language } = useProject100Locale();
   const id = useId();
   return (
     <div className="p100-candidate-picker-field">
@@ -212,11 +217,11 @@ function CandidatePicker<Value extends string>({ label, placeholder, options, va
       <Dialog>
         <DialogTrigger asChild>
           <button type="button" className="p100-candidate-picker-trigger" aria-labelledby={`${id}-label ${id}-value`}>
-            <span id={`${id}-value`}>{value ? options[value] : placeholder}</span>
+            <span id={`${id}-value`}>{value ? t(options[value]) : placeholder}</span>
             <ChevronDown size={18} aria-hidden="true" />
           </button>
         </DialogTrigger>
-        <DialogContent className="p100-candidate-picker" aria-describedby={undefined}>
+        <DialogContent className="p100-candidate-picker" aria-describedby={undefined} lang={language} closeLabel={t("Close")}>
           <div className="p100-candidate-picker-inner">
             <DialogTitle>{label}</DialogTitle>
             <ul className="p100-candidate-picker-options">
@@ -224,7 +229,7 @@ function CandidatePicker<Value extends string>({ label, placeholder, options, va
                 <li key={option}>
                   <DialogClose asChild>
                     <button type="button" aria-pressed={value === option} onClick={() => onSelect(option)}>
-                      {options[option]}
+                      {t(options[option])}
                       {value === option && <Check size={18} aria-hidden="true" />}
                     </button>
                   </DialogClose>

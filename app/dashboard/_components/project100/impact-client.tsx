@@ -1,4 +1,5 @@
 "use client";
+import { useProject100Locale } from "./language";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -15,10 +16,10 @@ import { clearImpactReservation } from "@/lib/project100/impact/client-reservati
 import { JoinForm } from "./join-form";
 import { Project100Welcome } from "./welcome";
 import { useProject100Welcome } from "./welcome-state";
+import { memberImpactUrl, useMemberImpact, useProject100Reads } from "./impact-data";
 import {
   impactRequest,
   LoadState,
-  useImpact,
 } from "./shared";
 import { Project100GroupWorkspace, type WorkspaceScreen } from "./group-workspace";
 import { Project100ImpactJourney } from "./impact-journey";
@@ -29,17 +30,20 @@ import "./group-workspace.css";
 export function Project100Impact({
   screen = "overview",
   groupId,
-  contributionId, recordKey,
+  contributionId, recordKey, showJoinWelcome,
 }: {
   screen?: "overview" | "groups" | "group" | "support" | "community" | "certificates" | Project100GroupDetail;
   groupId?: string;
   contributionId?: string;
   recordKey?: RecordKey;
+  showJoinWelcome?: boolean;
 }) {
+  const { t } = useProject100Locale();
   const { member } = useDashboardMember();
   const router = useRouter();
   const pathname = usePathname();
-  const { view, loading, error, reload } = useImpact(groupId, false, screen === "plans");
+  const reads = useProject100Reads();
+  const { view, loading, error, reload } = useMemberImpact(groupId, screen === "plans");
   const isWelcomeEntry = screen === "overview" && !contributionId;
   const welcome = useProject100Welcome(isWelcomeEntry);
   const group = view?.groups.find((g) => g.id === groupId);
@@ -51,8 +55,10 @@ export function Project100Impact({
   const returningToGroup = Boolean(groupPath && (viewingAnotherHome || screen === "groups" || (isWelcomeEntry && welcome.completed === true)));
 
   useEffect(() => {
-    if (returningToGroup && groupPath) router.replace(groupPath);
-  }, [groupPath, returningToGroup, router]);
+    if (!returningToGroup || !groupPath) return;
+    void reads.load(memberImpactUrl(joinedGroupId));
+    router.replace(groupPath);
+  }, [groupPath, joinedGroupId, reads, returningToGroup, router]);
   const workspaceScreen: WorkspaceScreen | null = screen === "overview" || screen === "groups" || screen === "certificates" ? null
     : screen === "group" ? "overview" : screen === "support" ? "contribute" : screen;
 
@@ -60,15 +66,15 @@ export function Project100Impact({
     const navigation = view && !returningToGroup ? getProject100GroupNavigation(pathname, personalGroupId) : null;
     return (
       <>
-        <section className="p100 p100-workspace" aria-label="Project100 group">
+        <section className="p100 p100-workspace" aria-label={t("Project100 group")}>
           <LoadState loading={returningToGroup || (loading && !view)} error={returningToGroup ? "" : error} retry={() => void reload()} />
           {view && !returningToGroup && (group ? (
             <Project100GroupWorkspace screen={workspaceScreen} group={group} view={view} memberId={member.id}
-              reload={reload} recordKey={recordKey} homeGroupPath={navigation?.groupPath} />
+              reload={reload} recordKey={recordKey} homeGroupPath={navigation?.groupPath} showJoinWelcome={showJoinWelcome} />
           ) : (
             <section className="p100-empty" role="alert">
-              <h1>Group not found</h1>
-              <Link href={groupPath ?? `${base}/groups`} className="p100-secondary">{groupPath ? "Go to my community" : "Explore impact groups"}</Link>
+              <h1>{t("Group not found")}</h1>
+              <Link href={groupPath ?? `${base}/groups`} className="p100-secondary">{groupPath ? t("Go to my community") : t("Explore impact groups")}</Link>
             </section>
           ))}
         </section>
@@ -80,7 +86,7 @@ export function Project100Impact({
   return (
     <RouteSection
       className="p100"
-      title={screen === "certificates" ? "Project100 Scholarship Certificate of Service" : "Project100 Scholarship"}
+      title={screen === "certificates" ? t("Project100 Scholarship Certificate of Service") : t("Project100 Scholarship")}
     >
       <LoadState
         loading={(loading && !view) || returningToGroup}
@@ -93,31 +99,28 @@ export function Project100Impact({
           {welcome.completed === null ? (
             <LoadState loading={!welcome.error} error={welcome.error} retry={() => void welcome.load()} />
           ) : (
-            <>
-              {welcome.error && <div className="p100-notice" role="alert">{welcome.error}</div>}
-              <Project100Welcome saving={welcome.saving} onComplete={async findCommunity => {
-                const saved = await welcome.complete();
-                if (saved && findCommunity && !groupPath) router.replace(`${base}/groups`);
-              }} />
-            </>
+            <Project100Welcome error={welcome.error} saving={welcome.saving} onComplete={async findCommunity => {
+              const saved = await welcome.complete();
+              if (saved && findCommunity && !groupPath) router.replace(`${base}/groups`);
+            }} />
           )}
         </>
       )}
       {isWelcomeEntry && view && welcome.completed === true && !joinedGroupId && (
         <section className="p100-panel p100-choice">
-          <h2>From street to school</h2>
-          <p className="p100-muted">Help children who are out of school get back to class, starting in your community.</p>
-          <p className="flex items-center gap-2"><Target size={20} aria-hidden="true" /><strong>Our target this year is 1,000 children.</strong></p>
+          <h2>{t("From street to school")}</h2>
+          <p className="p100-muted">{t("Help children who are out of school get back to class, starting in your community.")}</p>
+          <p className="flex items-center gap-2"><Target size={20} aria-hidden="true" /><strong>{t("Our target this year is 1,000 children.")}</strong></p>
           <Link className="p100-primary" href={`${base}/groups`}>
-            Find my community <ArrowRight size={18} aria-hidden="true" />
+            {t("Find my community")} <ArrowRight size={18} aria-hidden="true" />
           </Link>
         </section>
       )}
       {screen === "overview" && contributionId && (
         <>
           <PaymentReturn key={contributionId} id={contributionId} reload={reload} />
-          {confirmedGift && <Link className="p100-primary" href={journeyRecordHref(confirmedGift.group_id, "contribution", confirmedGift.id)}>View my receipt <ArrowRight size={18} aria-hidden="true" /></Link>}
-          {groupPath && <Link className="p100-secondary" href={groupPath}>Go to my impact group <ArrowRight size={18} aria-hidden="true" /></Link>}
+          {confirmedGift && <Link className="p100-primary" href={journeyRecordHref(confirmedGift.group_id, "contribution", confirmedGift.id)}>{t("View my receipt")} <ArrowRight size={18} aria-hidden="true" /></Link>}
+          {groupPath && <Link className="p100-secondary" href={groupPath}>{t("Go to my impact group")} <ArrowRight size={18} aria-hidden="true" /></Link>}
         </>
       )}
       {view && screen === "groups" && !joinedGroupId && <JoinForm groups={view.groups} />}
@@ -131,6 +134,7 @@ function PaymentReturn({
   id: string;
   reload: () => Promise<void>;
 }) {
+  const { t } = useProject100Locale();
   const [status, setStatus] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(true);
@@ -211,21 +215,21 @@ function PaymentReturn({
       {status === "paid" && <CheckCircle2 size={28} />}
       <h2>
         {status === "paid"
-          ? "Your support is part of the story."
+          ? t("Your support is part of the story.")
           : status === "needs_review"
-            ? "The team is reviewing this contribution."
-            : "Let’s confirm your contribution."}
+            ? t("The team is reviewing this contribution.")
+            : t("Let’s confirm your contribution.")}
       </h2>
       <p>
         {status === "paid"
-          ? "Your payment is confirmed and included in the total for your chosen community."
+          ? t("Your payment is confirmed and included in the total for your chosen community.")
           : status === "needs_review"
-            ? "This amount is excluded from available support while the payment is reviewed."
-            : "Returning from checkout does not confirm payment. We’ll check it securely before adding it to the group total."}
+            ? t("This amount is excluded from available support while the payment is reviewed.")
+            : t("Returning from checkout does not confirm payment. We’ll check it securely before adding it to the group total.")}
       </p>
       {error && (
         <p className="p100-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       {status !== "paid" && status !== "needs_review" && (
@@ -238,7 +242,7 @@ function PaymentReturn({
           className="p100-secondary"
           disabled={busy}
         >
-          {busy ? "Checking payment…" : "Check payment status"}
+          {busy ? t("Checking payment…") : t("Check payment status")}
         </button>
       )}
     </section>

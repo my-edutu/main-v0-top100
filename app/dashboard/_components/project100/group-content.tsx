@@ -1,10 +1,10 @@
 "use client";
+import { useProject100Locale } from "./language";
 import { useState } from "react";
 import Image from "@/components/safe-image";
 import { Camera, CheckCircle2, Trash2 } from "lucide-react";
 import type { ImpactGroup, ImpactView } from "@/lib/project100/impact/types";
-import { impactMoney } from "@/lib/project100/impact/types";
-import { impactRequest, shortDate } from "./shared";
+import { impactRequest } from "./shared";
 import { UpdateComposer } from "./update-composer";
 
 type GroupPanel = "plan" | "supporters" | "updates";
@@ -24,16 +24,17 @@ export function GroupContent({
   panel?: GroupPanel;
   reload: () => Promise<void>;
 }) {
+  const { t, money, date } = useProject100Locale();
   const [selected, setSelected] = useState("plan");
   const tab = panel ?? selected;
   const tabs = [
-    { id: "plan", label: "The plan" },
-    { id: "supporters", label: "Our supporters" },
-    { id: "updates", label: "Impact journal" },
+    { id: "plan", label: t("The plan") },
+    { id: "supporters", label: t("Our supporters") },
+    { id: "updates", label: t("Impact journal") },
   ];
   return (
     <div>
-      {!panel && <div className="p100-tabs" role="tablist" aria-label="Explore your group">
+      {!panel && <div className="p100-tabs" role="tablist" aria-label={t("Explore your group")}>
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -80,35 +81,34 @@ export function GroupContent({
             {!panel && <div className="p100-section-intro">
               <div>
                 <span className="p100-kicker">
-                  From a shared goal to a local difference
+                  {t("From a shared goal to a local difference")}
                 </span>
-                <h2>What we’re working towards</h2>
+                <h2>{t("What we’re working towards")}</h2>
               </div>
               <p className="p100-muted">
-                Plans show what’s needed. The delivery record shows what your
-                community has made possible.
+                {t("Plans show what’s needed. The delivery record shows what your community has made possible.")}
               </p>
             </div>}
             {!view.projects.length ? (
               <div className="p100-empty">
-                <p>No local plans have been published yet.</p>
+                <p>{t("No local plans have been published yet.")}</p>
               </div>
             ) : (
               view.projects.map((project) => (
                 <article key={project.id} className="p100-project">
                   <div className="p100-project-heading">
                     <span className={`p100-status ${project.status}`}>
-                      {project.status}
+                      {t(project.status)}
                     </span>
                     <span className="p100-muted">
-                      Budget ·{" "}
-                      {impactMoney(project.target_minor, project.currency)}
+                      {t("Budget ·")}{" "}
+                      {money(project.target_minor, project.currency)}
                     </span>
                   </div>
                   <h3>{project.title}</h3>
                   <p>{project.description}</p>
                   <details>
-                    <summary>See the plan and budget breakdown</summary>
+                    <summary>{t("See the plan and budget breakdown")}</summary>
                     <p className="p100-whitespace">{project.plan}</p>
                   </details>
                 </article>
@@ -116,12 +116,12 @@ export function GroupContent({
             )}
             <div className="p100-section-intro">
               <div>
-                <h3>Delivery record</h3>
+                <h3>{t("Delivery record")}</h3>
               </div>
             </div>
             {!view.spending.length ? (
               <p className="p100-empty-line">
-                No deliveries have been recorded yet.
+                {t("No deliveries have been recorded yet.")}
               </p>
             ) : (
               <ul className="p100-delivery-list">
@@ -131,10 +131,10 @@ export function GroupContent({
                     <div>
                       <h3>{s.description}</h3>
                       <p>
-                        {impactMoney(s.amount_minor, s.currency)} ·{" "}
-                        {shortDate(s.created_at)}
+                        {money(s.amount_minor, s.currency)} ·{" "}
+                        {date(s.created_at)}
                       </p>
-                      {admin && s.evidence && <p>Evidence: {s.evidence}</p>}
+                      {admin && s.evidence && <p>{t("Evidence:")} {s.evidence}</p>}
                     </div>
                   </li>
                 ))}
@@ -147,18 +147,17 @@ export function GroupContent({
             {!panel && <div className="p100-section-intro">
               <div>
                 <span className="p100-kicker">
-                  Different people. One shared purpose.
+                  {t("Different people. One shared purpose.")}
                 </span>
-                <h2>The people behind the progress</h2>
+                <h2>{t("The people behind the progress")}</h2>
               </div>
               <p className="p100-muted">
-                Latest 100 confirmed contributions. Organisation support is
-                credited to the organisation; anonymous choices are respected.
+                {t("Latest 100 confirmed contributions. Organisation support is credited to the organisation; anonymous choices are respected.")}
               </p>
             </div>}
             {!view.supporters.length ? (
               <div className="p100-empty">
-                <p>No confirmed contributions yet.</p>
+                <p>{t("No confirmed contributions yet.")}</p>
               </div>
             ) : (
               <ul className="p100-supporter-list">
@@ -168,13 +167,13 @@ export function GroupContent({
                       {s.display_name.charAt(0)}
                     </span>
                     <div>
-                      <h3>{s.display_name}</h3>
+                      <h3>{s.display_name === "Anonymous supporter" ? t("Anonymous supporter") : s.display_name}</h3>
                       <p>
-                        Supported {group.state ?? group.country} ·{" "}
-                        {shortDate(s.paid_at)}
+                        {t("Supported {location}", { location: t(group.state ?? group.country) })} ·{" "}
+                        {date(s.paid_at)}
                       </p>
                     </div>
-                    <strong>{impactMoney(s.amount_minor, s.currency)}</strong>
+                    <strong>{money(s.amount_minor, s.currency)}</strong>
                   </li>
                 ))}
               </ul>
@@ -187,13 +186,12 @@ export function GroupContent({
               <div>
                 <span className="p100-kicker">
                   <Camera size={15} />
-                  Small moments. Lasting impact.
+                  {t("Small moments. Lasting impact.")}
                 </span>
-                <h2>A journal we build together</h2>
+                <h2>{t("A journal we build together")}</h2>
               </div>
               <p className="p100-muted">
-                Updates from the Project100 team and your group. Share school
-                visits, progress and the moments that matter.
+                {t("Updates from the Project100 team and your group. Share school visits, progress and the moments that matter.")}
               </p>
             </div>}
             {!panel && (admin || view.membership?.group_id === group.id) && (
@@ -201,7 +199,7 @@ export function GroupContent({
             )}
             {!view.updates.length ? (
               <div className="p100-empty">
-                <p>No impact updates yet.</p>
+                <p>{t("No impact updates yet.")}</p>
               </div>
             ) : (
               <div className="p100-journal">
@@ -220,12 +218,12 @@ export function GroupContent({
                     <div>
                       {u.image_unavailable && (
                         <p className="p100-fine">
-                          This photo is temporarily unavailable.
+                          {t("This photo is temporarily unavailable.")}
                         </p>
                       )}
                       <div className="p100-entry-meta">
                         <span>
-                          {u.author_name} · {shortDate(u.created_at)}
+                          {u.author_name} · {date(u.created_at)}
                         </span>
                         {(admin || u.author_id === memberId) && (
                           <DeleteUpdate
@@ -256,6 +254,7 @@ function DeleteUpdate({
   admin: boolean;
   reload: () => Promise<void>;
 }) {
+  const { t } = useProject100Locale();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [confirm, setConfirm] = useState(false);
@@ -290,28 +289,28 @@ function DeleteUpdate({
             onClick={() => setConfirm(false)}
             disabled={busy}
           >
-            Keep
+            {t("Keep")}
           </button>
           <button
             className="p100-text-button"
             onClick={() => void remove()}
             disabled={busy}
           >
-            {busy ? "Removing…" : "Remove update"}
+            {busy ? t("Removing…") : t("Remove update")}
           </button>
         </div>
       ) : (
         <button
           className={admin ? "p100-icon-button" : "p100-text-button"}
-          aria-label="Remove update"
+          aria-label={t("Remove update")}
           onClick={() => setConfirm(true)}
         >
-          {admin ? <Trash2 size={16} aria-hidden="true" /> : "Remove"}
+          {admin ? <Trash2 size={16} aria-hidden="true" /> : t("Remove")}
         </button>
       )}
       {error && (
         <p role="alert" className="p100-error">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>
