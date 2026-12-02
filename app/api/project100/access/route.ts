@@ -5,9 +5,8 @@ import { getClientIdentifier, rateLimitResponse } from "@/lib/rate-limit";
 import { isTrustedRequestOrigin } from "@/lib/security/same-origin";
 import { readLimitedBody, RequestBodyTooLarge } from "@/lib/http/read-limited-body";
 import { project100Path } from "@/lib/project100/impact/navigation";
-import { SITE_URL } from "@/lib/site";
 import { createAdminClient } from "@/lib/supabase/server";
-import { isProject100Token, project100GuestCookie, project100JoinPath, project100ReturnPath } from "@/lib/project100/guest-access";
+import { isProject100Token, project100GuestCookie, project100JoinUrl, project100ReturnPath } from "@/lib/project100/guest-access";
 import { newProject100Token, project100CookieOptions, project100PrivateHeaders, project100TokenHash } from "@/lib/project100/guest-server";
 
 export const runtime = "nodejs";
@@ -68,8 +67,7 @@ export async function POST(request: NextRequest) {
 
     // Match the configured checkout callback host so the host-only guest
     // cookie is also available when Bachs returns the supporter.
-    const origin = process.env.NODE_ENV === "production" ? (process.env.NEXT_PUBLIC_SITE_URL || SITE_URL) : request.nextUrl.origin;
-    const link = new URL(project100JoinPath, origin);
+    const link = project100JoinUrl(request.nextUrl.origin);
     const next = project100ReturnPath(entry.next);
     if (next !== project100Path) link.searchParams.set("next", next);
     const french = entry.language === "fr";

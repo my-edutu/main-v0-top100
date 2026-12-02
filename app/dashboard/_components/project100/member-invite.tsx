@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Check, Copy, Share2 } from "lucide-react";
 import Image from "@/components/safe-image";
-import { isProject100Token, project100JoinPath } from "@/lib/project100/guest-access";
+import { isProject100Token, project100JoinUrl } from "@/lib/project100/guest-access";
 import { useProject100Locale } from "./language";
 import { impactRequest, ImpactRequestError } from "./shared";
 
@@ -16,7 +16,7 @@ export function MemberInvite({ preview }: { preview?: boolean }) {
   const pending = useRef(false);
 
   async function resolveLink() {
-    const url = new URL(project100JoinPath, window.location.origin);
+    const url = project100JoinUrl(window.location.origin);
     if (language === "fr") url.searchParams.set("lang", "fr");
     if (preview) return url.href;
     let current = invite;

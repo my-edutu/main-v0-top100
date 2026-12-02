@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), getSession: vi.fn(), limit: vi.fn(), send: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ rpc: mocks.rpc }) }));
@@ -10,7 +10,7 @@ vi.mock("@/lib/email/send", () => ({ sendTransactionalEmail: mocks.send }));
 import { POST as access } from "@/app/api/project100/access/route";
 import { GET as account, PATCH as patchAccount } from "@/app/api/member/project100/account/route";
 import { GET as top100Profile } from "@/app/api/member/me/route";
-import { project100GuestCookie, project100ReturnPath } from "@/lib/project100/guest-access";
+import { project100GuestCookie, project100JoinUrl, project100ReturnPath } from "@/lib/project100/guest-access";
 import { getProject100Session, project100TokenHash } from "@/lib/project100/guest-server";
 
 const origin = "https://top100afl.com";
@@ -27,6 +27,26 @@ function request(path: string, options: { body?: unknown; method?: string; cooki
     body: options.body ? JSON.stringify(options.body) : undefined,
   });
 }
+
+describe("Project100 invitation URLs", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    ["http://localhost:3000", "https://www.top100afl.com"],
+    ["https://unrelated.example", "https://www.top100afl.com"],
+    ["https://top100afl.com/", "https://top100afl.com"],
+    ["https://www.top100afl.com", "https://www.top100afl.com"],
+  ])("uses a public Top100 domain in production when configured with %s", (configured, expected) => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", configured);
+    expect(project100JoinUrl("http://localhost:3000").href).toBe(expected + "/project100/join");
+  });
+
+  it("keeps development invites on the preview server", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    expect(project100JoinUrl("http://localhost:3000").href).toBe("http://localhost:3000/project100/join");
+  });
+});
 
 describe("Project100 referral and account routes", () => {
   beforeEach(() => {

@@ -1,6 +1,15 @@
 import { project100Path } from "./impact/navigation";
 
 export const project100JoinPath = "/project100/join";
+
+export function project100JoinUrl(currentOrigin: string) {
+  if (process.env.NODE_ENV !== "production") return new URL(project100JoinPath, currentOrigin);
+  // Keep the configured public alias for the host-only guest session cookie.
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
+  const origin = configured === "https://top100afl.com" ? configured : "https://www.top100afl.com";
+  return new URL(project100JoinPath, origin);
+}
+
 export const project100SignInPath = `${project100JoinPath}?mode=sign-in`;
 export const project100GuestCookie = process.env.NODE_ENV === "production"
   ? "__Host-top100-project100" : "top100-project100";
