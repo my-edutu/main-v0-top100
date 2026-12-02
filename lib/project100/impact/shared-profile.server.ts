@@ -13,5 +13,5 @@ export async function readSharedProfile(key: string): Promise<ImpactProfileData 
   const stories = await Promise.all(rows.map(async ({ image_path, ...story }) => ({
     ...story, image_url: image_path ? await signedMediaUrl("project100-images", image_path, 300).catch(() => null) : null,
   })));
-  return { name: data.name, avatar: data.avatar, community: data.community, children: data.children, stories };
+  return { name: data.name, bio: data.bio, avatar: data.avatar, community: data.community, children: data.children, stories };
 }

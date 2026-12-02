@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { matchNigeriaState } from "./grouping";
 
+export const impactBioLimit = 400;
+export const impactBioPatch = z.strictObject({ bio: z.string().trim().max(impactBioLimit) });
+
 const uuid = z.guid();
 export const currencySchema = z.enum(["NGN", "USD"]);
 export const impactAmountSchema = z

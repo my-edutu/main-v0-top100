@@ -5,7 +5,7 @@ import { canAttendFestival } from '@/lib/festival/config'
 import { festivalResponseSubmissionSchema } from '@/lib/festival/response-submission'
 import { nigeriaState } from '@/lib/awards/locations'
 import { isImpactDestination, type ImpactView } from '@/lib/project100/impact/types'
-import { joinSchema } from '@/lib/project100/impact/validation'
+import { impactBioPatch, joinSchema } from '@/lib/project100/impact/validation'
 import { isProject100Language } from '@/lib/project100/locale'
 import { androidCheckoutRejection, isAndroidPlayRequest } from '@/lib/play-distribution'
 import { memberAssistanceAction } from '@/lib/awards/delivery/assistance'
@@ -942,10 +942,15 @@ export async function handleDemoMemberRequest(
     case 'project100': {
       if (path.join('/') === 'project100/impact/profile') {
         if (!store.project100Membership) return json({ message: 'Choose your community first.' }, 409)
-        if (request.method === 'POST') store.project100ProfileKey ??= randomUUID()
-        else if (request.method === 'DELETE') delete store.project100ProfileKey
-        else if (request.method !== 'GET') return json({ message: 'Method not allowed.' }, 405)
-        return json({ key: store.project100ProfileKey ?? null })
+        if (request.method === 'PATCH') {
+          const patch = impactBioPatch.safeParse(await readBody(request))
+          if (!patch.success) return json({ message: 'Invalid bio.' }, 400)
+          if (!saveProject100Preview(store, patch.data)) return json({ message: project100PreviewSaveError }, 503)
+        } else if (request.method === 'POST' || request.method === 'DELETE') {
+          const profileKey = request.method === 'POST' ? store.project100ProfileKey ?? randomUUID() : null
+          if (!saveProject100Preview(store, { profileKey })) return json({ message: project100PreviewSaveError }, 503)
+        } else if (request.method !== 'GET') return json({ message: 'Method not allowed.' }, 405)
+        return json({ key: store.project100ProfileKey ?? null, bio: store.project100ImpactBio ?? '' })
       }
       if (path.length === 3 && path[1] === 'impact' && path[2] === 'community') {
         const { demoProject100Community } = await import('./project100-community')

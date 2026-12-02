@@ -16,3 +16,9 @@
 .impact-portrait-stories article img { width:100%; max-height:420px; object-fit:contain; border-radius:14px; background:#f7f6ef; }
 .impact-portrait-stories time { font-size:.8rem; color:#676b62; }
 .impact-portrait-stories article p { overflow-wrap:anywhere; white-space:pre-line; }
+.impact-portrait-bio { display:grid; gap:.5rem; padding:0 clamp(16px,4vw,28px) clamp(16px,4vw,28px); }
+.impact-portrait-bio > p { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.55; }
+.impact-portrait-bio > button { justify-self:start; text-decoration:underline; text-underline-offset:3px; }
+.impact-portrait-bio form { display:grid; gap:.55rem; }
+.impact-portrait-bio label { font-weight:600; }
+.impact-portrait-bio textarea { width:100%; resize:vertical; background:white; padding:.75rem; border:1px solid #a4aa99; border-radius:10px; }

@@ -12,6 +12,8 @@ const previewStateSchema = z.object({
     residence_country: z.string(),
     residence_state: z.string().nullable(),
   }).optional(),
+  bio: z.string().optional(),
+  profileKey: z.guid().nullable().optional(),
   language: z.enum(project100Languages).nullish(),
   payments: z.array(z.object({
     key: z.guid(),
@@ -34,6 +36,8 @@ export const project100PreviewSaveError = 'Could not save the local Project100 p
 
 function currentState(store: DemoDashboardStore): Project100PreviewState {
   return {
+    bio: store.project100ImpactBio,
+    profileKey: store.project100ProfileKey,
     membership: store.project100Membership,
     payments: store.project100Payments,
     language: store.profile.project100Language,
@@ -64,6 +68,8 @@ export function restoreProject100Preview(
   }
 
   if (state) {
+    store.project100ProfileKey = state.profileKey ?? undefined
+    store.project100ImpactBio = state.bio
     store.project100Membership = state.membership
     store.project100Payments = state.payments
     store.profile.project100Language = state.language
@@ -81,6 +87,8 @@ export function saveProject100Preview(store: DemoDashboardStore, changes: Partia
     console.warn('[project100-preview] Could not save local state')
     return false
   }
+  store.project100ProfileKey = next.profileKey ?? undefined
+  store.project100ImpactBio = next.bio
   store.project100Membership = next.membership
   store.project100Payments = next.payments
   store.profile.project100Language = next.language

@@ -23,6 +23,7 @@ type GuestProfile = {
   id: string;
   email: string;
   full_name: string;
+  avatar_url: string | null;
   membership_status: "pending";
   notification_prefs: Record<string, unknown>;
   created_at: string;

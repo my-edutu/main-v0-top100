@@ -7,11 +7,11 @@ import "./impact-profile.css";
 
 export type ProfileStory = { id: string; caption: string; image_url: string | null; created_at: string };
 export type ImpactProfileData = {
-  name: string; avatar: string | null; community: string; children: number | null; stories: ProfileStory[];
+  name: string; bio: string; avatar: string | null; community: string; children: number | null; stories: ProfileStory[];
 };
 
-export function ImpactProfile({ profile, language, actions, storyAction, goalUnavailable }: {
-  profile: ImpactProfileData; language: Project100Language; actions?: ReactNode; storyAction?: ReactNode; goalUnavailable?: boolean;
+export function ImpactProfile({ profile, language, actions, storyAction, bioEditor, goalUnavailable }: {
+  profile: ImpactProfileData; language: Project100Language; actions?: ReactNode; bioEditor?: ReactNode; storyAction?: ReactNode; goalUnavailable?: boolean;
 }) {
   const { t, number, date } = project100Locales[language];
   return <div className="impact-portrait">
@@ -20,6 +20,9 @@ export function ImpactProfile({ profile, language, actions, storyAction, goalUna
         <MemberAvatar src={profile.avatar} initials={initialsFromName(profile.name)} size={64} />
         <div><h2>{profile.name}</h2><p>{t("Project100 community · {place}", { place: t(profile.community) })}</p></div>
       </div>
+      {(profile.bio || bioEditor) && <div className="impact-portrait-bio">
+        {bioEditor ?? <p>{profile.bio}</p>}
+      </div>}
       <div className="impact-portrait-goal">
         <div><h3>{t("Community school goal")}</h3>
           {profile.children === null ? <p>{t(goalUnavailable ? "The community goal is unavailable." : "No goal set yet.")}</p>

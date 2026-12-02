@@ -37,6 +37,7 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
       "20261202083558_project100_guest_funding_hardening.sql",
       "20261202105716_project100_impact_profiles.sql",
       "20261202110611_project100_optional_guest_referrals.sql",
+      "20261202111429_project100_impact_bio.sql",
     ]) {
       await pool!.query(readFileSync(`supabase/migrations/${migration}`, "utf8"));
     }
@@ -290,8 +291,13 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
     await pool!.query("update project100_support_memberships set share_key=$1 where member_id=$2", [key, amara]);
     await pool!.query(`insert into project100_support_updates(group_id,author_id,author_name,caption,public_story)
       values ($1,$3,'Author','Public visit',true),($2,$3,'Author','Other community',true)`, [group, other, amara]);
+    expect((await shared()).bio).toBe("");
+    await pool!.query("update project100_support_memberships set impact_bio=$2 where member_id=$1", [amara, "I help children return to school."]);
+    await pool!.query("update profiles set avatar_url=$2 where id=$1", [amara, "/member-photo.jpg"]);
     const profile = await shared();
-    expect(Object.keys(profile).sort()).toEqual(["avatar", "children", "community", "name", "stories"]);
+    expect(profile.bio).toBe("I help children return to school.");
+    expect(profile.avatar).toBe("/member-photo.jpg");
+    expect(Object.keys(profile).sort()).toEqual(["avatar", "bio", "children", "community", "name", "stories"]);
     expect(profile.name).toBe("Amara");
     expect(profile.children).toBe(12);
     expect(profile.stories.map((story: { caption: string }) => story.caption)).toEqual(["Public visit"]);
