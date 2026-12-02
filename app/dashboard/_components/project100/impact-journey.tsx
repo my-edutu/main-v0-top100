@@ -11,6 +11,7 @@ import {
   type JourneyEntry, type RecordKey,
 } from "@/lib/project100/impact/records";
 import type { ImpactView } from "@/lib/project100/impact/types";
+import { Project100CertificateButton } from "./certificate-button";
 import { impactRequest, LoadState } from "./shared";
 
 export function Project100ImpactJourney({ groupPath, view, recordKey, serviceOnly = false }: {
@@ -100,7 +101,7 @@ function RecordCard({ entry, groups, expanded = false }: { entry: JourneyEntry; 
       {expanded && <p className="p100-fine">{t("Record reference")} <span className="p100-record-reference">{id}</span></p>}
       <div className="p100-journey-actions">
         {receipt && <a className="p100-secondary" href={documentHref("receipt", entry.source, id)}>{t("Download receipt")}</a>}
-        {certificate && <a className="p100-secondary" href={documentHref("certificate", entry.source, id)}>{t("Download certificate")}</a>}
+        {certificate && <Project100CertificateButton className="p100-secondary" source={entry.source} id={id} />}
         {!expanded && <Link className="p100-back" href={journeyRecordHref(group_id, entry.source, id)}>{t("View record")}</Link>}
       </div>
       {expanded && !contribution && !certificate && <p className="p100-fine">{t("A certificate becomes available after Project100 verifies delivered support.")}</p>}

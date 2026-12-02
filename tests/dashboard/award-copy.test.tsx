@@ -78,6 +78,12 @@ describe('award payment copy', () => {
     expect(options).toContain('bg-[#211C24]')
     expect(options).toContain('text-white')
     expect(options).toContain('href="/dashboard/me/award/delivery"')
-    expect(options).toContain('href="/api/member/award-certificate"')
+  })
+
+  it('opens certificate actions before navigating to the PDF', () => {
+    const options = renderToStaticMarkup(<AwardOptions />)
+
+    expect(options).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>.*View certificate/)
+    expect(options).not.toContain('href="/api/member/award-certificate"')
   })
 })

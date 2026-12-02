@@ -2,11 +2,12 @@
 
 import Link from 'next/link'
 import Image from '@/components/safe-image'
-import { ArrowRight, Download, Medal, ScrollText } from 'lucide-react'
+import { ArrowRight, Eye, Medal, ScrollText } from 'lucide-react'
 import { awardCertificateDownloadPath } from '@/lib/award-certificates/download'
 import { project100Path } from '@/lib/project100/impact/navigation'
 import { awardLettersPath, canCreateAwardLetters, letterOptions } from '../_lib/award-letters'
 import { useDashboardMember } from '../_providers/dashboard-member'
+import { CertificateDialog } from './certificate-dialog'
 
 const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2'
 
@@ -47,9 +48,8 @@ const letterBanners = [
     href: awardCertificateDownloadPath,
     surface: 'bg-[linear-gradient(108deg,#AFE6D4_0%,#C9EDE1_57%,#E6F6EF_100%)] text-[#173830]',
     artwork: '/illustrations/promo-award.svg',
-    description: 'Download your personalized Top100 Africa Future Leaders certificate.',
-    action: 'Download certificate',
-    download: true,
+    description: 'Your personalized Top100 Africa Future Leaders certificate.',
+    action: 'View certificate',
   },
   {
     title: 'Project100 Scholarship Certificate of Service',
@@ -99,29 +99,34 @@ export function AwardLetterCards() {
       <div className="mt-4 grid gap-3 sm:gap-4">
         {banners.map(banner => {
           const { title, href, surface, artwork, description, action } = banner
-          const download = 'download' in banner && banner.download
-          const Card = download ? 'a' : Link
-          const ActionIcon = download ? Download : ArrowRight
-          return (
-            <Card
-              key={href}
-              href={href}
-              download={download || undefined}
-              prefetch={href === project100Path ? true : undefined}
-              className={`group relative isolate grid min-h-[172px] min-w-0 grid-cols-[minmax(0,1fr)_minmax(76px,30%)] items-center overflow-hidden rounded-[24px] px-4 py-5 sm:min-h-[205px] sm:grid-cols-[minmax(0,1fr)_minmax(130px,33%)] sm:px-8 sm:py-6 ${surface} ${focus}`}
-            >
-              <div className="relative z-10 min-w-0">
-                <h2 className="text-lg font-bold leading-tight tracking-tight sm:text-[1.65rem]">{title}</h2>
-                <p className="mt-2 max-w-md text-sm leading-5 sm:text-base sm:leading-6">{description}</p>
+          const isCertificate = href === awardCertificateDownloadPath
+          const ActionIcon = isCertificate ? Eye : ArrowRight
+          const Title = isCertificate ? 'span' : 'h2'
+          const Description = isCertificate ? 'span' : 'p'
+          const cardClass = `group relative isolate grid min-h-[172px] min-w-0 grid-cols-[minmax(0,1fr)_minmax(76px,30%)] items-center overflow-hidden rounded-[24px] px-4 py-5 text-left sm:min-h-[205px] sm:grid-cols-[minmax(0,1fr)_minmax(130px,33%)] sm:px-8 sm:py-6 ${surface} ${focus}`
+          const cardContent = (
+            <>
+              <span className="relative z-10 min-w-0">
+                <Title className="block text-lg font-bold leading-tight tracking-tight sm:text-[1.65rem]">{title}</Title>
+                <Description className="mt-2 block max-w-md text-sm leading-5 sm:text-base sm:leading-6">{description}</Description>
                 <span className="mt-4 inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold leading-tight text-[#171412] sm:gap-2 sm:px-4 sm:text-sm">
                   {action}
                   <ActionIcon size={15} className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
                 </span>
-              </div>
-              <div className="pointer-events-none absolute inset-y-1 right-0 w-[29%] sm:inset-y-0 sm:right-3 sm:w-[34%]" aria-hidden="true">
+              </span>
+              <span className="pointer-events-none absolute inset-y-1 right-0 w-[29%] sm:inset-y-0 sm:right-3 sm:w-[34%]" aria-hidden="true">
                 <Image src={artwork} alt="" fill sizes="(max-width: 639px) 29vw, 305px" className="object-contain motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.04]" />
-              </div>
-            </Card>
+              </span>
+            </>
+          )
+          return isCertificate ? (
+            <CertificateDialog key={href} href={href} title={title}>
+              <button type="button" className={cardClass} aria-label={`${action} · ${title}`}>{cardContent}</button>
+            </CertificateDialog>
+          ) : (
+            <Link key={href} href={href} prefetch={href === project100Path ? true : undefined} className={cardClass}>
+              {cardContent}
+            </Link>
           )
         })}
       </div>
