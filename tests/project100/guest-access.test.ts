@@ -36,9 +36,17 @@ describe("Project100 referral and account routes", () => {
     mocks.send.mockResolvedValue({ ok: true });
   });
 
-  it("requires a referral for new guests and sends a verification link without storing its secret", async () => {
+  it.each([undefined, ""])("requests verification when a guest joins without a code (%s)", async referral => {
+    mocks.rpc.mockResolvedValueOnce({ data: "send", error: null });
+    const result = await access(request("/api/project100/access", { body: { action: "join", email, name: "Project100 Guest", referral } }));
+    expect(result.status).toBe(200);
+    expect(mocks.rpc).toHaveBeenCalledWith("project100_begin_guest_link", expect.objectContaining({ p_referral: null }));
+    expect(mocks.send).toHaveBeenCalledOnce();
+  });
+
+  it("validates a supplied referral and sends a verification link without storing its secret", async () => {
     const route = "/api/project100/access";
-    expect((await access(request(route, { body: { action: "join", email, name: "Project100 Guest" } }))).status).toBe(400);
+    expect((await access(request(route, { body: { action: "join", email, name: "Project100 Guest", referral: "malformed" } }))).status).toBe(400);
     const join = { action: "join", email: "GUEST@example.test", name: "Project100 Guest", referral };
     mocks.rpc.mockResolvedValueOnce({ data: "invalid_referral", error: null });
     expect((await access(request(route, { body: join }))).status).toBe(403);

@@ -24,7 +24,8 @@ export async function demoProject100Updates(request: NextRequest, store: DemoDas
       const id = randomUUID();
       updates.unshift({
         photo,
-        membersOnly: journeyPhoto,
+        membersOnly: journeyPhoto && form.get("publicStoryPermission") !== "confirmed",
+        publicStory: form.get("publicStoryPermission") === "confirmed",
         update: {
           id, group_id: groupId, author_id: memberId, author_name: store.profile.name,
           caption, image_url: photo ? `${endpoint}?id=${id}` : null,

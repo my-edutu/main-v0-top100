@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "@/components/safe-image";
 import type { ImpactGroup, ImpactView } from "@/lib/project100/impact/types";
 import { useDashboardMember } from "../../_providers/dashboard-member";
+import { initialsFromName } from "@/lib/groups/types";
 import { MemberAvatar } from "../member-avatar";
 import { GroupContent } from "./group-content";
 import { Totals } from "./shared";
@@ -62,7 +63,7 @@ export function CommunityPeople({ group, groupPath, names, overview = false }: {
     </>
   );
   return (
-    <section className="p100-panel p100-community-section" aria-label={t("Community members")}>
+    <section className="p100-member-directory" aria-label={t("Community members")}>
       {overview && (
         <div className="p100-community-section-heading">
           <h2>{t("People in your group")}</h2>
@@ -70,22 +71,26 @@ export function CommunityPeople({ group, groupPath, names, overview = false }: {
         </div>
       )}
       {member.project100Guest ? (
-        <div className="p100-home-card p100-community-profile">{profile}</div>
+        <div className="p100-directory-row">{profile}</div>
       ) : (
-        <Link href="/dashboard/me/profile" className="p100-home-card p100-community-profile">
+        <Link href="/dashboard/me/profile" className="p100-directory-row">
           {profile}
           <span className="p100-home-chevron" aria-hidden="true" />
         </Link>
       )}
       {visibleNames.length > 0 ? (
-        <ul className="p100-people" aria-label={t("Other members with public profiles")}>
-          {visibleNames.map((name, index) => <li key={`${name}-${index}`}>{name}</li>)}
+        <ul className="p100-directory-list" aria-label={t("Other members with public profiles")}>
+          {visibleNames.map((name, index) => <li className="p100-directory-row" key={`${name}-${index}`}>
+            <MemberAvatar initials={initialsFromName(name)} />
+            <span>{name}</span>
+          </li>)}
         </ul>
       ) : (
         <p className="p100-muted">{group.members === 1
           ? t("You’re the first member.")
           : t("Other members’ names appear when they share a public profile.")}</p>
       )}
+      {!overview && <Link className="p100-secondary justify-self-start" href={`${groupPath}/invite`}>{t("Invite someone")}</Link>}
     </section>
   );
 }

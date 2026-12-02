@@ -16,6 +16,17 @@ export const supabase = createBrowserClient(
   supabaseUrl,
   supabaseAnonKey,
   {
+    global: {
+      fetch(input, init) {
+        const url = new URL(input instanceof Request ? input.url : input.toString(), supabaseUrl)
+        const passwordGrant = url.pathname.endsWith('/auth/v1/token') && url.searchParams.get('grant_type') === 'password'
+        if (!passwordGrant && !url.pathname.endsWith('/auth/v1/logout')) return fetch(input, init)
+
+        const timeout = AbortSignal.timeout(20_000)
+        const upstream = init?.signal ?? (input instanceof Request ? input.signal : undefined)
+        return fetch(input, { ...init, signal: upstream ? AbortSignal.any([upstream, timeout]) : timeout })
+      },
+    },
     cookies: {
       get(name: string) {
         if (!isBrowser) return null

@@ -43,7 +43,7 @@ export function Project100ImpactJourney({ groupPath, view, recordKey, serviceOnl
     <section className="p100-panel p100-choice">
       <h2>{t(recordKey.source === "contribution" ? "Receipt unavailable" : "Record unavailable")}</h2>
       <p className="p100-muted">{t("We couldn’t find this record in your impact history.")}</p>
-      <Link className="p100-primary" href={`${groupPath}/journey`}>{t("View my impact records")}</Link>
+      <Link className="p100-primary" href={`${groupPath}/history`}>{t("View my impact records")}</Link>
     </section>
   );
 

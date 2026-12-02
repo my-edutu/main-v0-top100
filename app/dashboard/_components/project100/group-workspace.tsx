@@ -18,6 +18,8 @@ import { Project100CommunityReminders } from "./community-reminders";
 import { Project100CommunityTools } from "./community-tools";
 import { ContributionForm } from "./contribution-form";
 import { CommunityActivity, CommunityFunding, CommunityJoinWelcome, CommunityPeople, CommunityShortcut } from "./group-community";
+import { MyImpactProfile } from "./my-impact-profile";
+import { MemberInvite } from "./member-invite";
 import { GroupContent } from "./group-content";
 import { Project100JourneyPhotos } from "./journey-photos";
 import { Project100ImpactJourney } from "./impact-journey";
@@ -68,7 +70,7 @@ export function Project100GroupWorkspace({ screen, group, view, memberId, reload
     const [suffix, backLabel] = tab === "community" ? ["/community", "Back to community"]
       : tab === "contribute" ? ["/support", "Back to Give"]
       : ["", "Back to overview"];
-    const back = isRecord ? { href: `${groupPath}/journey`, label: t("All impact records") }
+    const back = isRecord ? { href: `${groupPath}/history`, label: t("All impact records") }
       : visitingAnotherGroup ? { href: overviewPath, label: t("Back to my community") }
       : { href: `${groupPath}${suffix}`, label: t(backLabel) };
 
@@ -85,8 +87,8 @@ export function Project100GroupWorkspace({ screen, group, view, memberId, reload
 
     return (
       <>
-        <Project100DetailHeading back={back} title={t(isContributionRecord ? "Contribution receipt" : title)}
-          location={screen === "candidate" || isContributionRecord ? undefined : location} />
+        <Project100DetailHeading back={back} title={t(isContributionRecord ? "Contribution receipt" : isRecord ? "Candidate referral" : title)}
+          location={screen === "candidate" || screen === "journey" || isContributionRecord ? undefined : location} />
         <GroupDetail screen={screen} group={group} view={view} memberId={memberId} reload={reload} recordKey={recordKey} />
       </>
     );
@@ -149,15 +151,15 @@ export function Project100GroupWorkspace({ screen, group, view, memberId, reload
           <h2 id="p100-overview-shortcuts">{t("Explore the group")}</h2>
           <div className="p100-overview-shortcut-grid" data-photo-shortcut={isOwnGroup}>
             <OverviewShortcut href={`${groupPath}/plans`} title={t("Impact report")} illustration={artwork.overview} />
-            <OverviewShortcut href={`${groupPath}/support`} title={t("Contribute")} illustration={artwork.contribute} />
+            <OverviewShortcut href={`${groupPath}/invite`} title={t("Special invite")} illustration="community-notice" />
             <OverviewShortcut href={`${groupPath}/community`} title={t("Community")} illustration={artwork.community} />
             {isOwnGroup && <OverviewShortcut href={`${groupPath}/photos`} title={t("Upload photos")} illustration="journey-photos" />}
           </div>
         </section>
 
         <div className="p100-overview-journey p100-home-links">
-          <HomeCard href={`${groupPath}/journey`} title={t("Your impact journey")} illustration="empty-receipts"
-            summary={t("Find your receipts and candidate referrals.")} />
+          <HomeCard href={`${groupPath}/journey`} title={t("My impact profile")} illustration="community-table"
+            summary={t("Your community’s school goal, photos and stories.")} />
           {isOwnGroup && group.active && (
             <HomeCard href={`${groupPath}/candidate`} title={t("Submit a candidate")} illustration="school-kit"
               summary={t("Refer a child for school support or record support you provided.")} />
@@ -205,8 +207,8 @@ export function Project100GroupWorkspace({ screen, group, view, memberId, reload
           <h2 id="p100-confirmed-contributions">{t("Confirmed contributions")}</h2>
           <GroupContent view={view} group={group} panel="supporters" reload={reload} />
         </section>
-        <HomeCard href={`${groupPath}/journey`} title={t("Your contribution history")}
-          summary={t("View your receipts in your impact journey.")} />
+        <HomeCard href={`${groupPath}/history`} title={t("Your contribution history")}
+          summary={t("View your receipts and private records.")} />
       </>
     );
   }
@@ -257,6 +259,8 @@ function GroupDetail({ screen, group, view, memberId, reload, recordKey }: Works
   const groupPath = `${project100Path}/groups/${group.id}`;
   const isOwnGroup = view.membership?.group_id === group.id;
 
+  if (screen === "invite") return <MemberInvite preview={view.checkoutPreview} />;
+
   if (screen === "updates") {
     return (
       <>
@@ -269,7 +273,7 @@ function GroupDetail({ screen, group, view, memberId, reload, recordKey }: Works
     );
   }
 
-  if (screen === "journey") {
+  if (screen === "history" || (screen === "journey" && recordKey)) {
     return <Project100ImpactJourney key={recordKey?.id ?? "history"} groupPath={groupPath} view={view} recordKey={recordKey}
       canGive={group.active && view.checkoutEnabled && (isOwnGroup || view.canSupportAnyGroup === true)} />;
   }
@@ -294,6 +298,8 @@ function GroupDetail({ screen, group, view, memberId, reload, recordKey }: Works
   }
 
   switch (screen) {
+    case "journey":
+      return <MyImpactProfile group={group} groupPath={groupPath} view={view} />;
     case "candidate":
       return <p className="p100-notice">{t("Candidate submissions are closed for this community.")}</p>;
     case "goal":

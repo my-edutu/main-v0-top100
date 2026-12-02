@@ -9,9 +9,11 @@ export const project100GroupTabs = [
 type GroupTab = (typeof project100GroupTabs)[number]["id"];
 
 export const project100GroupDetails = {
+  invite: { title: "Special invite", tab: "overview" },
   photos: { title: "Upload photos", tab: "overview" },
   give: { title: "Make a contribution", tab: "contribute" },
-  journey: { title: "Your impact journey", tab: "overview" },
+  history: { title: "My impact records", tab: "contribute" },
+  journey: { title: "My impact profile", tab: "overview" },
   candidate: { title: "Submit a candidate", tab: "overview" },
   goal: { title: "Community goal", tab: "overview" },
   plans: { title: "Impact report", tab: "overview" },

@@ -26,6 +26,7 @@ export function UpdateComposer({
     [saved, setSaved] = useState(false);
   const [preview, setPreview] = useState("");
   const [permission, setPermission] = useState(false);
+  const [publicStory, setPublicStory] = useState(false);
   const [dragging, setDragging] = useState(false);
   useEffect(() => () => {
     if (preview) URL.revokeObjectURL(preview);
@@ -43,6 +44,7 @@ export function UpdateComposer({
       setError(validation.reason);
       return;
     }
+    setPublicStory(false);
     setFile(image);
     setError("");
     if (photoOnly) {
@@ -61,6 +63,7 @@ export function UpdateComposer({
       const form = new FormData();
       form.set("groupId", groupId);
       form.set("caption", caption);
+      if (publicStory) form.set("publicStoryPermission", "confirmed");
       if (file) form.set("file", file);
       if (photoOnly) {
         form.set("purpose", "journey-photo");
@@ -72,6 +75,7 @@ export function UpdateComposer({
           : "/api/member/project100/impact/updates",
         { method: "POST", body: form },
       );
+      setPublicStory(false);
       setCaption("");
       setFile(null);
       setPreview("");
@@ -91,6 +95,11 @@ export function UpdateComposer({
   }
 
   const errorMessage = error && <p className="p100-error" role="alert">{t(error)}</p>;
+
+  const publicOption = <label className="p100-checkbox">
+    <input type="checkbox" checked={publicStory} disabled={busy} onChange={event => setPublicStory(event.target.checked)} />
+    {t("I have permission to publish this story and any photo on public community impact profiles.")}
+  </label>;
 
   if (photoOnly) return (
     <form className="p100-photos-form" data-has-photo={Boolean(file)} onSubmit={publish}>
@@ -176,6 +185,7 @@ export function UpdateComposer({
             </span>
             {t("I have permission to share this photo with my Project100 group.")}
           </label>
+          {publicOption}
           {errorMessage}
           <button className="p100-primary p100-photo-submit" disabled={busy || !readyToUpload}>
             {t(busy ? "Uploading…" : "Upload photo")}
@@ -216,6 +226,7 @@ export function UpdateComposer({
           disabled={busy}
         />
       </label>
+      {publicOption}
       <div className="p100-composer-bottom">
         {filePicker}
         <button className="p100-primary" disabled={busy}>{busy ? t("Sharing…") : t("Share update")}</button>

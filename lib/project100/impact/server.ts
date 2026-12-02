@@ -491,7 +491,7 @@ export async function publishImpactUpdate(
     author_name: author,
     caption,
     image_path: imagePath,
-    ...(journeyPhoto ? { members_only: true } : {}),
+    ...(form.get("publicStoryPermission") === "confirmed" ? { public_story: true } : journeyPhoto ? { members_only: true } : {}),
   });
   if (error && imagePath) {
     try {

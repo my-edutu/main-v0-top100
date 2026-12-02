@@ -69,7 +69,8 @@ export type DemoInboxMessage = {
 
 export type DemoDashboardStore = {
   deliveryAssistance?: import('@/lib/awards/delivery/assistance').Assistance
-  project100Updates?: { update: ImpactUpdate; photo: Buffer | null; membersOnly?: boolean }[]
+  project100ProfileKey?: string;
+  project100Updates?: { update: ImpactUpdate; photo: Buffer | null; membersOnly?: boolean; publicStory?: boolean }[]
   project100Referrals?: Map<string, import("@/lib/project100/impact/candidates").CandidateRecord>
   project100Payments?: DemoImpactPayment[]
   writeProject100Preview?: (state: Project100PreviewState) => void

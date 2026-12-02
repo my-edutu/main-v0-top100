@@ -1,8 +1,8 @@
 'use client';
 
-import { Turnstile as TurnstileWidget } from '@marsidev/react-turnstile';
-import { useCallback, useEffect, useState } from 'react';
-import { createTimedFetch } from '@/lib/network/fetch-with-timeout';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { preconnect } from 'react-dom';
+import { loadTurnstile } from '@/lib/auth/turnstile-script';
 
 interface TurnstileProps {
     onVerify: (token: string) => void;
@@ -11,90 +11,138 @@ interface TurnstileProps {
     action?: string;
 }
 
-/**
- * Cloudflare Turnstile CAPTCHA Component
- * 
- * A privacy-friendly, free CAPTCHA alternative from Cloudflare.
- * 
- * Setup:
- * 1. Go to https://dash.cloudflare.com/ → Turnstile
- * 2. Create a new widget (use "Managed" mode)
- * 3. Add your domain(s)
- * 4. Get Site Key and Secret Key
- * 5. Add to .env:
- *    NEXT_PUBLIC_TURNSTILE_SITE_KEY=your_site_key
- *    TURNSTILE_SECRET_KEY=your_secret_key
- */
+const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+const configurationErrors = new Set(['110100', '110110', '110200', '400020', '400021', '400070']);
+type Phase = 'loading' | 'checking' | 'interactive' | 'verified' | 'offline' | 'retrying' | 'failed' | 'configuration' | 'unsupported';
+const messages: Partial<Record<Phase, string>> = {
+    loading: 'Loading security check…',
+    offline: 'You’re offline. Verification will resume when you reconnect.',
+    retrying: 'Connection interrupted. Retrying the security check…',
+    failed: 'The security check couldn’t finish. Check your connection and try again.',
+    configuration: 'The security check is unavailable. Please contact support.',
+    unsupported: 'Open this page in an up-to-date browser to complete the security check.',
+};
+
 export function TurnstileCaptcha({ onVerify, onError, onExpire, action }: TurnstileProps) {
-    const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+    const container = useRef<HTMLDivElement>(null);
     const [attempt, setAttempt] = useState(0);
-    const [widgetLoaded, setWidgetLoaded] = useState(false);
-    const [failure, setFailure] = useState<{ message: string; reload?: boolean } | null>(null);
+    const [phase, setPhase] = useState<Phase>('loading');
+    const autoRetried = useRef(false);
+    const verified = useEffectEvent(onVerify);
+    const invalidate = useEffectEvent((expired: boolean) => {
+        const callback = expired ? onExpire ?? onError : onError ?? onExpire;
+        callback?.();
+    });
+    if (siteKey) preconnect('https://challenges.cloudflare.com');
 
     useEffect(() => {
-        if (!siteKey || widgetLoaded) return;
-        const timeout = setTimeout(() => {
-            setFailure({ message: 'The security check could not load. Reload the page to try again.', reload: true });
-            onError?.();
-        }, 20_000);
-        return () => clearTimeout(timeout);
-    }, [siteKey, widgetLoaded, attempt, onError]);
-
-    const handleVerify = useCallback((token: string) => {
-        setFailure(null);
-        onVerify(token);
-    }, [onVerify]);
-
-    // Without a site key there is nothing to render. Warn the developer in the
-    // console rather than putting env-var instructions on screen.
-    if (!siteKey) {
-        if (process.env.NODE_ENV === 'development') {
-            console.warn(
-                '[Turnstile] CAPTCHA disabled: set NEXT_PUBLIC_TURNSTILE_SITE_KEY in .env to enable it.'
-            );
-        }
-        return null;
-    }
-
-    return (
-        <div className="flex w-full flex-col items-center gap-2">
-            <TurnstileWidget
-                key={attempt}
-                siteKey={siteKey}
-                onWidgetLoad={() => setWidgetLoaded(true)}
-                onSuccess={handleVerify}
-                onError={(code) => {
-                    onError?.();
-                    const configurationError = ['110100', '110110', '110200', '400020', '400021', '400070'].includes(code);
-                    setFailure({ message: configurationError
-                        ? `The security check is unavailable (reference ${code}). Please contact support.`
-                        : 'The security check was interrupted. Retry it below.' });
-                }}
-                onExpire={onExpire}
-                onTimeout={() => { onExpire?.(); setFailure({ message: 'The security check timed out. Please retry it.' }); }}
-                onUnsupported={() => { onError?.(); setFailure({ message: 'Open this page in an updated Chrome, Safari, Firefox or Edge browser to complete the security check.' }); }}
-                scriptOptions={{ onError: () => {
-                    onError?.();
-                    setFailure({ message: 'The security check could not load. Reload the page to try again.', reload: true });
-                } }}
-                options={{
-                    theme: 'light',
-                    size: 'flexible',
-                    retry: 'auto',
-                    refreshExpired: 'auto',
-                    refreshTimeout: 'auto',
-                    ...(action ? { action } : {}),
-                }}
-            />
-            {failure && <div role="alert" className="max-w-sm text-center text-sm text-rose-700">
-                <p>{failure.message}</p>
-                <button type="button" className="mt-2 rounded-lg border border-stone-300 bg-white px-3 py-2 font-semibold text-stone-900" onClick={() => {
-                    onExpire?.();
-                    if (failure.reload) { window.location.reload(); return; }
-                    setFailure(null);
-                    setWidgetLoaded(false);
+        const target = container.current;
+        if (!target || !siteKey) return;
+        let active = true;
+        let stopped = false;
+        let widgetId: string | null | undefined;
+        let timer: ReturnType<typeof setTimeout>;
+        function fail(reason: 'failed' | 'configuration' | 'unsupported' = 'failed') {
+            if (!active || stopped) return;
+            stopped = true;
+            clearTimeout(timer);
+            invalidate(false);
+            if (!navigator.onLine) {
+                setPhase('offline');
+            } else if (reason === 'failed' && !autoRetried.current) {
+                autoRetried.current = true;
+                setPhase('retrying');
+                timer = setTimeout(() => {
+                    setPhase('loading');
                     setAttempt(value => value + 1);
-                }}>{failure.reload ? 'Reload page' : 'Retry security check'}</button>
+                }, 2000);
+            } else {
+                setPhase(reason);
+            }
+        }
+        function watch() {
+            clearTimeout(timer);
+            timer = setTimeout(() => fail(), 35_000);
+        }
+        function offline() {
+            stopped = true;
+            clearTimeout(timer);
+            invalidate(false);
+            setPhase('offline');
+        }
+        function online() {
+            setPhase('loading');
+            autoRetried.current = false;
+            setAttempt(value => value + 1);
+        }
+        window.addEventListener('offline', offline);
+        window.addEventListener('online', online);
+        if (!navigator.onLine) offline();
+        else {
+            void loadTurnstile().then(api => {
+                if (!active || stopped) return;
+                setPhase('checking');
+                watch();
+                widgetId = api.render(target, {
+                    sitekey: siteKey, action, theme: 'light',
+                    size: target.clientWidth > 0 && target.clientWidth < 300 ? 'compact' : 'flexible',
+                    retry: 'never', 'refresh-expired': 'auto', 'refresh-timeout': 'never',
+                    callback(token) {
+                        if (!active || stopped) return;
+                        clearTimeout(timer);
+                        autoRetried.current = false;
+                        setPhase('verified');
+                        verified(token);
+                    },
+                    'expired-callback'() {
+                        if (!active || stopped) return;
+                        invalidate(true);
+                        setPhase('checking');
+                        watch();
+                    },
+                    'before-interactive-callback'() {
+                        if (!active || stopped) return;
+                        clearTimeout(timer);
+                        setPhase('interactive');
+                    },
+                    'after-interactive-callback'() {
+                        if (active && !stopped) watch();
+                    },
+                    'timeout-callback': () => fail(),
+                    'unsupported-callback': () => fail('unsupported'),
+                    'error-callback'(code) {
+                        fail(configurationErrors.has(String(code)) ? 'configuration' : 'failed');
+                        return true;
+                    },
+                });
+                if (!widgetId) fail();
+            }).catch(() => fail());
+        }
+        return () => {
+            active = false;
+            clearTimeout(timer);
+            window.removeEventListener('offline', offline);
+            window.removeEventListener('online', online);
+            if (widgetId) window.turnstile?.remove(widgetId);
+        };
+    }, [action, attempt]);
+
+    if (!siteKey) return null;
+    const showWidget = ['checking', 'interactive', 'verified'].includes(phase);
+    function retry() {
+        setPhase('loading');
+        autoRetried.current = false;
+        setAttempt(value => value + 1);
+    }
+    return (
+        <div className="w-full min-w-0">
+            <div ref={container} className={showWidget ? 'flex min-h-16 justify-center' : 'invisible h-0 overflow-hidden'} />
+            {phase === 'interactive' && <button type="button" className="mt-1 min-h-10 text-sm text-orange-800 underline underline-offset-4" onClick={retry}>Restart security check</button>}
+            {messages[phase] && <div className="flex min-h-16 flex-wrap items-center justify-between gap-2 rounded-xl bg-stone-50 px-4 py-3 text-sm text-stone-700">
+                <span role="status">{messages[phase]}</span>
+                {phase === 'failed' && <button type="button"
+                    className="min-h-10 font-semibold text-orange-800 underline underline-offset-4"
+                    onClick={retry}>Try again</button>}
             </div>}
         </div>
     );
@@ -106,7 +154,8 @@ export function TurnstileCaptcha({ onVerify, onError, onExpire, action }: Turnst
  */
 export async function verifyCaptcha(token: string, action?: 'login' | 'admin_login'): Promise<boolean> {
     try {
-        const response = await createTimedFetch(fetch, 12_000)('/api/verify-captcha', {
+        const response = await fetch('/api/verify-captcha', {
+            signal: AbortSignal.timeout(15_000),
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

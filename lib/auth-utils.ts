@@ -133,6 +133,10 @@ export function friendlySignInError(error: {
   const code = error?.code ?? ''
   const message = error?.message ?? ''
 
+  if (error?.name === 'AuthRetryableFetchError' && error.status === 0) {
+    return 'We couldn’t reach Top100. Check your connection and try again.'
+  }
+
   if (code === 'invalid_credentials' || /invalid login credentials/i.test(message)) {
     return 'Invalid email or password.'
   }

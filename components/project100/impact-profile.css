@@ -1,0 +1,18 @@
+.impact-portrait { display:grid; gap:1.35rem; max-width:45rem; color:#24271f; }
+.impact-portrait-cover { overflow:hidden; border-radius:20px; background:#eef1e5; }
+.impact-portrait-person,.impact-portrait-goal { display:flex; align-items:center; gap:14px; padding:clamp(16px,4vw,28px); }
+.impact-portrait-person h2,.impact-portrait-stories h2 { margin:0; font-size:1.35rem; font-weight:650; line-height:1.22; overflow-wrap:anywhere; }
+.impact-portrait-person p,.impact-portrait-stories > p { margin:.25rem 0 0; color:#55594e; }
+.impact-portrait-goal { justify-content:space-between; background:#fff5d6; }
+.impact-portrait-goal h3 { font-size:.87rem; font-weight:600; }
+.impact-portrait-goal strong { display:block; font-size:clamp(2.6rem,8vw,4rem); line-height:1.06; letter-spacing:-.04em; }
+.impact-portrait-goal img { width:clamp(72px,22vw,128px); }
+.impact-portrait-actions,.impact-portrait-sharing { display:grid; gap:.65rem; justify-items:start; }
+.impact-portrait-sharing input { width:100%; min-width:0; }
+.impact-portrait-sharing { width:100%; }
+.impact-portrait-actions a,.impact-portrait-stories a { text-underline-offset:3px; }
+.impact-portrait-stories { display:grid; gap:14px; }
+.impact-portrait-stories article { display:grid; gap:.45rem; padding-block:6px 14px; border-bottom:1px solid #ebe8de; }
+.impact-portrait-stories article img { width:100%; max-height:420px; object-fit:contain; border-radius:14px; background:#f7f6ef; }
+.impact-portrait-stories time { font-size:.8rem; color:#676b62; }
+.impact-portrait-stories article p { overflow-wrap:anywhere; white-space:pre-line; }

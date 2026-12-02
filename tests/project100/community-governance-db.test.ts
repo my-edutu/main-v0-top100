@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -13,7 +13,7 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
   beforeAll(async () => {
     if (!database?.startsWith("top100_community_test_")) throw new Error("Use an isolated local community test database.");
     await pool!.query(`create table public.profiles(
-      id uuid primary key, full_name text, membership_status text, notification_prefs jsonb, email text,
+      id uuid primary key, full_name text, avatar_url text, membership_status text, notification_prefs jsonb, email text,
       role text not null default 'user', is_public boolean not null default true, created_at timestamptz default now()
     );
     create table public.dm_conversations(id uuid primary key);
@@ -35,6 +35,8 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
       "20261201170000_project100_leader_goals.sql",
       "20261202081109_project100_referral_access.sql",
       "20261202083558_project100_guest_funding_hardening.sql",
+      "20261202105716_project100_impact_profiles.sql",
+      "20261202110611_project100_optional_guest_referrals.sql",
     ]) {
       await pool!.query(readFileSync(`supabase/migrations/${migration}`, "utf8"));
     }
@@ -253,4 +255,48 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
       has_table_privilege('anon','public.project100_referral_codes','select') as anon_codes`);
     expect(privileges.rows[0]).toEqual({ anon_account: false, member_redeem: false, anon_codes: false });
   });
+  it("opens direct guest registration and assigns new invitees to the inviter’s community after verification", async () => {
+    const query = (sql: string, args: unknown[]) => pool!.query(sql, args).then(result => result.rows[0]);
+    const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+    const begin = (link: string, email: string, name: string | null, code: string | null) =>
+      query("select project100_begin_guest_link($1,$2,$3,$4) as decision", [hash(link), email, name, code]);
+    const verify = (link: string) => query("select project100_redeem_guest_link($1,$2) as id", [hash(link), hash(randomUUID())]);
+    const groupOf = (member: string) => query("select group_id, residence_country from project100_support_memberships where member_id=$1", [member]);
+    const direct = "direct@example.test", invited = "invited@example.test";
+    expect((await begin("unknown-signin", direct, null, null)).decision).toBe("ignore");
+    expect((await begin("signup", direct, "Direct Guest", null)).decision).toBe("send");
+    expect(await query("select profile_id from project100_guest_accounts where email=$1", [direct])).toBeUndefined();
+    const directGuest = await verify("signup");
+    expect(directGuest.id).toBeTruthy();
+    expect(await groupOf(directGuest.id)).toBeUndefined();
+
+    const code = "9".repeat(64);
+    await query("insert into project100_referral_codes(token_hash,label,max_uses,created_by) values($1,'Member invite',2,$2)", [code, amara]);
+    expect((await begin("invite", invited, "Invited Guest", code)).decision).toBe("send");
+    const guest = await verify("invite");
+    expect(await groupOf(guest.id)).toEqual({ group_id: group, residence_country: "Unspecified" });
+    expect((await verify("invite")).id).toBeNull();
+    await query("insert into project100_support_memberships(member_id,group_id,residence_country) values($1,$2,'Unspecified')", [directGuest.id, other]);
+    expect((await begin("returning", direct, "Direct Guest", code)).decision).toBe("send");
+    expect((await verify("returning")).id).toBe(directGuest.id);
+    expect((await groupOf(directGuest.id)).group_id).toBe(other);
+    expect((await query("select use_count from project100_referral_codes where token_hash=$1", [code])).use_count).toBe(1);
+  });
+
+  it("shares only opted-in community stories and disables a published profile immediately", async () => {
+    const key = randomUUID();
+    const shared = async () => (await pool!.query("select project100_shared_profile($1) as profile", [key])).rows[0].profile;
+    expect(await shared()).toBeNull();
+    await pool!.query("update project100_support_memberships set share_key=$1 where member_id=$2", [key, amara]);
+    await pool!.query(`insert into project100_support_updates(group_id,author_id,author_name,caption,public_story)
+      values ($1,$3,'Author','Public visit',true),($2,$3,'Author','Other community',true)`, [group, other, amara]);
+    const profile = await shared();
+    expect(Object.keys(profile).sort()).toEqual(["avatar", "children", "community", "name", "stories"]);
+    expect(profile.name).toBe("Amara");
+    expect(profile.children).toBe(12);
+    expect(profile.stories.map((story: { caption: string }) => story.caption)).toEqual(["Public visit"]);
+    await pool!.query("update project100_support_memberships set share_key=null where member_id=$1", [amara]);
+    expect(await shared()).toBeNull();
+  });
+
 });

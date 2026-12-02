@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { supabase } from '@/lib/supabase/client'
 import { useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, Shield, Clock, AlertTriangle, Loader2 } from 'lucide-react';
@@ -16,10 +16,15 @@ import { friendlySignInError, normalizeRole, profileCheckFeedback } from '@/lib/
 import { sanitizeDashboardRedirect } from '@/lib/dashboard/redirect'
 import { attemptLocalDashboardLogin } from '@/lib/dev-dashboard/login'
 import { AuthHelpDialog } from '@/components/auth/auth-help-dialog'
+import { DEV_DASHBOARD_EMAIL } from '@/lib/dev-dashboard/auth'
 
-import type { ImpactStats } from "@/lib/impact-content"
+const securityMessages = {
+  inactivity: { icon: <Clock />, message: 'You have been logged out due to inactivity. Please sign in again to continue.' },
+  expired: { icon: <Shield />, message: 'Your session has expired. Please sign in again for security.' },
+  security: { icon: <AlertTriangle />, message: 'For your security, please sign in again to access this page.' },
+}
 
-export default function SignInContent({ stats }: { stats: ImpactStats }) {
+export default function SignInContent({ stats }: { stats: React.ReactNode }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -27,12 +32,8 @@ export default function SignInContent({ stats }: { stats: ImpactStats }) {
   const [isLoading, setIsLoading] = useState(false)
   const [captchaToken, setCaptchaToken] = useState('')
   const [captchaKey, setCaptchaKey] = useState(0)
-  const [captchaError, setCaptchaError] = useState(false)
-  const [securityMessage, setSecurityMessage] = useState<{
-    type: 'warning' | 'info'
-    message: string
-    icon: React.ReactNode
-  } | null>(null)
+  const isLocalDemo = process.env.NODE_ENV === 'development' && email.trim().toLowerCase() === DEV_DASHBOARD_EMAIL
+  const needsVerification = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) && !captchaToken && !isLocalDemo
   const searchParams = useSearchParams()
   // No default here — when no explicit destination is requested, the redirect
   // is decided by role after sign-in (admin -> /admin, member -> /dashboard).
@@ -41,28 +42,9 @@ export default function SignInContent({ stats }: { stats: ImpactStats }) {
   const reason = searchParams.get('reason')
   const passwordWasReset = searchParams.get('passwordReset') === 'success' || searchParams.get('reset') === 'success'
 
-  // Display security messages based on redirect reason
-  useEffect(() => {
-    if (reason === 'inactivity') {
-      setSecurityMessage({
-        type: 'warning',
-        message: 'You have been logged out due to inactivity. Please sign in again to continue.',
-        icon: <Clock className="h-5 w-5" />
-      })
-    } else if (reason === 'expired') {
-      setSecurityMessage({
-        type: 'warning',
-        message: 'Your session has expired. Please sign in again for security.',
-        icon: <Shield className="h-5 w-5" />
-      })
-    } else if (reason === 'security') {
-      setSecurityMessage({
-        type: 'warning',
-        message: 'For your security, please sign in again to access this page.',
-        icon: <AlertTriangle className="h-5 w-5" />
-      })
-    }
-  }, [reason])
+  const securityMessage = reason === 'inactivity' || reason === 'expired' || reason === 'security'
+    ? securityMessages[reason]
+    : null
 
   const togglePasswordVisibility = () => {
     setShowPassword(!showPassword)
@@ -70,124 +52,70 @@ export default function SignInContent({ stats }: { stats: ImpactStats }) {
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (isLoading) return
+    if (isLoading || needsVerification) return
     setError('')
     setIsLoading(true)
+    let navigating = false
 
     try {
-      const demoLogin = await attemptLocalDashboardLogin(
-        fetch,
-        { email, password },
-        redirectTo,
-      )
-      if (demoLogin.handled) {
-        if ('error' in demoLogin) {
-          setError(demoLogin.error)
-          setIsLoading(false)
+      if (isLocalDemo) {
+        const demo = await attemptLocalDashboardLogin(
+          (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(12_000) }),
+          { email, password }, redirectTo,
+        )
+        if (!demo.handled || 'error' in demo) {
+          setError(demo.handled ? demo.error : 'Local demo unavailable. Please try again.')
           return
         }
-        window.location.href = demoLogin.redirectTo
+        window.location.assign(demo.redirectTo)
+        navigating = true
         return
       }
 
-      // Verify CAPTCHA first (if configured)
-      if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !captchaToken) {
-        setError('Complete the security check before signing in.')
-        setIsLoading(false)
-        return
-      }
-      if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && captchaToken) {
-        const captchaValid = await verifyCaptcha(captchaToken, 'login')
-        // Turnstile tokens are single-use, including when password sign-in fails.
+      if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) {
+        const valid = await verifyCaptcha(captchaToken, 'login')
+        // A verification attempt consumes the token even if the password is rejected.
         setCaptchaToken('')
         setCaptchaKey(key => key + 1)
-        if (!captchaValid) {
-          setError('The security check expired or could not be verified. Complete the new check and try again.')
-          setCaptchaError(true)
-          setIsLoading(false)
+        if (!valid) {
+          setError('We couldn’t verify this attempt. Complete the new check and sign in again.')
           return
         }
       }
 
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      })
-
-      if (signInError) {
-        console.error('Sign-in error:', signInError)
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password })
+      if (signInError || !data.session) {
         setError(friendlySignInError(signInError))
-        setIsLoading(false)
         return
       }
 
-      // Check if user is an awardee with appropriate access
-      const { data: { user } } = await supabase.auth.getUser()
-      if (user) {
-        // The API derives identity from the verified session. Never send a
-        // client-selected user ID to a service-role-backed lookup.
-        const response = await fetch('/api/auth/check-profile', {
-          method: 'POST',
-        })
-
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}))
-          console.error('Profile check failed:', response.status, errorData)
-
-          setError(profileCheckFeedback(response.status, errorData))
-          // Sign out the user
-          await supabase.auth.signOut()
-          setIsLoading(false)
-          return
-        }
-
-        const { profile } = await response.json()
-        const role = normalizeRole(profile.role)
-        if (!role || role === Role.GUEST) {
-          setError('Access denied. This account does not have Top100 Awardee privileges.')
-          // Sign out unauthorized user
-          await supabase.auth.signOut()
-          setIsLoading(false)
-          return
-        }
-
-        // Redirect based on user role
-        let redirectPath = redirectTo
-
-        if (!redirectTo || redirectTo === '/') {
-          // Default redirect based on role
-          redirectPath = isAdminRole(role) ? '/admin' : '/dashboard'
-        } else if (redirectTo.startsWith('/admin') && !isAdminRole(role)) {
-          // Non-admin trying to access admin area
-          redirectPath = '/dashboard'
-        }
-
-        // Verify session is actually stored
-        const { data: verifySession } = await supabase.auth.getSession()
-
-        if (!verifySession.session) {
-          setError('Session storage failed. Please clear cookies and try again.')
-          setIsLoading(false)
-          return
-        }
-
-        // For admin users, wait longer to ensure cookies are fully set
-        const waitTime = isAdminRole(role) ? 1500 : 1000
-        await new Promise(resolve => setTimeout(resolve, waitTime))
-
-        // Force a full page reload to ensure middleware can read the session
-        window.location.href = redirectPath
-      } else {
-        // No user returned from auth.getUser()
-        console.error('No user returned from auth.getUser()')
-        setError('Authentication error. Please try again.')
-        setIsLoading(false)
+      // The server checks the new session cookie and resolves the role independently.
+      const response = await fetch('/api/auth/check-profile', {
+        method: 'POST',
+        signal: AbortSignal.timeout(20_000),
+      })
+      const result = await response.json()
+      if (!response.ok) {
+        setError(profileCheckFeedback(response.status, result))
+        if ([401, 403, 404].includes(response.status)) await supabase.auth.signOut({ scope: 'local' })
         return
       }
-    } catch (err) {
-      console.error('Unexpected error during sign-in:', err)
-      setError('An unexpected error occurred. Please try again later.')
-      setIsLoading(false)
+
+      const role = normalizeRole(result?.profile?.role)
+      if (!role || role === Role.GUEST) {
+        setError('Access denied. This account does not have Top100 Awardee privileges.')
+        await supabase.auth.signOut({ scope: 'local' })
+        return
+      }
+      let destination = redirectTo
+      if (!destination || destination === '/') destination = isAdminRole(role) ? '/admin' : '/dashboard'
+      else if (destination.startsWith('/admin') && !isAdminRole(role)) destination = '/dashboard'
+      window.location.assign(destination)
+      navigating = true
+    } catch {
+      setError('We couldn’t finish signing you in. Check your connection and try again.')
+    } finally {
+      if (!navigating) setIsLoading(false)
     }
   }
 
@@ -231,14 +159,7 @@ export default function SignInContent({ stats }: { stats: ImpactStats }) {
           The network behind Africa&apos;s next generation of leaders.
         </p>
 
-        <dl className="relative grid grid-cols-3 gap-6 border-t border-zinc-200/80 pt-8 tabular-nums">
-          {stats.map((stat) => (
-            <div key={stat.key}>
-              <dt className="text-xs font-medium text-zinc-500">{stat.label}</dt>
-              <dd className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950">{stat.value.toLocaleString("en-US")}</dd>
-            </div>
-          ))}
-        </dl>
+        {stats}
       </aside>
 
       {/* Form panel */}
@@ -264,12 +185,7 @@ export default function SignInContent({ stats }: { stats: ImpactStats }) {
 
             {securityMessage && (
               <div
-                className={cn(
-                  'flex items-start gap-3 rounded-xl border px-4 py-3 text-sm animate-in slide-in-from-top-2',
-                  securityMessage.type === 'warning'
-                    ? 'border-amber-200/70 bg-amber-50 text-amber-800'
-                    : 'border-orange-200/70 bg-orange-50 text-orange-800'
-                )}
+                className="flex items-start gap-3 rounded-xl border border-amber-200/70 bg-amber-50 px-4 py-3 text-sm text-amber-800 animate-in slide-in-from-top-2"
               >
                 <span className="mt-0.5 flex-shrink-0 [&>svg]:h-4 [&>svg]:w-4">{securityMessage.icon}</span>
                 <span className="leading-snug">{securityMessage.message}</span>
@@ -355,16 +271,10 @@ export default function SignInContent({ stats }: { stats: ImpactStats }) {
               <TurnstileCaptcha
                 key={captchaKey}
                 action="login"
-                onVerify={(token) => {
-                  setCaptchaToken(token)
-                  setCaptchaError(false)
-                }}
-                onError={() => { setCaptchaToken(''); setCaptchaError(true) }}
+                onVerify={setCaptchaToken}
+                onError={() => setCaptchaToken('')}
                 onExpire={() => setCaptchaToken('')}
               />
-              {captchaError && (
-                <p className="mt-2 text-center text-xs text-rose-600">CAPTCHA verification required</p>
-              )}
             </div>
 
             {/* globals.css forces `text-white` to dark slate under html.light,
@@ -373,7 +283,7 @@ export default function SignInContent({ stats }: { stats: ImpactStats }) {
             <Button
               type="submit"
               className="h-11 w-full rounded-xl bg-orange-700 text-sm font-semibold text-[#fff] shadow-sm shadow-orange-700/20 transition-all hover:bg-orange-800 active:scale-[0.99] disabled:opacity-60"
-              disabled={isLoading}
+              disabled={isLoading || needsVerification}
             >
               {isLoading ? (
                 <span className="flex items-center gap-2">

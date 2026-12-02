@@ -15,7 +15,7 @@ const token = z.string().refine(isProject100Token);
 const email = z.string().trim().toLowerCase().email().max(254);
 const mailOptions = { language: z.enum(["en", "fr"]).optional(), next: z.string().max(512).optional() };
 const input = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.literal("join"), ...mailOptions, email, name: z.string().trim().min(2).max(100), referral: token }),
+  z.strictObject({ action: z.literal("join"), ...mailOptions, email, name: z.string().trim().min(2).max(100), referral: z.union([token, z.literal("")]).optional() }),
   z.strictObject({ action: z.literal("sign-in"), ...mailOptions, email }),
   z.strictObject({ action: z.literal("verify"), token }),
 ]);
@@ -60,10 +60,10 @@ export async function POST(request: NextRequest) {
     const { data: decision, error } = await db.rpc("project100_begin_guest_link", {
       p_link: project100TokenHash(emailToken), p_email: entry.email,
       p_name: entry.action === "join" ? entry.name : null,
-      p_referral: entry.action === "join" ? project100TokenHash(entry.referral) : null,
+      p_referral: entry.action === "join" && entry.referral ? project100TokenHash(entry.referral) : null,
     });
     if (error) throw error;
-    if (decision === "invalid_referral") return response({ message: "This referral code can no longer be used. Ask for a new link." }, 403);
+    if (decision === "invalid_referral") return response({ message: "This referral code can no longer be used. Remove it to join and choose your community." }, 403);
     if (decision !== "send") return response({ sent: true });
 
     // Match the configured checkout callback host so the host-only guest

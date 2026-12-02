@@ -8,10 +8,10 @@ import { project100AccessEndpoint, isProject100Token } from "@/lib/project100/gu
 const copy = {
   en: {
     title: "Join Project100", subtitle: "Help children return to school with a community near you.",
-    name: "Full name", email: "Email address", referral: "Referral code",
+    name: "Full name", email: "Email address", referral: "Referral code (optional)",
     join: "Email me a verification link", signIn: "Email me a sign-in link",
-    returning: "Already joined Project100?", newGuest: "Have a referral code?", change: "Start again",
-    signInLabel: "Sign in", joinLabel: "Join with a code",
+    returning: "Already joined Project100?", newGuest: "New to Project100?", change: "Start again",
+    signInLabel: "Sign in", joinLabel: "Join Project100",
     top100: "Sign in as a Top100 awardee", verify: "Verify your email", verifyCopy: "Continue to open your Project100 dashboard.",
     proceed: "Continue to Project100", busy: "Please wait…", sent: "Check your inbox",
     sentCopy: "If this email can access Project100, you’ll receive a link that works once and expires in 15 minutes.",
@@ -20,10 +20,10 @@ const copy = {
   },
   fr: {
     title: "Rejoindre Project100", subtitle: "Aidez les enfants à retourner à l’école avec une communauté près de chez vous.",
-    name: "Nom complet", email: "Adresse e-mail", referral: "Code de parrainage",
+    name: "Nom complet", email: "Adresse e-mail", referral: "Code de parrainage (facultatif)",
     join: "Recevoir un lien de vérification", signIn: "Recevoir un lien de connexion",
-    returning: "Vous avez déjà rejoint Project100 ?", newGuest: "Vous avez un code de parrainage ?", change: "Recommencer",
-    signInLabel: "Se connecter", joinLabel: "Rejoindre avec un code",
+    returning: "Vous avez déjà rejoint Project100 ?", newGuest: "Vous découvrez Project100 ?", change: "Recommencer",
+    signInLabel: "Se connecter", joinLabel: "Rejoindre Project100",
     top100: "Se connecter en tant que lauréat Top100", verify: "Vérifiez votre adresse e-mail", verifyCopy: "Continuez pour accéder à votre tableau de bord Project100.",
     proceed: "Accéder à Project100", busy: "Veuillez patienter…", sent: "Consultez votre boîte de réception",
     sentCopy: "Si cette adresse permet d’accéder à Project100, vous recevrez un lien à usage unique valable 15 minutes.",
@@ -58,7 +58,7 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
     setState("busy");
     setError("");
     const body = verify ? { action: "verify", token: verify } : join
-      ? { action: "join", next: destination, language, name, email, referral: (referral ?? params.get("ref") ?? "").trim() }
+      ? { action: "join", next: destination, language, name, email, referral: (referral ?? params.get("ref") ?? "").trim() || undefined }
       : { action: "sign-in", next: destination, language, email };
     try {
       const response = await fetch(project100AccessEndpoint, {
@@ -68,7 +68,7 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
       if (!response.ok) {
         const messages = language === "fr" ? {
           400: "Vérifiez les informations saisies.",
-          403: verify ? "Ce lien a expiré ou a déjà été utilisé. Demandez un nouveau lien." : "Ce code de parrainage est indisponible. Demandez une nouvelle invitation.",
+          403: verify ? "Ce lien a expiré ou a déjà été utilisé. Demandez un nouveau lien." : "Ce code de parrainage est indisponible. Retirez-le pour vous inscrire et choisir votre communauté.",
           429: "Trop de tentatives. Réessayez dans quelques minutes.",
           503: "La connexion est momentanément indisponible. Réessayez dans quelques minutes.",
         } : {};
@@ -96,7 +96,7 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
     <div className="p100-guest-entry" lang={language}>
       <section className="p100-guest-entry-card" aria-labelledby="project100-entry-title">
         <div className="p100-guest-entry-cover">
-          <Image src="/project100/outreach/17-delta.webp" alt="" fill sizes="(max-width: 750px) 100vw, 680px" className="object-cover" />
+          <Image src="/project100/outreach/17-delta.webp" alt="" fill sizes="(max-width: 500px) 92vw, 460px" className="object-cover" />
           <span>Project100 Scholarship</span>
         </div>
         <div className="p100-guest-entry-body">
@@ -116,8 +116,8 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
                 <label>{t.email}<input required autoComplete="email" maxLength={254} type="email" value={email} onChange={event => setEmail(event.target.value)} /></label>
                 {join && <>
                   {isProject100Token(params.get("ref")) && referral === null ? (
-                    <p>{language === "fr" ? "Votre lien contient déjà le code de parrainage." : "Your invitation link includes your referral code."} <button type="button" className="p100-guest-entry-text-action" onClick={() => setReferral("")}>{language === "fr" ? "Changer" : "Change"}</button></p>
-                  ) : <label>{t.referral}<input required autoCapitalize="none" spellCheck={false} maxLength={48}
+                    <p>{language === "fr" ? "Ce lien contient votre code. Si la personne qui vous invite a une communauté active, vous la rejoindrez après vérification de votre e-mail." : "Your invite includes a code. If your inviter has an active community, you’ll join it after verifying your email."} <button type="button" className="p100-guest-entry-text-action" onClick={() => setReferral("")}>{language === "fr" ? "Changer" : "Change"}</button></p>
+                  ) : <label>{t.referral}<input autoCapitalize="none" spellCheck={false} maxLength={48}
                     value={referral ?? params.get("ref") ?? ""} onChange={event => setReferral(event.target.value)} /></label>}
                   <p>{t.signupNotice}</p>
                 </>}

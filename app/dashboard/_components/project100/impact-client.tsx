@@ -43,7 +43,7 @@ export function Project100Impact({
   const router = useRouter();
   const pathname = usePathname();
   const reads = useProject100Reads();
-  const { view, loading, error, reload } = useMemberImpact(groupId, screen === "plans" || screen === "support");
+  const { view, loading, error, reload } = useMemberImpact(groupId, screen === "plans" || screen === "support" || (screen === "journey" && !recordKey));
   const isWelcomeEntry = screen === "overview" && !contributionId;
   const welcome = useProject100Welcome(isWelcomeEntry);
   const group = view?.groups.find((g) => g.id === groupId);

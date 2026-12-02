@@ -940,6 +940,13 @@ export async function handleDemoMemberRequest(
       break
     }
     case 'project100': {
+      if (path.join('/') === 'project100/impact/profile') {
+        if (!store.project100Membership) return json({ message: 'Choose your community first.' }, 409)
+        if (request.method === 'POST') store.project100ProfileKey ??= randomUUID()
+        else if (request.method === 'DELETE') delete store.project100ProfileKey
+        else if (request.method !== 'GET') return json({ message: 'Method not allowed.' }, 405)
+        return json({ key: store.project100ProfileKey ?? null })
+      }
       if (path.length === 3 && path[1] === 'impact' && path[2] === 'community') {
         const { demoProject100Community } = await import('./project100-community')
         return demoProject100Community(request, store)
