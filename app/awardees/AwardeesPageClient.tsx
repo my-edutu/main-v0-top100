@@ -120,7 +120,7 @@ export default function AwardeesPageClient({ initialPeople, initialSearchParams,
     ? people
     : people.filter(person => Number(person.year) === selectedYear), [people, selectedYear])
   const summary = useMemo(() => getDiscoverySummary(cohortPeople), [cohortPeople])
-  const highlights = useMemo(() => cohortPeople.filter(person => hasProfilePhoto(person) && !failedPhotos.has(person.slug)).slice(0, 3), [cohortPeople, failedPhotos])
+  const impactSummary = useMemo(() => getDiscoverySummary(people), [people])
 
   const updateCountry = (country: string) => {
     const params = createQueryParams()
@@ -289,33 +289,23 @@ export default function AwardeesPageClient({ initialPeople, initialSearchParams,
   return (
     <div className={embedded ? undefined : "leaders-discovery"}>
       <div className={embedded ? undefined : "leaders-container"}>
-        {!embedded && <section className="discovery-bento" aria-label="Discover Africa Future Leaders">
-          <header className="discovery-intro">
-            <span className="discovery-eyebrow"><span /> AFRICA FUTURE LEADERS</span>
-            <h1>Africa’s next chapter.<br /><span>Meet the people shaping it.</span></h1>
-            <p>Discover leaders, explore their work, and connect with a community creating change.</p>
+        {!embedded && (
+          <header className="impact-hero" aria-labelledby="awardees-impact-title">
+            <p className="awardees-kicker">Africa Future Leaders</p>
+            <h1 id="awardees-impact-title">Leadership that moves Africa forward.</h1>
+            <p className="impact-hero-deck">Meet the young people turning ambition into action across communities, industries, and borders.</p>
+            <dl className="impact-proof-grid">
+              <div><dt>Recognised leaders</dt><dd>{impactSummary.leaders.toLocaleString('en-GB')}</dd></div>
+              <div><dt>Countries represented</dt><dd>{impactSummary.countries.length}</dd></div>
+              <div><dt>Leaders by 2030 · our goal</dt><dd>10,000</dd></div>
+            </dl>
           </header>
-
-          {highlights.length > 0 && (
-            <div className="discovery-spotlight">
-              <div className="spotlight-heading"><span>Leaders to discover</span></div>
-              <div className="spotlight-portraits">
-                {highlights.map((person) => (
-                  <Link href={`/awardees/${encodeURIComponent(person.slug)}`} key={person.slug} className="spotlight-person">
-                    <Image src={person.avatar_url!.trim()} alt={person.name} fill loading="eager" sizes="(max-width: 767px) 30vw, 200px" className="spotlight-image" onError={() => setFailedPhotos(previous => new Set([...previous, person.slug]))} />
-                    <div className="spotlight-caption"><span>{person.country?.trim() || 'Africa Future Leader'}</span><h2>{person.name}</h2><ArrowUpRight size={20} /></div>
-                  </Link>
-                ))}
-              </div>
-
-            </div>
-          )}
-
-        </section>}
+        )}
 
         <section id="leader-directory" className={cn("leader-directory", embedded && "border-t border-stone-200")} aria-labelledby="directory-heading">
           <div className="directory-title-row">
             <h2 id="directory-heading">{embedded ? "Awardees" : "Explore the directory"}</h2>
+            {!embedded && <p>Find awardees by name, country, field, or cohort.</p>}
           </div>
           <div className="directory-toolbar">
             <DirectorySearch
@@ -373,6 +363,16 @@ export default function AwardeesPageClient({ initialPeople, initialSearchParams,
             <Link href="/blog">Articles and stories</Link>
           </nav>
         </section>
+        {!embedded && (
+          <section className="awardees-partnership-cta" aria-labelledby="awardees-partnership-title">
+            <div>
+              <p className="awardees-kicker">Create impact together</p>
+              <h2 id="awardees-partnership-title">Invest in Africa’s next generation of leaders.</h2>
+              <p>Help a young leader take their next step. Fund a scholarship, offer mentorship, or host a workshop with Top100.</p>
+            </div>
+            <Link href="/partnership">Partner with Top100 <ArrowUpRight size={20} aria-hidden="true" /></Link>
+          </section>
+        )}
       </div>
     </div>
   )

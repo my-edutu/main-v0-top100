@@ -11,6 +11,26 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/lib/supabase/client', () => ({ supabase: null }))
 
+it('frames the standalone directory with network-wide impact and a partnership invitation', () => {
+  query.value = 'year=2026'
+  const people: Awardee[] = [
+    { awardee_id: 'a', slug: 'ada', name: 'Ada', profile_id: null, is_public: true, country: 'Nigeria', year: 2026 },
+    { awardee_id: 'b', slug: 'jo', name: 'Jo', profile_id: null, is_public: true, country: 'Ghana', year: 2025 },
+  ]
+  const page = renderToStaticMarkup(<AwardeesPageClient initialPeople={people} />)
+  expect(page).toContain('Leadership that moves Africa forward.')
+  expect(page).toContain('<dt>Recognised leaders</dt><dd>2</dd>')
+  expect(page).toContain('<dt>Countries represented</dt><dd>2</dd>')
+  expect(page).toContain('href="/partnership"')
+  expect(page).not.toContain('Leaders to discover')
+  const empty = renderToStaticMarkup(<AwardeesPageClient initialPeople={[]} />)
+  expect(empty).toContain('<dt>Recognised leaders</dt><dd>0</dd>')
+  const embedded = renderToStaticMarkup(<AwardeesPageClient initialPeople={people} embedded />)
+  expect(embedded).toContain('id="leader-directory"')
+  expect(embedded).not.toContain('awardees-impact-title')
+  expect(embedded).not.toContain('href="/partnership"')
+})
+
 it('renders distinct directory pages and crawlable pagination before hydration', () => {
   const profiles: Awardee[] = Array.from({ length: 20 }, (_, index) => {
     const number = String(index + 1).padStart(2, '0')
