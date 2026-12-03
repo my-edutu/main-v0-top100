@@ -38,6 +38,7 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
       "20261202105716_project100_impact_profiles.sql",
       "20261202110611_project100_optional_guest_referrals.sql",
       "20261202111429_project100_impact_bio.sql",
+      "20261203090000_project100_admin_participants.sql",
     ]) {
       await pool!.query(readFileSync(`supabase/migrations/${migration}`, "utf8"));
     }
@@ -56,6 +57,29 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
   function act(member: string, action: string, details: object = {}, groupId: string | null = group) {
     return pool!.query("select project100_community_action($1,$2,$3,$4)", [member, groupId, action, details]);
   }
+
+  it("reports all participants and counts only confirmed money in each currency", async () => {
+    const db = await pool!.connect();
+    try {
+      await db.query("begin");
+      await db.query("insert into awardees(name,profile_id) values ('Amara',$1)", [amara]);
+      for (const [currency, status, amount] of [["USD", "paid", 500], ["NGN", "paid", 35000], ["USD", "pending", 700]]) {
+        await db.query(`insert into project100_support_contributions
+          (member_id,group_id,amount_minor,currency,status,paid_at,donor_name,payer_email,display_name,attribution,idempotency_key,reference)
+          values ($1,$2,$3,$4,$5,case when $5='paid' then now() end,'Amara','a@example.test','Anonymous supporter','personal',gen_random_uuid(),gen_random_uuid()::text)`,
+          [amara, other, amount, currency, status]);
+      }
+      const report = await db.query("select kind,community,payments,ngn,usd from project100_admin_participants where id=$1", [amara]);
+      expect(report.rows).toEqual([{ kind: "Awardee", community: "Lagos", payments: "2", ngn: "35000", usd: "500" }]);
+      expect((await db.query("select payments from project100_admin_participants where id=$1", [bola])).rows[0].payments).toBe("0");
+      for (const role of ["anon", "authenticated", "service_role"]) {
+        expect((await db.query("select has_table_privilege($1,'project100_admin_participants','select') as allowed", [role])).rows[0].allowed).toBe(role === "service_role");
+      }
+    } finally {
+      await db.query("rollback");
+      db.release();
+    }
+  });
 
   it("records completion once per account", async () => {
     expect(await snapshot(amara, null)).toEqual({ completed: false });

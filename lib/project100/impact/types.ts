@@ -86,6 +86,7 @@ export type ImpactView = {
   spending: ImpactSpending[];
   contributions: ImpactContribution[];
   totals: { raised: ImpactTotals; spent: ImpactTotals };
+  adminStats?: { joinsThisWeek: number | null; paymentsThisWeek: number | null; awaitingReview: number | null; verifiedReferrals: number | null };
   reportGoals?: ImpactReportGoals | null;
   myConfirmedTotal?: ImpactTotals | null;
   checkoutEnabled: boolean;

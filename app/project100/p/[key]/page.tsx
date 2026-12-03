@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ImpactProfile } from "@/components/project100/impact-profile";
@@ -18,5 +19,8 @@ export default async function SharedProfilePage({ params, searchParams }: {
   return <main lang={language} className="mx-auto max-w-3xl px-5 py-8">
     <h1 className="mb-5 text-xl font-semibold">{language === "fr" ? "Mon impact avec Project100" : "My Project100 impact"}</h1>
     <ImpactProfile profile={profile} language={language} />
+    <Link className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-amber-300 px-4 font-semibold text-stone-950" href={language === "fr" ? "/project100/join?lang=fr" : "/project100/join"}>
+      {language === "fr" ? "Rejoindre une communauté Project100" : "Join a Project100 community"}
+    </Link>
   </main>;
 }

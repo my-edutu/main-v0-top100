@@ -10,6 +10,7 @@ import {
   groupImpactMembers,
   impactErrorResponse,
   loadImpact,
+  loadImpactReportGoals,
   publishImpactUpdate,
   recordImpactSpending,
 } from "@/lib/project100/impact/server";
@@ -19,13 +20,26 @@ export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
   if ("error" in auth) return auth.error;
   try {
+    const db = createAdminClient();
+    const group = request.nextUrl.searchParams.get("group") ?? undefined;
+    const overview = !group && request.nextUrl.searchParams.get("report") === "1";
+    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const [view, goals, counts] = await Promise.all([
+      loadImpact(db, auth.user.id, group, true),
+      overview ? loadImpactReportGoals(db) : undefined,
+      overview ? Promise.all([
+        db.from("project100_support_memberships").select("member_id", { head: true, count: "exact" }).gte("joined_at", since),
+        db.from("project100_support_contributions").select("id", { head: true, count: "exact" }).eq("status", "paid").gte("paid_at", since),
+        db.from("project100_candidate_referrals").select("id", { head: true, count: "exact" }).eq("status", "submitted"),
+        db.from("project100_candidate_referrals").select("id", { head: true, count: "exact" }).eq("status", "verified"),
+      ]) : undefined,
+    ]);
+    const metrics = counts?.map(result => result.error ? null : result.count);
     return NextResponse.json(
-      await loadImpact(
-        createAdminClient(),
-        auth.user.id,
-        request.nextUrl.searchParams.get("group") ?? undefined,
-        true,
-      ),
+      { ...view, reportGoals: goals, adminStats: metrics && {
+        joinsThisWeek: metrics[0], paymentsThisWeek: metrics[1],
+        awaitingReview: metrics[2], verifiedReferrals: metrics[3],
+      } },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {

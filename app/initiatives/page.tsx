@@ -41,7 +41,7 @@ type Initiative = {
 const initiatives: Initiative[] = [
   {
     title: "Project100 Scholarship",
-    description: "Backing mission-driven undergraduates with funding, mentors, and global exposure.",
+    description: "Join a local group helping out-of-school children return to class.",
     href: "/initiatives/project100",
     badge: "Funding",
     image: "/project100-out-of-school-youth.png",

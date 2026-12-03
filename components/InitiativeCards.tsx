@@ -53,7 +53,7 @@ const InitiativeCards = () => {
     {
       icon: <GraduationCap className="h-8 w-8" />,
       title: "Project100 Scholarship",
-      description: "Backing students with micro-grants, mentorship, and proof-based selection to keep talent in school.",
+      description: "Local communities help out-of-school children return to class.",
       ctaText: "Learn more",
       href: "/initiatives/project100",
       gradientClass: "bg-gradient-to-br from-green-500 to-teal-400"

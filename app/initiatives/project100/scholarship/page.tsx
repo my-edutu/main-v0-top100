@@ -6,7 +6,7 @@ import { pageOg } from '@/lib/og-pages';
 
 export const metadata: Metadata = {
   title: pageOg('/initiatives/project100/scholarship').title,
-  description: 'Apply for the Project100 Scholarship from Top100 Africa Future Leaders.',
+  description: 'Join a Project100 community or refer a child for school support.',
   ...ogMetadata(pageOg('/initiatives/project100/scholarship'), { url: '/initiatives/project100/scholarship' }),
 };
 
@@ -34,40 +34,19 @@ export default function ScholarshipPage() {
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 mb-12">
               <h2 className="text-2xl font-semibold text-gray-900 mb-4">About the Scholarship</h2>
               <p className="text-gray-700 mb-6">
-                The Project100 Scholarship is an initiative of Top100 Africa Future Leaders dedicated to 
-                providing educational opportunities to disadvantaged children and undergraduates across Africa. 
-                Our mission is to break the cycle of poverty through knowledge and empowerment.
+                Local communities work together to help out-of-school children return to class. This campaign aims to support 1,000 children.
               </p>
-              
-              <h3 className="text-xl font-semibold text-gray-900 mb-3">What We Offer</h3>
-              <ul className="list-disc pl-6 space-y-2 mb-6 text-gray-700">
-                <li>Full tuition coverage for selected scholars</li>
-                <li>Learning materials and supplies</li>
-                <li>Uniforms and basic necessities</li>
-                <li>Mentorship programs with industry leaders</li>
-                <li>Access to global networking opportunities</li>
-              </ul>
-              
-              <h3 className="text-xl font-semibold text-gray-900 mb-3">Eligibility Criteria</h3>
-              <ul className="list-disc pl-6 space-y-2 mb-6 text-gray-700">
-                <li>Must be a resident of an African country</li>
-                <li>Demonstrated financial need</li>
-                <li>Strong academic record or potential</li>
-                <li>Commitment to community service</li>
-                <li>Age between 6-25 years for different programs</li>
-              </ul>
-              
-              <h3 className="text-xl font-semibold text-gray-900 mb-3">Application Process</h3>
+              <h3 className="text-xl font-semibold text-gray-900 mb-3">How to join a group</h3>
               <ol className="list-decimal pl-6 space-y-2 mb-6 text-gray-700">
-                <li>Complete the online application form</li>
-                <li>Submit required documents (transcripts, recommendation letters, personal statement)</li>
-                <li>Participate in an interview if shortlisted</li>
-                <li>Receive decision via email</li>
+                <li>Enter your name and email. If someone invited you, open their personal link to use their referral code.</li>
+                <li>Verify your email. Join your inviter’s community or choose a Nigerian state group or another country group.</li>
+                <li>Meet your group, vote for a leader, and contribute what you can toward its school goal.</li>
               </ol>
-              
+              <h3 className="text-xl font-semibold text-gray-900 mb-3">Refer a child for support</h3>
+              <p className="mb-6 text-gray-700">In your community, choose “Submit a candidate”. Confirm permission from the school, organisation, parent or guardian before sharing a child’s details with the review team.</p>
               <div className="flex flex-wrap gap-4">
-                <Link href="/initiatives/project100" className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-6 rounded-lg transition duration-300">
-                  Back to Project100
+                <Link href="/project100/join" className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-6 rounded-lg transition duration-300">
+                  Join a Project100 community
                 </Link>
                 <a href="mailto:partnership@top100afl.com?subject=Project100%20Scholarship%20Inquiry&body=Hello%2C%0A%0AI%20would%20love%20to%20get%20more%20information%20on%20the%20Project100%20Scholarship%20plan.%0A%0AThank%20you." className="bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium py-3 px-6 rounded-lg transition duration-300">
                   Contact Us
@@ -86,7 +65,7 @@ export default function ScholarshipPage() {
                 <p className="mb-6 max-w-xl text-base leading-7 text-white/90">
                   Sponsor a student&apos;s educational journey and help provide tuition, learning materials, and mentorship.
                 </p>
-                <Link href="/sponsor" className="inline-flex items-center rounded-lg bg-white px-6 py-3 font-semibold text-orange-700 transition hover:bg-yellow-50">
+                <Link href="/partnership" className="inline-flex items-center rounded-lg bg-white px-6 py-3 font-semibold text-orange-700 transition hover:bg-yellow-50">
                   Become a sponsor <span aria-hidden="true" className="ml-2">→</span>
                 </Link>
               </div>

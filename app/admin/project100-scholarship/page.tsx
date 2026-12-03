@@ -45,6 +45,7 @@ export default function Project100AdminPage() {
   const { view, error, loading, reload } = useImpact(
     selected || undefined,
     true,
+    !selected,
   );
   const group = view?.groups.find((g) => g.id === selected);
   async function groupMembers() {
@@ -64,12 +65,14 @@ export default function Project100AdminPage() {
   return (
     <div className="p100 p100-admin space-y-6">
       <PageHeader
-        eyebrow="Education · Communities · Impact"
         title="Project100 Scholarship"
-        description="See what each community has raised, put a plan behind it, and record the support delivered."
+        description="Campaign funding, participation and school support across communities."
         actions={
           <div className="p100-actions">
-            <Link className="p100-secondary" href="/admin/project100-scholarship/candidates">Candidate referrals</Link>
+            <Link className="p100-primary" href="/admin/project100-scholarship/participants">View participants</Link>
+            <button className="p100-secondary" disabled={loading} onClick={() => void reload()}>
+              {loading ? "Refreshing…" : "Refresh figures"}
+            </button>
             <button
               className="p100-primary"
               onClick={() => void groupMembers()}
@@ -81,7 +84,6 @@ export default function Project100AdminPage() {
           </div>
         }
       />
-      <Project100ReferralLinks />
       <LoadState
         loading={loading && !view}
         error={error}
@@ -94,7 +96,7 @@ export default function Project100AdminPage() {
       )}
       {report && (
         <section className="p100-admin-report" role="status">
-          <h2>Groups are ready for the next chapter.</h2>
+          <h2>Community assignment results</h2>
           <p className="mt-3">
             {report.assigned} newly assigned · {report.alreadyJoined} existing
             memberships preserved · {report.unresolved.length} need a location
@@ -141,7 +143,11 @@ export default function Project100AdminPage() {
               <small>Across {view.groups.length} groups</small>
             </div>
           </section>
-          <CountrySettings groups={view.groups} reload={reload} />
+          {!group && <CampaignOverview view={view} />}
+          <details className="rounded-xl border bg-white p-4">
+            <summary className="cursor-pointer font-semibold">Manage invitations and country settings</summary>
+            <div className="mt-4 space-y-5"><Project100ReferralLinks /><CountrySettings groups={view.groups} reload={reload} /></div>
+          </details>
           <label className="p100-admin-group-select">
             Open a community
             <select
@@ -211,6 +217,41 @@ export default function Project100AdminPage() {
     </div>
   );
 }
+function CampaignOverview({ view }: { view: ImpactView }) {
+  const stats = view.adminStats;
+  const goals = view.reportGoals;
+  const planned = goals ? Object.values(goals).reduce((sum, goal) => sum + (goal?.children ?? 0), 0) : null;
+  const funded = view.groups.filter(g => g.raised.NGN > 0 || g.raised.USD > 0).length;
+  return <section aria-labelledby="campaign-overview" className="space-y-4">
+    <h2 id="campaign-overview" className="text-xl font-semibold">Campaign progress</h2>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div className="rounded-2xl bg-amber-50 p-5">
+        <h3 className="font-medium">Children in community goals</h3>
+        {planned === null ? <p>Goal data unavailable</p> : <>
+          <p className="my-2"><strong className="text-3xl">{planned.toLocaleString()}</strong> of 1,000 planned</p>
+          <progress aria-label="Community goals toward campaign target" value={planned} max={1000} className="w-full accent-amber-600" />
+        </>}
+      </div>
+      <div className="rounded-2xl bg-stone-100 p-5">
+        <h3 className="font-medium">Funding remaining</h3>
+        <div className="my-2 text-2xl font-semibold"><Totals value={{
+          NGN: view.totals.raised.NGN - view.totals.spent.NGN, USD: view.totals.raised.USD - view.totals.spent.USD,
+        }} /></div>
+        <p className="text-sm">{funded} {funded === 1 ? "community has" : "communities have"} received funding</p>
+      </div>
+    </div>
+    <dl className="grid grid-cols-2 gap-4 rounded-xl border bg-white p-5 lg:grid-cols-4">
+      {[
+        ["Community joins · last 7 days", stats?.joinsThisWeek],
+        ["Confirmed payments · last 7 days", stats?.paymentsThisWeek],
+        ["Referrals awaiting review", stats?.awaitingReview],
+        ["Verified support referrals", stats?.verifiedReferrals],
+      ].map(([label, value]) => <div key={label}><dt className="text-sm text-stone-600">{label}</dt>
+        <dd className="mt-1 text-xl font-semibold">{value ?? "Unavailable"}</dd></div>)}
+    </dl>
+    <Link className="p100-secondary" href="/admin/project100-scholarship/candidates">Review candidate referrals</Link>
+  </section>;
+}
 function GroupSummary({
   view,
   onSelect,
@@ -218,9 +259,25 @@ function GroupSummary({
   view: ImpactView;
   onSelect: (id: string) => void;
 }) {
-  return (
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const matches = view.groups.filter(g =>
+    (g.name + " " + g.country).toLowerCase().includes(search.trim().toLowerCase()) &&
+    (filter === "all" || (filter === "funded" && (g.raised.USD > 0 || g.raised.NGN > 0)) ||
+      (filter === "needs-goal" && g.active && g.members > 0 && view.reportGoals && !view.reportGoals[g.id]))
+  ).sort((a, b) => b.members - a.members || a.name.localeCompare(b.name));
+  return (<section className="space-y-4">
+    <h2 className="text-xl font-semibold">Community directory</h2>
+    <div className="flex flex-wrap gap-3">
+      <label className="grid gap-1 text-sm">Find a community<input className="min-h-11 rounded-lg border px-3" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="State or country" /></label>
+      <label className="grid gap-1 text-sm">Show<select className="min-h-11 rounded-lg border px-3" value={filter} onChange={e => setFilter(e.target.value)}>
+        <option value="all">All communities</option><option value="funded">Received funding</option>
+        <option value="needs-goal" disabled={!view.reportGoals}>Members joined, goal needed</option>
+      </select></label>
+    </div>
+    {matches.length === 0 && <p role="status">No communities match these filters.</p>}
     <div className="p100-group-grid">
-      {view.groups.map((g) => (
+      {matches.map((g) => (
         <button
           key={g.id}
           className="p100-group-card text-left"
@@ -241,7 +298,7 @@ function GroupSummary({
           </div>
         </button>
       ))}
-    </div>
+    </div></section>
   );
 }
 function Contributors({

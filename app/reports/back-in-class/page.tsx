@@ -134,7 +134,7 @@ export default function BackInClassPage() {
           <h2 id="support-heading">Start with what the child needs</h2>
           <p>Project100 works with community leaders and educators to identify children who need support. When cost is the barrier, a fee payment, uniform or set of books can help a child take the next step.</p>
           <p>A child starting school for the first time needs a place suited to their age. A child returning after a break may also need help catching up. Schools can help families decide what fits and confirm when the child starts attending.</p>
-          <Link className={report.textLink} href={programmePath}>Explore Project100 Scholarship <ArrowRight size={16} aria-hidden="true" /></Link>
+          <Link className={report.textLink} href="/project100/join">Join a Project100 community <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
       </section>
 

@@ -163,7 +163,7 @@ export const PAGE_OG: Record<string, OgCard> = {
   "/initiatives/project100": {
     eyebrow: "Project 100",
     title: "Project 100",
-    subtitle: "Backing one hundred young Africans through school and beyond.",
+    subtitle: "Join a community helping out-of-school children return to class.",
     hero: "/IMG_0679.jpg",
   },
   "/initiatives/project100/scholarship": {

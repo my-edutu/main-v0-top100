@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { project100JoinPath } from "@/lib/project100/guest-access";
+import { project100JoinUrl } from "@/lib/project100/guest-access";
 import { impactRequest } from "@/app/dashboard/_components/project100/shared";
 
 const endpoint = "/api/admin/project100/impact/referrals";
@@ -44,7 +44,7 @@ export function Project100ReferralLinks() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ label, maxUses: Number(maxUses) }),
       });
-      const url = new URL(project100JoinPath, location.origin);
+      const url = project100JoinUrl(location.origin);
       url.hash = new URLSearchParams({ ref: result.code }).toString();
       setLink(url.href);
       setItems(previous => [result.referral, ...(previous ?? [])]);

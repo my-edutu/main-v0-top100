@@ -8,7 +8,7 @@ import { pageOg } from '@/lib/og-pages';
 
 export const metadata: Metadata = {
   title: pageOg('/initiatives/project100').title,
-  description: 'Project100 backs one hundred young Africans through school and beyond with scholarships and mentorship.',
+  description: 'Join a Project100 community to help out-of-school children return to class.',
   ...ogMetadata(pageOg('/initiatives/project100'), { url: '/initiatives/project100' }),
 };
 
@@ -37,12 +37,8 @@ export default function Project100Page() {
               From street to school — giving every child the chance to dream again.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
-              <button className="bg-white hover:bg-gray-100 text-yellow-600 font-bold py-3 px-6 rounded-lg transition duration-300">
-                Donate Now
-              </button>
-              <button className="bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-700 hover:to-orange-700 text-white font-bold py-3 px-6 rounded-lg transition duration-300">
-                Become a Partner
-              </button>
+              <Link href="/project100/join" className="inline-flex justify-center bg-white hover:bg-gray-100 text-yellow-600 font-bold py-3 px-6 rounded-lg transition duration-300">Join a community</Link>
+              <Link href="/partnership" className="inline-flex justify-center bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-700 hover:to-orange-700 text-white font-bold py-3 px-6 rounded-lg transition duration-300">Become a partner</Link>
             </div>
           </div>
         </section>
@@ -69,7 +65,7 @@ export default function Project100Page() {
                 Our mission is to provide educational opportunities to those who need them most, breaking the cycle of poverty through knowledge and empowerment.
               </p>
               <div className="mt-6">
-                <Link href="/initiatives/opportunities/scholarships" className="inline-block bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-medium py-2 px-6 rounded-lg transition duration-300">
+                <Link href="/initiatives/project100/scholarship" className="inline-block bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-medium py-2 px-6 rounded-lg transition duration-300">
                   Learn More
                 </Link>
               </div>
@@ -117,8 +113,8 @@ export default function Project100Page() {
                 </li>
               </ul>
               <div className="mt-8 text-center">
-                <Link href="/initiatives/opportunities/scholarships" className="inline-block bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-medium py-2 px-6 rounded-lg transition duration-300">
-                  Learn More About Our Mission
+                <Link href="/initiatives/project100/scholarship" className="inline-block bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-medium py-2 px-6 rounded-lg transition duration-300">
+                  How to get involved
                 </Link>
               </div>
             </div>
@@ -161,8 +157,8 @@ export default function Project100Page() {
               </div>
             </div>
             <div className="mt-8 text-center">
-              <Link href="/initiatives/opportunities/scholarships" className="inline-block bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-medium py-2 px-6 rounded-lg transition duration-300">
-                Learn More About Who We Support
+              <Link href="/initiatives/project100/scholarship" className="inline-block bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-medium py-2 px-6 rounded-lg transition duration-300">
+                How to refer a child
               </Link>
             </div>
           </div>
@@ -206,7 +202,7 @@ export default function Project100Page() {
               </div>
             </div>
             <div className="mt-8 text-center">
-              <Link href="/initiatives/opportunities/scholarships" className="inline-block bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-medium py-2 px-6 rounded-lg transition duration-300">
+              <Link href="/initiatives/project100/scholarship" className="inline-block bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-medium py-2 px-6 rounded-lg transition duration-300">
                 Learn More About Our Process
               </Link>
             </div>
@@ -282,10 +278,8 @@ export default function Project100Page() {
                   Your contribution directly funds scholarships, providing access to education for disadvantaged children.
                 </p>
                 <div className="space-y-3">
-                  <button className="w-full bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-medium py-2 px-6 rounded-lg transition duration-300">
-                    Donate Now
-                  </button>
-                  <Link href="/initiatives/opportunities/scholarships" className="block w-full bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium py-2 px-6 rounded-lg transition duration-300 text-center">
+                  <Link href="/project100/join" className="inline-flex justify-center w-full bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-medium py-2 px-6 rounded-lg transition duration-300">Join to contribute</Link>
+                  <Link href="/initiatives/project100/scholarship" className="block w-full bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium py-2 px-6 rounded-lg transition duration-300 text-center">
                     Learn More
                   </Link>
                 </div>
@@ -297,15 +291,13 @@ export default function Project100Page() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
                   </svg>
                 </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-4">Become a Mentor</h3>
+                <h3 className="text-xl font-semibold text-gray-900 mb-4">Volunteer in your community</h3>
                 <p className="text-gray-700 mb-6">
-                  Share your expertise and guide scholars in their academic and professional journey.
+                  Join your community to vote for a leader, refer a child with consent, and share progress.
                 </p>
                 <div className="space-y-3">
-                  <button className="w-full bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-medium py-2 px-6 rounded-lg transition duration-300">
-                    Volunteer as Mentor
-                  </button>
-                  <Link href="/initiatives/opportunities/scholarships" className="block w-full bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium py-2 px-6 rounded-lg transition duration-300 text-center">
+                  <Link href="/project100/join" className="inline-flex justify-center w-full bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-medium py-2 px-6 rounded-lg transition duration-300">Join a local group</Link>
+                  <Link href="/initiatives/project100/scholarship" className="block w-full bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium py-2 px-6 rounded-lg transition duration-300 text-center">
                     Learn More
                   </Link>
                 </div>
@@ -325,7 +317,7 @@ export default function Project100Page() {
                   <Link href="/partnership" className="block w-full bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-medium py-2 px-6 rounded-lg transition duration-300 text-center">
                     Partner With Us
                   </Link>
-                  <Link href="/initiatives/opportunities/scholarships" className="block w-full bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium py-2 px-6 rounded-lg transition duration-300 text-center">
+                  <Link href="/initiatives/project100/scholarship" className="block w-full bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium py-2 px-6 rounded-lg transition duration-300 text-center">
                     Learn More
                   </Link>
                 </div>
@@ -342,17 +334,7 @@ export default function Project100Page() {
               <p className="text-gray-700 mb-6">
                 Subscribe to our newsletter to receive updates on our scholarship program and success stories.
               </p>
-              <div className="flex flex-col sm:flex-row gap-2 max-w-md mx-auto">
-                <input
-                  type="email"
-                  aria-label="Your email address"
-                  placeholder="Your email address"
-                  className="flex-grow px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500"
-                />
-                <button className="bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white font-medium py-3 px-6 rounded-lg transition duration-300 whitespace-nowrap">
-                  Subscribe
-                </button>
-              </div>
+              <NewsletterForm />
             </div>
           </div>
         </section>

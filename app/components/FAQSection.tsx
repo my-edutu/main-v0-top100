@@ -53,7 +53,7 @@ const faqs: FAQ[] = [
   {
     question: "What is the Project100 Scholarship Initiative?",
     answer:
-      "The Project100 Scholarship is a scholarship-verification and mentorship initiative designed to help students access verified funding opportunities. It also interviews past scholarship recipients to share their success stories and inspire others.",
+      "Project100 brings local groups together to help out-of-school children return to class. Anyone can join a community, contribute, or refer a child for school support with consent.",
   },
   {
     question: "Who can apply to be part of Top100 Africa Future Leaders?",

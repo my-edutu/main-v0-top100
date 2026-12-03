@@ -16,6 +16,7 @@ export default function HomeProject100Section() {
           <p className="mt-3 max-w-md text-base leading-7 text-slate-700 sm:text-lg">
             Some children miss school because it costs too much. Top100 helps pay school fees and gives children books and pens. This helps them go back to class and stay in school.
           </p>
+          <Link href="/project100/join" className="mr-4 mt-3 inline-flex min-h-11 items-center rounded-lg bg-amber-300 px-4 font-semibold text-stone-950">Join a community</Link>
           <Link href="/initiatives/project100" className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-orange-800 underline underline-offset-4 hover:text-orange-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700">
             Learn about Project100 <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
