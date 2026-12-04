@@ -8,7 +8,7 @@ Complete guide to set up the awardees system with 400+ profiles, visibility cont
 
 Your awardees system now includes:
 
-- ✅ **418 Awardees** ready to import from Excel (`public/top100 Africa future Leaders 2025.xlsx`)
+- ✅ **418 Awardees** ready to import from Excel (`private/awardees/top100 Africa future Leaders 2025.xlsx`)
 - ✅ **Enhanced Profile Fields**: avatar, tagline, headline, social links, achievements, interests
 - ✅ **Visibility Control**: Show/hide individual profiles from public directory
 - ✅ **Individual Profile Pages**: `/awardees/[slug]` for each awardee
@@ -49,7 +49,7 @@ This will add the following columns to your `awardees` table:
 
 ### Step 2: Import Awardees from Excel
 
-Your Excel file is already in `public/top100 Africa future Leaders 2025.xlsx` with **418 awardees**.
+Place the staff copy of the workbook at `private/awardees/top100 Africa future Leaders 2025.xlsx` to run an import. Git and Docker ignore this file. The site ships a display-only roster for **418 awardees**.
 
 **Option A: Via Admin Interface (Recommended)**
 
@@ -65,7 +65,7 @@ Your Excel file is already in `public/top100 Africa future Leaders 2025.xlsx` wi
 ```bash
 curl -X POST http://localhost:3000/api/awardees/import \
   -H "Content-Type: multipart/form-data" \
-  -F "file=@public/top100 Africa future Leaders 2025.xlsx"
+  -F "file=@private/awardees/top100 Africa future Leaders 2025.xlsx"
 ```
 
 ---

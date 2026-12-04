@@ -55,3 +55,7 @@ next-env.d.ts
 
 # agent worktrees (real git worktrees; never commit these)
 .claude/worktrees/
+
+# Contact workbooks are supplied locally for staff imports.
+/private/awardees/*.xlsx
+/public/top100 Africa future Leaders 2025.xlsx

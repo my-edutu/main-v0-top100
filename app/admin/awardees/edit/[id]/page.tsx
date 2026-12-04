@@ -134,7 +134,7 @@ export default function EditAwardeePage({ params }: { params: Promise<{ id: stri
   const fetchAwardee = async (unwrappedParams: { id: string }) => {
     try {
       setLoading(true);
-      const response = await fetch(`/api/awardees/${unwrappedParams.id}`);
+      const response = await fetch(`/api/awardees/${encodeURIComponent(unwrappedParams.id)}?admin=true`, { cache: 'no-store' });
       if (!response.ok) throw new Error('Failed to fetch awardee');
 
       const data = await response.json();

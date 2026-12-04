@@ -3,16 +3,13 @@ import { getAwardeeOnboardingStatus } from '@/lib/admin/awardee-onboarding';
 import { NextRequest } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
-import { promises as fs } from 'fs';
-import path from 'path';
 import { randomUUID } from 'crypto';
 
+import { publicAwardeeQuery } from '@/lib/awardees/public-query';
 import { requireAdmin } from '@/lib/api/require-admin';
-import { getAwardees } from '@/lib/awardees';
 import { PHOTO_PRESET, processUpload } from '@/lib/image-processing';
 import { uploadMedia } from '@/lib/media/storage';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
-import { read, utils } from 'xlsx';
 
 const AWARDEE_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
@@ -65,32 +62,18 @@ const syncProfileFromAwardee = async (supabase: Awaited<ReturnType<typeof create
 
 export async function GET(request: NextRequest) {
   try {
-    const includeAllForAdmin = request.nextUrl.searchParams.get('scope') === 'admin';
-    if (includeAllForAdmin) {
-      const adminCheck = await requireAdmin(request);
-      if ('error' in adminCheck) return adminCheck.error;
+    if (request.nextUrl.searchParams.get('scope') !== 'admin') {
+      const db = await createClient();
+      const { data, error } = await publicAwardeeQuery(db)
+        .order('updated_at', { ascending: false, nullsFirst: false })
+        .order('awardee_id');
+      if (error) throw error;
+      return Response.json(data);
     }
 
-    // Use admin client to fetch ALL awardees (including hidden ones)
+    const adminCheck = await requireAdmin(request);
+    if ('error' in adminCheck) return adminCheck.error;
     const supabase = createAdminClient();
-
-    // Check if there are any awardees in the database
-    const { count, error: countError } = await supabase
-      .from('awardees')
-      .select('*', { count: 'exact', head: true });
-
-    if (countError) {
-      console.error('Error counting awardees:', countError);
-    }
-
-    // If no awardees exist in the database, try to initialize from the Excel file
-    if (!countError && count === 0) {
-      await initializeAwardeesFromExcel();
-    }
-
-    // PostgREST caps a response at 1,000 rows by default. Admin views need the
-    // full set for metrics and management, while existing non-admin callers
-    // retain the original single-page response.
     const pageSize = 1000;
     const allAwardees: unknown[] = [];
     for (let offset = 0; ; offset += pageSize) {
@@ -106,44 +89,29 @@ export async function GET(request: NextRequest) {
         return Response.json({
           success: false,
           message: 'Failed to fetch awardees',
-          error: error.message
-        }, { status: 500 });
+        }, { status: 503 });
       }
 
       allAwardees.push(...(data ?? []));
-      if (!includeAllForAdmin || (data ?? []).length < pageSize) break;
+      if ((data ?? []).length < pageSize) break;
     }
 
-    console.log(`[GET /api/awardees] Fetched ${allAwardees.length} awardees (including hidden)`);
-
-    if (includeAllForAdmin) {
-      const profiles = new Map<string, Record<string, unknown>>();
-      for (let offset = 0; ; offset += 500) {
-        const { data, error } = await supabase.from('profiles').select('*')
-          .order('id').range(offset, offset + 499);
-        if (error) return Response.json({ message: 'Could not load profile activation status.' }, { status: 500 });
-        for (const profile of data ?? []) profiles.set(profile.id, profile);
-        if ((data ?? []).length < 500) break;
-      }
-      return Response.json(allAwardees.map((value) => {
-        const awardee = value as Record<string, unknown>;
-        const profile = profiles.get(String(awardee.profile_id ?? ''));
-        return { ...awardee, onboarding_status: getAwardeeOnboardingStatus(profile) };
-      }));
+    const profiles = new Map<string, Record<string, unknown>>();
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await supabase.from('profiles').select('*')
+        .order('id').range(offset, offset + 499);
+      if (error) return Response.json({ message: 'Could not load profile activation status.' }, { status: 500 });
+      for (const profile of data ?? []) profiles.set(profile.id, profile);
+      if ((data ?? []).length < 500) break;
     }
-
-    return Response.json(allAwardees);
+    return Response.json(allAwardees.map((value) => {
+      const awardee = value as Record<string, unknown>;
+      const profile = profiles.get(String(awardee.profile_id ?? ''));
+      return { ...awardee, onboarding_status: getAwardeeOnboardingStatus(profile) };
+    }));
   } catch (error) {
     console.error('Error in awardees GET:', error);
-    const fallbackAwardees = await getAwardees();
-    if (fallbackAwardees.length > 0) {
-      return Response.json(fallbackAwardees);
-    }
-    return Response.json({
-      success: false,
-      message: 'Failed to fetch awardees',
-      error: error instanceof Error ? error.message : 'Unknown error'
-    }, { status: 500 });
+    return Response.json({ message: 'Failed to fetch awardees.' }, { status: 503 });
   }
 }
 
@@ -556,96 +524,6 @@ export async function DELETE(request: NextRequest) {
       message: 'Failed to delete awardee',
       error: error instanceof Error ? error.message : 'Unknown error'
     }, { status: 500 });
-  }
-}
-
-// Initialize awardees from the Excel file
-async function initializeAwardeesFromExcel() {
-  try {
-    const supabase = createAdminClient(); // Use service role for admin operations
-
-    // Try to fetch the Excel file from public directory
-    // If running in development, fetch using a relative path
-    // If running in production, use the full path
-    const excelPath = path.join(process.cwd(), 'public', 'top100 Africa future Leaders 2025.xlsx');
-
-    const buffer = await fs.readFile(excelPath).catch((error: unknown) => {
-      console.warn(`Excel file not found at ${excelPath}, skipping initialization`, error);
-      return null;
-    });
-
-    if (!buffer) {
-      return;
-    }
-
-    const workbook = read(buffer, { type: 'buffer' });
-    const firstSheetName = workbook.SheetNames[0];
-    const worksheet = workbook.Sheets[firstSheetName];
-    const jsonData = utils.sheet_to_json(worksheet);
-
-    if (!jsonData || jsonData.length === 0) {
-      console.warn('Excel file is empty, skipping initialization');
-      return;
-    }
-
-    // Process the Excel data to match our schema
-    const awardeesToInsert = jsonData.map((row: any, index: number) => {
-      // Normalize keys to handle different possible column names
-      const normalizeKey = (obj: any, keyVariants: string[]): any => {
-        for (const variant of keyVariants) {
-          const foundKey = Object.keys(obj).find(k =>
-            k.toLowerCase().replace(/\s+/g, '').includes(variant.toLowerCase().replace(/\s+/g, ''))
-          );
-          if (foundKey && obj[foundKey]) {
-            return obj[foundKey];
-          }
-        }
-        return null;
-      };
-
-      // Extract country name properly - remove abbreviations like "NG Nigeria", keep only "Nigeria"
-      let country = normalizeKey(row, ['country', 'nationality']) || '';
-      if (country && typeof country === 'string' && country.includes(' ')) {
-        // If it looks like "XX CountryName", extract just the country name
-        const parts = country.split(' ');
-        if (parts.length >= 2 && parts[0].length === 2) { // Two-letter abbreviation
-          country = parts.slice(1).join(' '); // Take everything after the abbreviation
-        }
-      }
-
-      // Extract year properly
-      let year = normalizeKey(row, ['year', 'batch']);
-      if (typeof year === 'string') {
-        year = parseInt(year);
-      }
-
-      return {
-        id: row.id || `awardee-${index + 1}`,
-        name: normalizeKey(row, ['name', 'fullname', 'awardee']) || `Awardee ${index + 1}`,
-        email: normalizeKey(row, ['email', 'mail', 'e-mail']) || null,
-        country: country || null,
-        cgpa: normalizeKey(row, ['cgpa', 'gpa', 'grade']) || null,
-        course: normalizeKey(row, ['course', 'program', 'department']) || null,
-        bio: normalizeKey(row, ['bio', 'description', 'about', 'leadership', 'bio30']) || null,
-        year: year ? parseInt(year.toString()) : 2024,
-        slug: generateSlug(normalizeKey(row, ['name', 'fullname', 'awardee']) || `Awardee ${index + 1}`)
-      };
-    });
-
-    // Insert the data into Supabase
-    const { error } = await supabase
-      .from('awardees')
-      .insert(awardeesToInsert)
-      .select();
-
-    if (error) {
-      console.error('Error initializing awardees from Excel:', error);
-      throw error;
-    }
-
-    console.log(`Successfully initialized ${awardeesToInsert.length} awardees from Excel`);
-  } catch (error) {
-    console.error('Error during Excel initialization:', error);
   }
 }
 

@@ -7,7 +7,7 @@ import type { ProofAwardee, Awardee } from '@/lib/awardees-shared'
 
 interface AwardeesListClientProps {
     awardees: ProofAwardee[]
-    featuredAwardees?: Awardee[]
+    featuredAwardees?: Pick<Awardee, 'awardee_id' | 'slug' | 'name' | 'avatar_url' | 'country' | 'cohort' | 'field_of_study' | 'bio'>[]
 }
 
 export default function AwardeesListClient({ awardees, featuredAwardees = [] }: AwardeesListClientProps) {
@@ -39,7 +39,7 @@ export default function AwardeesListClient({ awardees, featuredAwardees = [] }: 
     }, [awardees, searchQuery])
 
     // Items per page: 100 on mobile, split into 2 pages on desktop
-    const itemsPerPage = isMobile ? 100 : Math.ceil(filteredAwardees.length / 2)
+    const itemsPerPage = isMobile ? 100 : Math.max(1, Math.ceil(filteredAwardees.length / 2))
 
     // Calculate total pages
     const totalPages = Math.max(1, Math.ceil(filteredAwardees.length / itemsPerPage))
@@ -50,16 +50,6 @@ export default function AwardeesListClient({ awardees, featuredAwardees = [] }: 
         const endIndex = startIndex + itemsPerPage
         return filteredAwardees.slice(startIndex, endIndex)
     }, [filteredAwardees, currentPage, itemsPerPage])
-
-    // Generate slug from name
-    const generateSlug = (name: string) => {
-        return name
-            .toLowerCase()
-            .replace(/[^a-z0-9\s-]/g, '')
-            .replace(/\s+/g, '-')
-            .replace(/-+/g, '-')
-            .trim()
-    }
 
     return (
         <main style={{
@@ -240,7 +230,7 @@ export default function AwardeesListClient({ awardees, featuredAwardees = [] }: 
                         {featuredAwardees.map((awardee) => (
                             <Link
                                 key={awardee.awardee_id}
-                                href={`/awardees/${generateSlug(awardee.name)}`}
+                                href={`/awardees/${encodeURIComponent(awardee.slug)}`}
                                 style={{
                                     flexShrink: 0,
                                     width: '220px',

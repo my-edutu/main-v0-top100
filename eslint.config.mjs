@@ -6,6 +6,7 @@ export default defineConfig([
   ...nextVitals,
   ...nextTs,
   {
+    files: ['**/*.{js,jsx,mjs,ts,tsx,mts,cts}'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'warn',
       'react/no-unescaped-entities': 'warn',
@@ -31,13 +32,16 @@ export default defineConfig([
     },
   },
   globalIgnores([
-    '.next/**',
+    '**/.next/**',
     'out/**',
+    'output/**',
     'build/**',
     'next-env.d.ts',
     'lib/generated/prisma/**',
     '.playwright-cli/**',
     '.claude/worktrees/**',
+    '.worktrees/**',
+    '.superpowers/**/bootstrap-src/**',
     'remotion-advert/**',
     'scripts/**',
     'tests/**',

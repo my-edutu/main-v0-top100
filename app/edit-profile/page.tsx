@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Search, User, ArrowRight, Loader2 } from 'lucide-react'
 import Image from '@/components/safe-image'
 import Link from 'next/link'
@@ -20,35 +20,14 @@ export default function EditProfilePage() {
     const [searchResults, setSearchResults] = useState<Awardee[]>([])
     const [isSearching, setIsSearching] = useState(false)
     const [hasSearched, setHasSearched] = useState(false)
-    const [featureEnabled, setFeatureEnabled] = useState<boolean | null>(null) // null = loading
-    const [checkingFeature, setCheckingFeature] = useState(true)
-
-    // Check if self-service editing is enabled
-    useEffect(() => {
-        const checkFeatureEnabled = async () => {
-            try {
-                const response = await fetch('/api/settings/self-service-enabled')
-                if (response.ok) {
-                    const data = await response.json()
-                    setFeatureEnabled(data.enabled)
-                } else {
-                    setFeatureEnabled(true) // Default to enabled if error
-                }
-            } catch (error) {
-                console.error('Error checking feature:', error)
-                setFeatureEnabled(true) // Default to enabled if error
-            } finally {
-                setCheckingFeature(false)
-            }
-        }
-
-        checkFeatureEnabled()
-    }, [])
+    const [searchError, setSearchError] = useState('')
+    const [hasMore, setHasMore] = useState(false)
 
     const handleSearch = async (e: React.FormEvent) => {
         e.preventDefault()
-        if (!searchQuery.trim()) return
+        if (isSearching || searchQuery.trim().length < 2) return
 
+        setSearchError('')
         setIsSearching(true)
         setHasSearched(true)
 
@@ -57,43 +36,16 @@ export default function EditProfilePage() {
             if (response.ok) {
                 const data = await response.json()
                 setSearchResults(data.awardees || [])
+                setHasMore(data.hasMore === true)
             } else {
-                setSearchResults([])
+                throw new Error('Profile search is unavailable. Please try again.')
             }
         } catch (error) {
-            console.error('Search error:', error)
+            setSearchError('Profile search is unavailable. Please try again.')
             setSearchResults([])
         } finally {
             setIsSearching(false)
         }
-    }
-
-    // Show loading while checking feature
-    if (checkingFeature) {
-        return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
-            </div>
-        )
-    }
-
-    if (!featureEnabled) {
-        return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-                <div className="max-w-md text-center">
-                    <h1 className="text-2xl font-bold text-gray-900 mb-4">Profile Editing Unavailable</h1>
-                    <p className="text-gray-600 mb-6">
-                        Self-service profile editing is currently disabled. Please contact the admin team to update your profile.
-                    </p>
-                    <Link
-                        href="/"
-                        className="inline-flex items-center gap-2 text-orange-600 hover:text-orange-700 font-medium"
-                    >
-                        ← Back to Home
-                    </Link>
-                </div>
-            </div>
-        )
     }
 
     return (
@@ -136,7 +88,7 @@ export default function EditProfilePage() {
                         </div>
                         <button
                             type="submit"
-                            disabled={isSearching || !searchQuery.trim()}
+                            disabled={isSearching || searchQuery.trim().length < 2}
                             className="md:absolute md:right-2 md:top-1/2 md:-translate-y-1/2 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 text-white px-6 py-4 md:py-2 rounded-xl md:rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
                         >
                             {isSearching ? (
@@ -159,10 +111,12 @@ export default function EditProfilePage() {
                                 <Loader2 className="h-8 w-8 animate-spin mx-auto text-orange-500 mb-4" />
                                 <p className="text-gray-600">Searching...</p>
                             </div>
+                        ) : searchError ? (
+                            <p role="alert" className="rounded-xl border bg-white p-4 text-sm text-gray-700">{searchError}</p>
                         ) : searchResults.length > 0 ? (
                             <>
                                 <p className="text-sm text-gray-500 mb-4">
-                                    Found {searchResults.length} result{searchResults.length !== 1 ? 's' : ''}. Select your profile to edit:
+                                    {hasMore ? 'Showing the first ' + searchResults.length + ' matches. Enter more of your name to narrow the list.' : 'Select your profile to edit.'}
                                 </p>
                                 {searchResults.map((awardee) => (
                                     <Link

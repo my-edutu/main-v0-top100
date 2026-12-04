@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { usePlatformInsights } from '@/hooks/use-platform-insights'
 import Link from 'next/link'
 import {
   ArrowUpRight,
@@ -65,118 +65,27 @@ const workspaceCards: WorkspaceCard[] = [
   { title: 'Settings', description: 'Manage platform preferences and operational integrations.', href: '/admin/settings', icon: Settings, tone: 'mint' },
 ]
 
-function asArray(value: unknown): unknown[] | null {
-  return Array.isArray(value) ? value : null
-}
-
-function readObjectArray(value: unknown, key: string): unknown[] | null {
-  if (Array.isArray(value)) return value
-  if (!value || typeof value !== 'object') return null
-  return asArray((value as Record<string, unknown>)[key])
-}
-
-function stringField(value: unknown, key: string): string {
-  if (!value || typeof value !== 'object') return ''
-  const field = (value as Record<string, unknown>)[key]
-  return typeof field === 'string' ? field : ''
-}
-
-function recentCount(rows: unknown[] | null): MetricValue {
-  if (!rows) return null
-  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000
-  return rows.filter((row) => {
-    const createdAt = Date.parse(stringField(row, 'created_at'))
-    return Number.isFinite(createdAt) && createdAt > weekAgo
-  }).length
-}
-
 function displayMetric(value: MetricValue) {
   return value === null ? '—' : new Intl.NumberFormat('en').format(value)
 }
 
 export default function AdminDashboard() {
-  const [loading, setLoading] = useState(true)
-  const [partialFailure, setPartialFailure] = useState(false)
-  const [stats, setStats] = useState<Stats>({
-    totalAwardees: null,
-    totalCountries: null,
-    totalPosts: null,
-    publishedPosts: null,
-    totalYouTubeVideos: null,
-    recentAwardees: null,
-    totalEvents: null,
-    totalUsers: null,
-    draftPosts: null,
-    recentVideos: null,
-  })
-  const [cohorts, setCohorts] = useState<[string, number][]>([])
-  const [updatedAt, setUpdatedAt] = useState<string | null>(null)
-
-  const fetchStats = useCallback(async ({ withSpinner = true }: { withSpinner?: boolean } = {}) => {
-    if (withSpinner) setLoading(true)
-
-    let failed = false
-    const load = async (url: string, apply: (payload: unknown) => void) => {
-      try {
-        const response = await fetch(url, { cache: 'no-store' })
-        if (!response.ok) throw new Error(`Request failed: ${url}`)
-        apply(await response.json())
-      } catch {
-        failed = true
-      }
-    }
-
-    await Promise.all([
-      load('/api/awardees?scope=admin', (payload) => {
-        const awardees = readObjectArray(payload, 'awardees')
-        if (!awardees) throw new Error('Directory totals are unavailable.')
-        const counts = new Map<string, number>()
-        for (const row of awardees) {
-          const year = String((row as Record<string, unknown>).year || 'Unspecified')
-          counts.set(year, (counts.get(year) ?? 0) + 1)
-        }
-        setCohorts([...counts].sort(([a], [b]) => a.localeCompare(b)))
-        setStats((current) => ({
-          ...current,
-          totalAwardees: awardees.length,
-          totalCountries: new Set(awardees.map((row) => stringField(row, 'country').trim()).filter(Boolean)).size,
-          recentAwardees: recentCount(awardees),
-        }))
-      }),
-      load('/api/events?scope=admin', (payload) => {
-        const events = readObjectArray(payload, 'events')
-        if (!events) throw new Error('Programme totals are unavailable.')
-        setStats((current) => ({ ...current, totalEvents: events.length }))
-      }),
-      load('/api/posts?scope=admin', (payload) => {
-        const posts = readObjectArray(payload, 'posts')
-        if (!posts) throw new Error('Editorial totals are unavailable.')
-        const publishedPosts = posts.filter((row) => stringField(row, 'status') === 'published').length
-        const draftPosts = posts.filter((row) => stringField(row, 'status') === 'draft').length
-        setStats((current) => ({ ...current, totalPosts: posts.length, publishedPosts, draftPosts }))
-      }),
-      load('/api/youtube', (payload) => {
-        const videos = readObjectArray(payload, 'videos')
-        if (!videos) throw new Error('Channel totals are unavailable.')
-        setStats((current) => ({ ...current, totalYouTubeVideos: videos.length, recentVideos: recentCount(videos) }))
-      }),
-      load('/api/users?count=exact', (payload) => {
-        if (!payload || typeof payload !== 'object' || typeof (payload as Record<string, unknown>).count !== 'number') {
-          throw new Error('Account total is unavailable.')
-        }
-        setStats((current) => ({ ...current, totalUsers: (payload as Record<string, number>).count }))
-      }),
-    ])
-    setPartialFailure(failed)
-    setUpdatedAt(new Date().toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' }))
-    setLoading(false)
-  }, [])
-
-  useEffect(() => {
-    void fetchStats()
-    const interval = window.setInterval(() => { if (!document.hidden) void fetchStats({ withSpinner: false }) }, 60_000)
-    return () => window.clearInterval(interval)
-  }, [fetchStats])
+  const { data, loading, error, refresh } = usePlatformInsights()
+  const stats: Stats = {
+    totalAwardees: data?.awardees?.total ?? null,
+    totalCountries: data?.awardees?.countryCount ?? null,
+    totalPosts: data?.posts?.total ?? null,
+    publishedPosts: data?.posts?.published ?? null,
+    draftPosts: data?.posts?.drafts ?? null,
+    recentAwardees: data?.awardees?.recent ?? null,
+    totalEvents: data?.events?.total ?? null,
+    totalUsers: data?.accounts ?? null,
+    totalYouTubeVideos: data?.videos?.total ?? null,
+    recentVideos: data?.videos?.recent ?? null,
+  }
+  const cohorts = data?.awardees?.cohorts ?? []
+  const updatedAt = data && new Date(data.checkedAt).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })
+  const partialFailure = data && Object.values(stats).includes(null)
 
   if (!ADMIN_ENABLED) {
     return (
@@ -206,7 +115,7 @@ export default function AdminDashboard() {
         description="Your people, your programmes, and what needs your attention."
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={() => void fetchStats()} disabled={loading} className="rounded-xl border-zinc-200 bg-white font-medium text-zinc-700 shadow-none">
+            <Button variant="outline" size="sm" onClick={() => void refresh()} disabled={loading} className="rounded-xl border-zinc-200 bg-white font-medium text-zinc-700 shadow-none">
               <RefreshCw className={cn('size-4', loading && 'animate-spin')} aria-hidden="true" />
               Refresh
             </Button>
@@ -217,10 +126,10 @@ export default function AdminDashboard() {
         }
       />
 
-      {partialFailure ? (
+      {error || partialFailure ? (
         <div role="status" className="admin-panel flex items-start gap-3 border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-950">
           <span className="mt-1 size-2 shrink-0 rounded-full bg-amber-500" aria-hidden="true" />
-          <p>Some live totals are unavailable. Available workspaces remain usable, and this overview will retry automatically.</p>
+          <p>{error ? (data ? 'Refresh failed. Showing the previous figures.' : 'Platform totals are unavailable. Use Refresh to try again.') : 'Some totals are unavailable. This overview will retry automatically.'}</p>
         </div>
       ) : null}
 

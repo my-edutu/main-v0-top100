@@ -15,13 +15,12 @@ export const revalidate = 3600 // Revalidate every hour (static Excel doesn't ch
 
 export default async function AwardeesListPage() {
     // Fetch ALL awardees from the static Excel file for the table
-    const awardees = await getAllAwardeesForProof()
-
-    // Fetch featured awardees from the database
-    const allDbAwardees = await getAwardees()
+    const [awardees, allDbAwardees] = await Promise.all([getAllAwardeesForProof(), getAwardees()])
     const featuredAwardees = allDbAwardees
-        .filter(a => a.featured)
-        .slice(0, 5) // Limit to 5 featured
+        .filter(a => a.is_public === true && a.featured && a.slug)
+        .slice(0, 5)
+        .map(({ awardee_id, slug, name, avatar_url, country, cohort, field_of_study, bio }) =>
+            ({ awardee_id, slug, name, avatar_url, country, cohort, field_of_study, bio }))
 
     // Sort by name alphabetically
     const sortedAwardees = [...awardees].sort((a, b) =>

@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
         // Fetch the awardee to verify email matches
         const { data: awardee, error } = await supabase
             .from('awardees')
-            .select('id, email, name')
+            .select('id, email, name, slug, country, headline, tagline, bio, avatar_url, social_links, linkedin_post_url')
             .eq('id', awardeeId)
             .single()
 
@@ -87,7 +87,13 @@ export async function POST(request: NextRequest) {
             success: true,
             verified: true,
             message: 'Email verified successfully',
-            name: awardee.name
+            name: awardee.name,
+            profile: {
+                id: awardee.id, name: awardee.name, slug: awardee.slug, country: awardee.country,
+                headline: awardee.headline, tagline: awardee.tagline, bio: awardee.bio,
+                avatar_url: awardee.avatar_url, social_links: awardee.social_links,
+                linkedin_post_url: awardee.linkedin_post_url,
+            },
         })
         setAwardeeSessionCookie(response, awardee.id)
         return response

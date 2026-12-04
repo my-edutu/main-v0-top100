@@ -5,6 +5,14 @@ npm-debug.log*
 .env*
 .vercel
 .playwright-cli
+output
+.worktrees
+.claude/worktrees
+.superpowers
 coverage
 remotion-advert/node_modules
 remotion-advert/out
+
+# Contact workbooks are supplied locally for staff imports.
+private/awardees/*.xlsx
+public/top100 Africa future Leaders 2025.xlsx

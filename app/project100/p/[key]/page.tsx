@@ -3,9 +3,16 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ImpactProfile } from "@/components/project100/impact-profile";
 import { readSharedProfile } from "@/lib/project100/impact/shared-profile.server";
+import { ogMetadata } from "@/lib/og";
+import { pageOg } from "@/lib/og-pages";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Project100 impact profile", robots: { index: false, follow: false }, referrer: "no-referrer" } as const;
+export const metadata = {
+  title: "Project100 impact profile",
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+  ...ogMetadata({ ...pageOg("/initiatives/project100"), title: "Project100 impact profile" }),
+} as const;
 
 export default async function SharedProfilePage({ params, searchParams }: {
   params: Promise<{ key: string }>; searchParams: Promise<{ lang?: string }>;

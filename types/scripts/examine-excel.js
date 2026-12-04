@@ -4,7 +4,7 @@ const path = require('path');
 
 async function examineExcel() {
   try {
-    const excelPath = path.join(process.cwd(), 'public', 'top100 Africa future Leaders 2025.xlsx');
+    const excelPath = path.join(process.cwd(), 'private', 'awardees', 'top100 Africa future Leaders 2025.xlsx');
 
     console.log('Reading Excel file from:', excelPath);
 

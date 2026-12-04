@@ -13,7 +13,11 @@ assert.match(sql, /p\.membership_status='approved'/)
 console.log('Talent integration structure checks passed (not a substitute for database/browser tests).')
 const crypto = require('node:crypto')
 const homepage = read('app/page.tsx')
+assert.ok(homepage.includes('<TalentDiscoveryHomeSection />'), 'Homepage must include the talent directory section')
+assert.ok(homepage.includes('showTalentPipelines={talentDiscoveryEnabled()}'), 'Talent pipelines must respect the launch flag')
 const originalHomepage = homepage
+  // The story link can use the revised public navigation destination.
+  .replace('href="/what-we-do" className="text-base sm:text-lg">Explore our story', 'href="/africa-future-leaders" className="text-base sm:text-lg">Explore our story')
   // The live reach figures are a separate homepage change.
   .replace('import { getAwardeeRegisterTotals } from "@/lib/awardees/register-summary.server"\n', '')
   .replace('import { getImpactStats, TEAM_MEMBERS, VISION_IMAGES }', 'import { TEAM_MEMBERS, VISION_IMAGES }')
@@ -28,7 +32,8 @@ const originalHomepage = homepage
   .replace('<PartnershipHeroSection showTalentPipelines={talentDiscoveryEnabled()} />', '<PartnershipHeroSection />')
 const body = Buffer.from(originalHomepage)
 const blobSha = crypto.createHash('sha1').update(`blob ${body.length}\0`).update(body).digest('hex')
-assert.equal(blobSha, 'd6eee4f7a318222424e3506d5caeceab7d989bac', 'Homepage must preserve every byte of the pinned original outside the talent discovery integrations')
+// The homepage newsletter moved to the shared footer in 4644f7c7.
+assert.equal(blobSha, 'b61970124ce17949c0726bc6541c7bf804b01fa5', 'Homepage must preserve the reviewed shell outside the talent discovery integrations')
 assert.match(read('app/awardees/[slug]/page.tsx'), /<StructuredData data={personSchema}/, 'Profiles must use the shared JSON-LD serializer')
 assert.doesNotMatch(read('components/talent/portfolio.tsx'), /application\/ld\+json/, 'The portfolio must not emit duplicate profile markup')
 assert.match(read('supabase/schema/talent-discovery-constraints.sql'), /\(published is null\) = \(published_revision is null\)/)

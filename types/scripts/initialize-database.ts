@@ -15,7 +15,7 @@ async function initializeDatabaseWithExcel() {
     console.log('Starting database initialization with Excel data...');
     
     // Read the Excel file
-    const excelPath = path.join(process.cwd(), 'public', 'top100 Africa future Leaders 2025.xlsx');
+    const excelPath = path.join(process.cwd(), 'private', 'awardees', 'top100 Africa future Leaders 2025.xlsx');
     
     if (!fs.existsSync(excelPath)) {
       console.error('Excel file not found at:', excelPath);

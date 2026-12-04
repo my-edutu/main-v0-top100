@@ -19,4 +19,4 @@ If an email has changed or a match is ambiguous, an admin must correct the winne
 3. Configure the existing Turnstile keys and permitted hostnames in production. The preflight endpoint fails closed when its server secret is missing.
 4. Upload the real workbook in preview first. Resolve duplicate IDs/emails, invalid emails, and unmatched secondary-tab rows before committing.
 
-The existing `public/top100 Africa future Leaders 2025.xlsx` remains a separate legacy public asset used by older awardee fallbacks. It contains email addresses; remove its public exposure as a separate migration before treating the website as private-data safe.
+Staff can place the original 2025 workbook in the Git-ignored `private/awardees/` directory for local imports. The site uses `private/awardees/merit-list-2025.json` for its published roster. It contains only name, country, grade, department and featured status. Published profile biographies come from Supabase.

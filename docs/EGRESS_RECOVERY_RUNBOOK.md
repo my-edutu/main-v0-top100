@@ -182,7 +182,7 @@ The restriction is not permanent damage — it clears each cycle. If you blow th
 quota again:
 
 1. The site does **not** go down. It degrades to static fallbacks: 418 real
-   awardees from `public/top100 Africa future Leaders 2025.xlsx` and six seed
+   awardees from `private/awardees/merit-list-2025.json` and six seed
    blog posts with local `/public` covers. Only photos, auth, and writes break.
 2. Do not create a second Supabase project as a stopgap unless you commit to
    making it permanent. A throwaway project splits accounts and uploads across

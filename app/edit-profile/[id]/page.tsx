@@ -1,7 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { use, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ArrowLeft, ArrowRight, Loader2, Save, CheckCircle, Mail, Lock, Eye, EyeOff, Camera, Upload, Newspaper, Phone, MessageSquare, AlertCircle } from 'lucide-react'
 import Image from '@/components/safe-image'
@@ -47,14 +46,16 @@ interface FeatureRequestData {
 }
 
 export default function EditProfileDetailPage({ params }: { params: Promise<{ id: string }> }) {
-    const router = useRouter()
+    const { id } = use(params)
+    return <EditProfileForm key={id} id={id} />
+}
+
+function EditProfileForm({ id }: { id: string }) {
     const [awardee, setAwardee] = useState<Awardee | null>(null)
-    const [loading, setLoading] = useState(true)
-    const [isVerified, setIsVerified] = useState(false)
+    const isVerified = awardee !== null
     const [verificationEmail, setVerificationEmail] = useState('')
     const [verifying, setVerifying] = useState(false)
     const [isSubmitting, setIsSubmitting] = useState(false)
-    const [showEmail, setShowEmail] = useState(false)
 
     // Multi-step flow
     const [currentStep, setCurrentStep] = useState(1) // 1 = Profile, 2 = Feature Request
@@ -75,43 +76,10 @@ export default function EditProfileDetailPage({ params }: { params: Promise<{ id
     const [submittingFeatureRequest, setSubmittingFeatureRequest] = useState(false)
     const [showSuccessModal, setShowSuccessModal] = useState(false)
 
-    const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm<FormData>()
-
-    useEffect(() => {
-        const fetchAwardee = async () => {
-            try {
-                const { id } = await params
-                const response = await fetch(`/api/awardees/${id}`)
-                if (response.ok) {
-                    const data = await response.json()
-                    setAwardee(data)
-                    setImagePreview(data.avatar_url || null)
-
-                    // Pre-fill form
-                    setValue('headline', data.headline || '')
-                    setValue('tagline', data.tagline || '')
-                    setValue('bio', data.bio || '')
-                    setValue('linkedin', data.social_links?.linkedin || '')
-                    setValue('twitter', data.social_links?.twitter || '')
-                    setValue('github', data.social_links?.github || '')
-                    setValue('website', data.social_links?.website || '')
-                    setValue('linkedin_post_url', data.linkedin_post_url || '')
-                } else {
-                    toast.error('Profile not found')
-                    router.push('/edit-profile')
-                }
-            } catch (error) {
-                console.error('Error fetching awardee:', error)
-                toast.error('Failed to load profile')
-            } finally {
-                setLoading(false)
-            }
-        }
-
-        fetchAwardee()
-    }, [params, router, setValue])
+    const { register, handleSubmit, reset } = useForm<FormData>()
 
     const handleVerifyEmail = async () => {
+        if (verifying) return
         if (!verificationEmail.trim()) {
             toast.error('Please enter your email')
             return
@@ -129,15 +97,23 @@ export default function EditProfileDetailPage({ params }: { params: Promise<{ id
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    awardeeId: awardee?.id,
+                    awardeeId: id,
                     email: verificationEmail
                 })
             })
 
             const data = await response.json()
 
-            if (response.ok && data.verified) {
-                setIsVerified(true)
+            if (response.ok && data.verified && data.profile?.id === id) {
+                const profile: Awardee = data.profile
+                setAwardee(profile)
+                setImagePreview(profile.avatar_url || null)
+                reset({
+                    headline: profile.headline || '', tagline: profile.tagline || '', bio: profile.bio || '',
+                    linkedin: profile.social_links?.linkedin || '', twitter: profile.social_links?.twitter || '',
+                    github: profile.social_links?.github || '', website: profile.social_links?.website || '',
+                    linkedin_post_url: profile.linkedin_post_url || '',
+                })
                 toast.success('Email verified! You can now edit your profile.')
             } else {
                 toast.error(data.message || 'Email verification failed')
@@ -249,38 +225,6 @@ export default function EditProfileDetailPage({ params }: { params: Promise<{ id
         window.location.href = 'https://selfany.com/TKZOWYMOCG'
     }
 
-    // Mask email for display
-    const maskEmail = (email: string) => {
-        if (!email) return 'No email on file'
-        const [name, domain] = email.split('@')
-        if (name.length <= 2) return email
-        return `${name.substring(0, 2)}${'*'.repeat(Math.min(name.length - 2, 5))}@${domain}`
-    }
-
-    if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-gray-50">
-                <div className="text-center">
-                    <Loader2 className="h-8 w-8 animate-spin text-orange-500 mx-auto mb-4" />
-                    <p className="text-gray-600">Loading your profile...</p>
-                </div>
-            </div>
-        )
-    }
-
-    if (!awardee) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-gray-50">
-                <div className="text-center">
-                    <p className="text-gray-900 font-semibold mb-2">Profile not found</p>
-                    <Link href="/edit-profile" className="text-orange-600 hover:underline">
-                        ← Back to search
-                    </Link>
-                </div>
-            </div>
-        )
-    }
-
     return (
         <div className="min-h-screen bg-gray-50">
             {/* Header */}
@@ -360,9 +304,9 @@ export default function EditProfileDetailPage({ params }: { params: Promise<{ id
 
                                 <div className="space-y-4">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Your Email</label>
+                                        <label htmlFor="verification-email" className="block text-sm font-medium text-gray-700 mb-1">Your email</label>
                                         <input
-                                            type="email"
+                                            id="verification-email" type="email" autoComplete="email"
                                             value={verificationEmail}
                                             onChange={(e) => setVerificationEmail(e.target.value)}
                                             placeholder="Enter the email associated with your profile"
@@ -759,17 +703,14 @@ Use blank lines between paragraphs for better readability."
                             <CheckCircle className="h-10 w-10 text-green-600" />
                         </div>
                         <h2 className="text-2xl font-bold text-gray-900 mb-3">
-                            Congratulations! 🎉
+                            Profile updated
                         </h2>
                         <p className="text-gray-600 mb-6 leading-relaxed">
-                            Your profile has been submitted for features. You would be featured soon!
+                            Your profile changes have been saved.
                         </p>
-                        <button
-                            onClick={() => router.push('/')}
-                            className="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-xl font-semibold transition-colors"
-                        >
-                            Return to Homepage
-                        </button>
+                        <Link href="/" className="block w-full rounded-xl bg-orange-600 py-3 font-semibold text-white hover:bg-orange-700">
+                            Return to homepage
+                        </Link>
                     </div>
                 </div>
             )}

@@ -1,25 +1,31 @@
 import { NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
+import { legacySelfServiceEnabled } from '@/lib/legacy-self-service'
+import { CLAIM_DIRECTORY_PAGE_SIZE, normalizeClaimDirectorySearch, toIlikePattern } from '@/lib/claim-directory-search'
 
 export async function GET(request: NextRequest) {
     try {
         const { searchParams } = new URL(request.url)
-        const query = searchParams.get('q')
+        const query = normalizeClaimDirectorySearch(searchParams.get('q'))
 
-        if (!query || query.trim().length < 2) {
+        if (!query) {
             return Response.json({ awardees: [] })
         }
 
         const supabase = createAdminClient()
+        if (!(await legacySelfServiceEnabled(supabase))) {
+            return Response.json({ message: 'Profile editing has moved to the member dashboard.' }, { status: 404 })
+        }
 
         // Search for ALL awardees by name (case-insensitive)
         // Include non-public awardees since they should still be able to edit their profile
         const { data, error } = await supabase
             .from('awardees')
-            .select('id, name, slug, avatar_url, country, headline, email')
-            .ilike('name', `%${query}%`)
+            .select('id, name, slug, avatar_url, country, headline')
+            .ilike('name', toIlikePattern(query))
             .order('name', { ascending: true })
-            .limit(500) // Allow all 400+ awardees to be returned
+            .order('id', { ascending: true })
+            .limit(CLAIM_DIRECTORY_PAGE_SIZE + 1)
 
         if (error) {
             console.error('Error searching awardees:', error)
@@ -29,20 +35,11 @@ export async function GET(request: NextRequest) {
             }, { status: 500 })
         }
 
-        // Don't expose full email in search results - just indicate if email exists
-        const sanitizedData = (data || []).map(awardee => ({
-            id: awardee.id,
-            name: awardee.name,
-            slug: awardee.slug,
-            avatar_url: awardee.avatar_url,
-            country: awardee.country,
-            headline: awardee.headline,
-            hasEmail: !!awardee.email // Just indicate if email exists, don't expose value
-        }))
-
+        const matches = (data ?? []).slice(0, CLAIM_DIRECTORY_PAGE_SIZE)
         return Response.json({
-            awardees: sanitizedData,
-            total: sanitizedData.length
+            awardees: matches,
+            total: matches.length,
+            hasMore: (data?.length ?? 0) > matches.length,
         })
     } catch (error) {
         console.error('Error in awardees search:', error)

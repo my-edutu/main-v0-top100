@@ -3,14 +3,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath, revalidateTag } from 'next/cache'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { requireAdmin } from '@/lib/api/require-admin'
+import { publicAwardeeQuery } from '@/lib/awardees/public-query'
 
 type AwardeeRouteContext = {
   params: Promise<{ id: string }>
 }
 
-// GET - Retrieve specific awardee by ID
-// Public access allowed for self-service editing (returns limited data)
-// Admin access returns full data
 export async function GET(
   request: NextRequest,
   { params }: AwardeeRouteContext
@@ -20,21 +18,24 @@ export async function GET(
     const { searchParams } = new URL(request.url)
     const adminMode = searchParams.get('admin') === 'true'
 
-    // If admin mode, require admin auth
-    if (adminMode) {
-      const adminCheck = await requireAdmin(request)
-      if ('error' in adminCheck) {
-        return adminCheck.error
-      }
+    if (!adminMode) {
+      const db = await createClient()
+      const { data, error } = await publicAwardeeQuery(db).eq('awardee_id', id).maybeSingle()
+      if (error) throw error
+      return data
+        ? NextResponse.json(data)
+        : NextResponse.json({ message: 'Awardee not found' }, { status: 404 })
     }
 
+    const adminCheck = await requireAdmin(request)
+    if ('error' in adminCheck) return adminCheck.error
     const supabase = createAdminClient()
 
     const { data, error } = await supabase
       .from('awardees')
       .select('*')
       .eq('id', id)
-      .single()
+      .maybeSingle()
 
     if (error) {
       console.error('Error fetching awardee:', error)
@@ -49,15 +50,6 @@ export async function GET(
         { message: 'Awardee not found' },
         { status: 404 }
       )
-    }
-
-    // For non-admin requests, mask sensitive data
-    // We allow fetching even if is_public is false for self-service editing
-    if (!adminMode) {
-      const safeData = { ...data }
-      delete safeData.email
-      delete safeData.personal_email
-      return NextResponse.json(safeData)
     }
 
     return NextResponse.json(data)

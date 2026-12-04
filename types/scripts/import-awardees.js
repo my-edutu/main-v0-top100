@@ -51,7 +51,7 @@ async function importAwardees() {
 
   try {
     // Read Excel file
-    const excelPath = path.join(process.cwd(), 'public', 'top100 Africa future Leaders 2025.xlsx');
+    const excelPath = path.join(process.cwd(), 'private', 'awardees', 'top100 Africa future Leaders 2025.xlsx');
     console.log('📁 Reading Excel file:', excelPath);
 
     const buffer = fs.readFileSync(excelPath);

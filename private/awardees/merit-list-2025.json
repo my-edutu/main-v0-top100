@@ -1,0 +1,2928 @@
+[
+  {
+    "name": "Maku Victor",
+    "country": "Nigeria",
+    "cgpa": "4.70 / 5.00",
+    "department": "Civil Engineering",
+    "featured": false
+  },
+  {
+    "name": "Blessing Egbo",
+    "country": "Nigeria",
+    "cgpa": "4.69",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "ADEDARA JOSHUA FAVOUR",
+    "country": "Nigeria",
+    "cgpa": "4.78/5.0",
+    "department": "PHYSIOLOGY (Faculty of Basic Medical Sciences)",
+    "featured": false
+  },
+  {
+    "name": "Peculiar Oladejo",
+    "country": "Nigeria",
+    "cgpa": "3.82",
+    "department": "Geology",
+    "featured": false
+  },
+  {
+    "name": "OSAGHAE Magdalene Akhere",
+    "country": "Nigeria",
+    "cgpa": "4.71/5.0",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "ALIMI Ayomide Basit",
+    "country": "Nigeria",
+    "cgpa": "4.87/5.0",
+    "department": "Chemistry",
+    "featured": false
+  },
+  {
+    "name": "Maryam Boluwatife ABUBAKAR",
+    "country": "Nigeria",
+    "cgpa": "4.66",
+    "department": "Forestry",
+    "featured": false
+  },
+  {
+    "name": "Agbede Olaoluwa Babatunde(AMIMPS)",
+    "country": "Nigeria",
+    "cgpa": "3.64/4.00",
+    "department": "Archaeology and Anthropology",
+    "featured": false
+  },
+  {
+    "name": "Jinadu, Michael Mabayomije",
+    "country": "Nigeria",
+    "cgpa": "4.82",
+    "department": "Computer Engineering",
+    "featured": false
+  },
+  {
+    "name": "BUSOYE Tolulope Matthew",
+    "country": "Nigeria",
+    "cgpa": "3.94/4.00",
+    "department": "Electrical and Electronic Engineering",
+    "featured": false
+  },
+  {
+    "name": "Amusan funmilayo Sarah",
+    "country": "Nigeria",
+    "cgpa": "4.52",
+    "department": "ANIMAL NUTRITION",
+    "featured": false
+  },
+  {
+    "name": "Oladoja, Qudus Babatunde",
+    "country": "Nigeria",
+    "cgpa": "3.65",
+    "department": "Agricultural and Environmental Engineering",
+    "featured": false
+  },
+  {
+    "name": "BUSOYE Opegbemi Matthias",
+    "country": "Nigeria",
+    "cgpa": "3.94/4.00",
+    "department": "Electrical and Electronic Engineering",
+    "featured": false
+  },
+  {
+    "name": "Mohammed Nimat Oyiza",
+    "country": "Nigeria",
+    "cgpa": "4.8",
+    "department": "Microbiology",
+    "featured": true
+  },
+  {
+    "name": "Anetor Otaigbe Cornelius",
+    "country": "Nigeria",
+    "cgpa": "4.53",
+    "department": "Mechanical Engineering Department (Class Salutatorian).",
+    "featured": false
+  },
+  {
+    "name": "Kolapo Kolawole",
+    "country": "Nigeria",
+    "cgpa": "4.51/5.00",
+    "department": "Computer Engineering",
+    "featured": false
+  },
+  {
+    "name": "Adebayo Pelumi Toyin",
+    "country": "Nigeria",
+    "cgpa": "4.51",
+    "department": "Business Administration",
+    "featured": false
+  },
+  {
+    "name": "Ebie Magnus Iyare",
+    "country": "Nigeria",
+    "cgpa": "3.81/4.0",
+    "department": "Department of Music",
+    "featured": false
+  },
+  {
+    "name": "Akintulubo Deborah Oluwadamilola",
+    "country": "Nigeria",
+    "cgpa": "4.53",
+    "department": "Forestry and wildlife",
+    "featured": false
+  },
+  {
+    "name": "MUHAMMADGAZALY, Rukayat Ajoke",
+    "country": "Nigeria",
+    "cgpa": "4.76",
+    "department": "Science Education",
+    "featured": false
+  },
+  {
+    "name": "Adebowale Olayinka Naomi",
+    "country": "Nigeria",
+    "cgpa": "4.6",
+    "department": "Chemical science",
+    "featured": false
+  },
+  {
+    "name": "Aghabuilo Chidubem Gerald",
+    "country": "Nigeria",
+    "cgpa": "4.77",
+    "department": "Petroleum and gas engineering",
+    "featured": false
+  },
+  {
+    "name": "Jude Ter Mark",
+    "country": "Nigeria",
+    "cgpa": "4.5/5.00",
+    "department": "Chemical and Petroleum Engineering",
+    "featured": false
+  },
+  {
+    "name": "ADENIJI EMMANUEL",
+    "country": "Nigeria",
+    "cgpa": "4.62",
+    "department": "Petroleum And Gas Engineering",
+    "featured": false
+  },
+  {
+    "name": "Bello Sururat Abolore",
+    "country": "Nigeria",
+    "cgpa": "4.55",
+    "department": "Science and Technology Education Department",
+    "featured": false
+  },
+  {
+    "name": "Obukohwo Beauty Eruhvwo",
+    "country": "Nigeria",
+    "cgpa": "4.59",
+    "department": "Animal Production",
+    "featured": false
+  },
+  {
+    "name": "Ajayi favour",
+    "country": "Nigeria",
+    "cgpa": "3.62/4.0",
+    "department": "Mass communication",
+    "featured": false
+  },
+  {
+    "name": "Akinola Oluwapelumi",
+    "country": "Nigeria",
+    "cgpa": "3.77/4.00",
+    "department": "Mechanical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Adegoke Timilehin Daniel",
+    "country": "Nigeria",
+    "cgpa": "3.65/4.0",
+    "department": "Physics",
+    "featured": false
+  },
+  {
+    "name": "Adebayo Jamaldeen Olalekan",
+    "country": "Nigeria",
+    "cgpa": "3.5",
+    "department": "Anthropology.",
+    "featured": false
+  },
+  {
+    "name": "Morenikeji Deborah Osewa",
+    "country": "Nigeria",
+    "cgpa": "3.57/4.0",
+    "department": "Agricultural Extension and Rural Development",
+    "featured": false
+  },
+  {
+    "name": "Kehinde Ajayi",
+    "country": "Nigeria",
+    "cgpa": "3.65/4.00",
+    "department": "Agricultural Economics",
+    "featured": false
+  },
+  {
+    "name": "Osifalujo Oluwatobiloba Adebayonle",
+    "country": "Nigeria",
+    "cgpa": "4.57",
+    "department": "Performing Arts",
+    "featured": false
+  },
+  {
+    "name": "Fashakin Oluwanifemi Racheal",
+    "country": "Nigeria",
+    "cgpa": "3.70/4.0",
+    "department": "Classics",
+    "featured": false
+  },
+  {
+    "name": "Adejuwon Adeolu Adeniran",
+    "country": "Nigeria",
+    "cgpa": "4.56",
+    "department": "Chemistry",
+    "featured": false
+  },
+  {
+    "name": "Ajewumi Emmanuel Ayomide",
+    "country": "Nigeria",
+    "cgpa": "3.64/4.00",
+    "department": "Mechanical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Oladiran Christianah Idowu",
+    "country": "Nigeria",
+    "cgpa": "3.88",
+    "department": "Crop Protection and Environmental Biology",
+    "featured": false
+  },
+  {
+    "name": "Abdulrasheed, Waliu Alao",
+    "country": "Nigeria",
+    "cgpa": "4.72 ouf of 5.00",
+    "department": "Chemical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Lawal Arafah Adesewa",
+    "country": "Nigeria",
+    "cgpa": "4.71",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "Uhuo John Sunday",
+    "country": "Nigeria",
+    "cgpa": "4.51/5.0",
+    "department": "Medical Laboratory Sciences",
+    "featured": false
+  },
+  {
+    "name": "Cynthia Ezinne Ohaeri",
+    "country": "Nigeria",
+    "cgpa": "4.67/5.0",
+    "department": "Physics and Astronomy",
+    "featured": false
+  },
+  {
+    "name": "Omeye Adanna Ngozika",
+    "country": "Nigeria",
+    "cgpa": "4.50/5.00",
+    "department": "Economics",
+    "featured": false
+  },
+  {
+    "name": "Daniel Adeshina",
+    "country": "Nigeria",
+    "cgpa": "4.54",
+    "department": "Economics",
+    "featured": false
+  },
+  {
+    "name": "Michael Adetoro",
+    "country": "Nigeria",
+    "cgpa": "4.65",
+    "department": "Information Systems",
+    "featured": false
+  },
+  {
+    "name": "Adedeji Susan Ademidun",
+    "country": "Nigeria",
+    "cgpa": "4.5",
+    "department": "Agricultural & Resource Economics",
+    "featured": false
+  },
+  {
+    "name": "Aishat Anuoluwapo Dauda",
+    "country": "Nigeria",
+    "cgpa": "4.87",
+    "department": "Economics",
+    "featured": false
+  },
+  {
+    "name": "ABANISE WASIU OPEYEMI",
+    "country": "Nigeria",
+    "cgpa": "4.59/5.00",
+    "department": "Mechanical engineering",
+    "featured": false
+  },
+  {
+    "name": "Peter Oluwafemi Adewuyi",
+    "country": "NIGERIA",
+    "cgpa": "4.57",
+    "department": "Quantity Surveying",
+    "featured": false
+  },
+  {
+    "name": "Adams Racheal Oyindasola",
+    "country": "Nigeria",
+    "cgpa": "3.63/4.0",
+    "department": "Educational Management",
+    "featured": false
+  },
+  {
+    "name": "Mohammed Olawale Obashola",
+    "country": "Nigeria",
+    "cgpa": "4.73",
+    "department": "Accounting",
+    "featured": false
+  },
+  {
+    "name": "Esther Oyiyechi Abel",
+    "country": "United States",
+    "cgpa": "4.61",
+    "department": "Information Technology",
+    "featured": false
+  },
+  {
+    "name": "Oseni Latifat Omolara",
+    "country": "Lagos",
+    "cgpa": "3.82/4.0",
+    "department": "Industrial and Production Engineering",
+    "featured": false
+  },
+  {
+    "name": "Adekoya Opeyemi Shakirat",
+    "country": "Nigeria",
+    "cgpa": "4.74",
+    "department": "Fisheries and aquatic biology",
+    "featured": false
+  },
+  {
+    "name": "Amakom Rita-mary Ngozi",
+    "country": "Nigeria",
+    "cgpa": "4.64",
+    "department": "Computer Science",
+    "featured": false
+  },
+  {
+    "name": "Oluwabusayo Fajemila",
+    "country": "Nigeria",
+    "cgpa": "4.79",
+    "department": "Law",
+    "featured": false
+  },
+  {
+    "name": "Akhigbe Godgift Osemudiamen",
+    "country": "Nigeria",
+    "cgpa": "4.89",
+    "department": "Industrial and Production Engineering",
+    "featured": false
+  },
+  {
+    "name": "Johnson Ayomikun Grace",
+    "country": "Nigeria",
+    "cgpa": "4.51",
+    "department": "Pharmacology",
+    "featured": false
+  },
+  {
+    "name": "Caleb Temiloluwa Adewole",
+    "country": "Nigeria",
+    "cgpa": "4.85/5.00",
+    "department": "Electrical and Electronics Engineering",
+    "featured": false
+  },
+  {
+    "name": "Aishat Jumoke Amoo",
+    "country": "Nigeria",
+    "cgpa": "3.65",
+    "department": "Civil Engineering",
+    "featured": false
+  },
+  {
+    "name": "Agboola Bukunmi Alade",
+    "country": "Nigeria",
+    "cgpa": "4.52",
+    "department": "Management and Accounting",
+    "featured": false
+  },
+  {
+    "name": "Taslimah Woli",
+    "country": "Nigeria",
+    "cgpa": "4.52",
+    "department": "Architecture",
+    "featured": false
+  },
+  {
+    "name": "ONOVO ONYEKACHI EMMANUEL",
+    "country": "Nigeria",
+    "cgpa": "4.5",
+    "department": "APPLIED BIOCHEMISTRY",
+    "featured": false
+  },
+  {
+    "name": "Babawale David ayobami",
+    "country": "Nigeria",
+    "cgpa": "4.53",
+    "department": "Mechanical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Uthman Uthman Olayode",
+    "country": "Nigeria",
+    "cgpa": "4.98",
+    "department": "Physics with Electronics",
+    "featured": false
+  },
+  {
+    "name": "Eniola Sarah Opeyemi",
+    "country": "Nigeria",
+    "cgpa": "3.86/4.00",
+    "department": "Agricultural Economics",
+    "featured": false
+  },
+  {
+    "name": "Oyaleke Deborah Oluwapamilerin",
+    "country": "Nigeria",
+    "cgpa": "4.71",
+    "department": "Accounting and finance",
+    "featured": false
+  },
+  {
+    "name": "Enilolobo Tiamiyu Tunde",
+    "country": "Nigeria",
+    "cgpa": "4.64",
+    "department": "Economics",
+    "featured": false
+  },
+  {
+    "name": "Oyewale Joshua Akinwale",
+    "country": "Nigeria",
+    "cgpa": "3.52/4.00",
+    "department": "Agricultural Economics",
+    "featured": false
+  },
+  {
+    "name": "OKOLIE, Favour Oluchukwu",
+    "country": "Nigeria",
+    "cgpa": "4.59",
+    "department": "Agricultural and Environmental Engineering",
+    "featured": false
+  },
+  {
+    "name": "Hilda Chidera Olisakwe",
+    "country": "Nigeria",
+    "cgpa": "4.73",
+    "department": "Civil Engineering",
+    "featured": false
+  },
+  {
+    "name": "Animashaun Paul Oluwaseyi",
+    "country": "Nigeria",
+    "cgpa": "4.82",
+    "department": "Psychology",
+    "featured": false
+  },
+  {
+    "name": "Ogunleye Christianah Oluwabukolami",
+    "country": "Nigeria",
+    "cgpa": "3.6/4.0",
+    "department": "Food Technology",
+    "featured": false
+  },
+  {
+    "name": "Hakeem osigbeme usman",
+    "country": "Nigeria",
+    "cgpa": "4.526/5.0",
+    "department": "Civil Engineering",
+    "featured": false
+  },
+  {
+    "name": "Usman Abdul-lateef Olamilekan",
+    "country": "Nigeria",
+    "cgpa": "4.86 out of 5.00",
+    "department": "Food Science",
+    "featured": false
+  },
+  {
+    "name": "Micheal Adeolu OLATUNBOSUN",
+    "country": "Nigeria",
+    "cgpa": "4.86",
+    "department": "Computer Science",
+    "featured": false
+  },
+  {
+    "name": "Aniekpeno Nelson",
+    "country": "Nigeria",
+    "cgpa": "4.48",
+    "department": "Department of Science Education",
+    "featured": false
+  },
+  {
+    "name": "Priscilla Nengi Paul-Worika",
+    "country": "Nigeria",
+    "cgpa": "4.78/5.00",
+    "department": "Pharmacy",
+    "featured": false
+  },
+  {
+    "name": "EZE Chinemerem Cynthia",
+    "country": "Nigeria",
+    "cgpa": "4.50/5.00",
+    "department": "Medical Laboratory Science",
+    "featured": false
+  },
+  {
+    "name": "Onofiok Lillian Okpo",
+    "country": "Nigeria",
+    "cgpa": "4.77",
+    "department": "Political Science & Public Administration (International Law & Diplomacy)",
+    "featured": true
+  },
+  {
+    "name": "Amoo Ayobami Alabi",
+    "country": "Nigeria",
+    "cgpa": "4.66",
+    "department": "Agricultural Economic and Extension Technology",
+    "featured": false
+  },
+  {
+    "name": "Okonkwo Nzubechukwu Ebubechukwu",
+    "country": "Nigeria",
+    "cgpa": "4.62",
+    "department": "Applied Biochemistry",
+    "featured": false
+  },
+  {
+    "name": "Ndukwu Chibundom Kaosisochukwu",
+    "country": "Nigeria",
+    "cgpa": "4.84",
+    "department": "Law",
+    "featured": false
+  },
+  {
+    "name": "Ajagbe Rokibat Aderonke",
+    "country": "Nigeria",
+    "cgpa": "4.69",
+    "department": "Industrial Chemistry",
+    "featured": false
+  },
+  {
+    "name": "Adediran Abdulmujeeb Adewale",
+    "country": "Nigeria",
+    "cgpa": "3.80/4.0",
+    "department": "Special Education",
+    "featured": false
+  },
+  {
+    "name": "Babarinde Taofeek Olajide",
+    "country": "Nigeria",
+    "cgpa": "4.72",
+    "department": "Agricultural Economics",
+    "featured": true
+  },
+  {
+    "name": "Dahunsi Honour Oluwakorede",
+    "country": "Nigeria",
+    "cgpa": "4.81",
+    "department": "Law",
+    "featured": false
+  },
+  {
+    "name": "INUWA SALE YAKUBU",
+    "country": "Nigeria",
+    "cgpa": "10 Point out of 15 point.",
+    "department": "Primary education studies pes double major",
+    "featured": false
+  },
+  {
+    "name": "Abdulrofiu Sulayman Akanji",
+    "country": "Nigeria",
+    "cgpa": "3.59",
+    "department": "Arts and Social Sciences, Education",
+    "featured": false
+  },
+  {
+    "name": "Adesina Tantoluwa Oluseyi",
+    "country": "Nigeria",
+    "cgpa": "3.63/4.0",
+    "department": "Electrical and Electronic Engineering",
+    "featured": false
+  },
+  {
+    "name": "Zaidu Aliyu",
+    "country": "Nigeria",
+    "cgpa": "3.7",
+    "department": "Religious",
+    "featured": false
+  },
+  {
+    "name": "Dr. Abbas Abubakar",
+    "country": "Nigeria",
+    "cgpa": "3.72",
+    "department": "Nursing",
+    "featured": false
+  },
+  {
+    "name": "ABUBAKAR AHMED",
+    "country": "Nigeria",
+    "cgpa": "3.51",
+    "department": "Biological Science",
+    "featured": false
+  },
+  {
+    "name": "Mustapha Sulaiman",
+    "country": "Nigeria",
+    "cgpa": "3.51",
+    "department": "Economics",
+    "featured": false
+  },
+  {
+    "name": "Ismail Adamu",
+    "country": "Nigeria",
+    "cgpa": "4.31",
+    "department": "History",
+    "featured": false
+  },
+  {
+    "name": "Saad Umar",
+    "country": "Nigeria",
+    "cgpa": "4",
+    "department": "Science Education",
+    "featured": false
+  },
+  {
+    "name": "Jafar salisu umar",
+    "country": "Nigeria",
+    "cgpa": "3.90 on a 4-point scale.",
+    "department": "Climate change science.",
+    "featured": false
+  },
+  {
+    "name": "hafiz Abdussalam",
+    "country": "Nigeria",
+    "cgpa": "4.41",
+    "department": "Religious Studies",
+    "featured": false
+  },
+  {
+    "name": "Javan Eli Manga",
+    "country": "Nigeria",
+    "cgpa": "4.43",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "Abdullahi sani",
+    "country": "Nigeria",
+    "cgpa": "3.5",
+    "department": "Accounting",
+    "featured": false
+  },
+  {
+    "name": "Umar Ahmad",
+    "country": "Nigeria",
+    "cgpa": "3.78",
+    "department": "Pure and Applied Chemistry",
+    "featured": false
+  },
+  {
+    "name": "Nasiru Abdullahi",
+    "country": "Nigeria",
+    "cgpa": "3.72",
+    "department": "Computer science",
+    "featured": false
+  },
+  {
+    "name": "Bilkisu Usman musawa",
+    "country": "Nigeria",
+    "cgpa": "4.51",
+    "department": "Science education",
+    "featured": false
+  },
+  {
+    "name": "Shamsu abdulrahaman",
+    "country": "Nigeria",
+    "cgpa": "4.19",
+    "department": "Public health",
+    "featured": false
+  },
+  {
+    "name": "Sulaiman Salihu Usman",
+    "country": "Sokoto State - Nigeria",
+    "cgpa": "3..9",
+    "department": "Law",
+    "featured": false
+  },
+  {
+    "name": "Usman Ismail",
+    "country": "Nigeria",
+    "cgpa": "4.55",
+    "department": "Banking and finance",
+    "featured": false
+  },
+  {
+    "name": "Akintan Kolawole Peter",
+    "country": "Nigeria",
+    "cgpa": "4.57/5.0",
+    "department": "Mechanical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Badmus Nurudeen Obafolahan",
+    "country": "Nigeria",
+    "cgpa": "4.62",
+    "department": "Crop Protection",
+    "featured": false
+  },
+  {
+    "name": "MUHAMMAD LAWAL",
+    "country": "KATSINA",
+    "cgpa": "4",
+    "department": "Department of pure and Applied chemistry",
+    "featured": false
+  },
+  {
+    "name": "Lawal Roqeeb Olatunji",
+    "country": "Nigeria",
+    "cgpa": "3.62",
+    "department": "Arts and Social Sciences Education",
+    "featured": false
+  },
+  {
+    "name": "Sayo Abidemi Gbangbala",
+    "country": "Nigeria",
+    "cgpa": "4.71/5.0",
+    "department": "Pure and Applied Mathematics",
+    "featured": false
+  },
+  {
+    "name": "Praise Esor",
+    "country": "Nigeria",
+    "cgpa": "4.53/5.0",
+    "department": "Social Work",
+    "featured": false
+  },
+  {
+    "name": "Dauda Sani",
+    "country": "Nigeria",
+    "cgpa": "3.7",
+    "department": "Faculty of Education",
+    "featured": false
+  },
+  {
+    "name": "Enikanolaye Monsurat Bukola",
+    "country": "Nigeria",
+    "cgpa": "4.65",
+    "department": "Computer science",
+    "featured": false
+  },
+  {
+    "name": "Aliyu Salihu",
+    "country": "Nigeria",
+    "cgpa": "4.57",
+    "department": "Physics Education",
+    "featured": false
+  },
+  {
+    "name": "Sabiru Muhammad",
+    "country": "Nigeria",
+    "cgpa": "4.25",
+    "department": "Business Administration",
+    "featured": false
+  },
+  {
+    "name": "Umar Muhammad Umar",
+    "country": "Nigeria",
+    "cgpa": "Upper credit",
+    "department": "Dispensing opticianry",
+    "featured": false
+  },
+  {
+    "name": "Isatou Tambadou",
+    "country": "The Gambia",
+    "cgpa": "3.5",
+    "department": "Business and human resouces studies",
+    "featured": false
+  },
+  {
+    "name": "Daniel Chukwuemeka Ottah",
+    "country": "Nigeria",
+    "cgpa": "4.82/5.0",
+    "department": "Department of Chemistry",
+    "featured": false
+  },
+  {
+    "name": "Quadri Tosin Ridwan",
+    "country": "Nigeria",
+    "cgpa": "4.67",
+    "department": "Finance",
+    "featured": false
+  },
+  {
+    "name": "Yenehun Tewele Reta",
+    "country": "Ethiopia",
+    "cgpa": "3.64",
+    "department": "Public Policy Studies",
+    "featured": false
+  },
+  {
+    "name": "Atiku Tafida",
+    "country": "Nigeria",
+    "cgpa": "3.88",
+    "department": "Community Health",
+    "featured": false
+  },
+  {
+    "name": "HASSANU AMINU",
+    "country": "Nigeria",
+    "cgpa": "CREDIT-60.83",
+    "department": "Public Adminitration",
+    "featured": false
+  },
+  {
+    "name": "Olusesan Oluwafemi Odunayo",
+    "country": "Nigeria",
+    "cgpa": "4.59",
+    "department": "Materials and Metallurgical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Dahiru Adamu",
+    "country": "Nigeria",
+    "cgpa": "4",
+    "department": "Entrepreneurship",
+    "featured": false
+  },
+  {
+    "name": "Rabiu Mustapha Ibrahim",
+    "country": "Nigeria",
+    "cgpa": "3.81/5",
+    "department": "Electrical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Ismail Leko",
+    "country": "Nigeria",
+    "cgpa": "4.22",
+    "department": "Industrial chemistry",
+    "featured": false
+  },
+  {
+    "name": "Yusuf Tukur",
+    "country": "Nigeria",
+    "cgpa": "3.83",
+    "department": "Library and information science department",
+    "featured": false
+  },
+  {
+    "name": "Abdulafeez Olaitan",
+    "country": "Nigeria",
+    "cgpa": "4.78",
+    "department": "Physics",
+    "featured": false
+  },
+  {
+    "name": "Muhammad Gaddafi Suleiman",
+    "country": "Nigeria",
+    "cgpa": "3.9",
+    "department": "B.A ED ADULT EDUCATION AND COMMUNITY DEVELOPMENT SERVICE",
+    "featured": false
+  },
+  {
+    "name": "Elizabeth Sunday Bassey",
+    "country": "Nigeria",
+    "cgpa": "4.03",
+    "department": "Surveying and Geoinformatics",
+    "featured": false
+  },
+  {
+    "name": "Halleluyah David Adebisi",
+    "country": "Nigeria",
+    "cgpa": "4.61/5.00",
+    "department": "Physics",
+    "featured": false
+  },
+  {
+    "name": "SAHEED SAIDAT OLAMIDE",
+    "country": "Nigeria",
+    "cgpa": "4.67/5.00",
+    "department": "Agronomy",
+    "featured": false
+  },
+  {
+    "name": "Bilal Ibrahim",
+    "country": "Nigeria",
+    "cgpa": "3.79",
+    "department": "Physical Education",
+    "featured": false
+  },
+  {
+    "name": "Ayotomiwa Quadri Elesho",
+    "country": "Nigeria",
+    "cgpa": "3.69/4.00",
+    "department": "Political Science",
+    "featured": false
+  },
+  {
+    "name": "Saheed soliat odunayo",
+    "country": "Nigeria",
+    "cgpa": "3.69/4.0",
+    "department": "Public health",
+    "featured": false
+  },
+  {
+    "name": "NAIM BASHIR",
+    "country": "NIGERIA",
+    "cgpa": "3.65",
+    "department": "ECONOMICS DEPARTMENT",
+    "featured": false
+  },
+  {
+    "name": "Gabriel Onoriode Oghenebor",
+    "country": "Nigeria",
+    "cgpa": "4.51",
+    "department": "Pharmacy",
+    "featured": false
+  },
+  {
+    "name": "Okike Michael Chinonso",
+    "country": "Nigeria",
+    "cgpa": "4.51",
+    "department": "Medical laboratory science",
+    "featured": false
+  },
+  {
+    "name": "Oyinloye Mercy Moyinoluwa",
+    "country": "Nigeria",
+    "cgpa": "4.63",
+    "department": "Transport Management",
+    "featured": false
+  },
+  {
+    "name": "Okon Saviour Andem",
+    "country": "Nigeria",
+    "cgpa": "4.61",
+    "department": "Mechanical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Emmanuel John",
+    "country": "Nigeria",
+    "cgpa": "4.73",
+    "department": "Biochemistry",
+    "featured": false
+  },
+  {
+    "name": "Zaharaddeen Yusuf Pali",
+    "country": "Nigeria",
+    "cgpa": "3.75",
+    "department": "Science,technology and vocational education",
+    "featured": false
+  },
+  {
+    "name": "Aare LAWAL FAROUQ AYOBAMI",
+    "country": "NIGERIA",
+    "cgpa": "4.62",
+    "department": "Law",
+    "featured": false
+  },
+  {
+    "name": "Mesarch senjiyunva",
+    "country": "Uganda",
+    "cgpa": "3.72",
+    "department": "Information systems and technology",
+    "featured": false
+  },
+  {
+    "name": "AJOGI ELIJAH IJI",
+    "country": "Nigeria",
+    "cgpa": "4.62",
+    "department": "MATHEMATICS",
+    "featured": false
+  },
+  {
+    "name": "Abubakar Muazu",
+    "country": "Nigeria",
+    "cgpa": "3.5",
+    "department": "Banking and Finance",
+    "featured": false
+  },
+  {
+    "name": "Stephen Emmanuel",
+    "country": "Nigeria",
+    "cgpa": "4.83",
+    "department": "Mathematics",
+    "featured": true
+  },
+  {
+    "name": "Precious Jesutomisin Alabi",
+    "country": "Nigeria",
+    "cgpa": "4.87",
+    "department": "Industrial and Production Engineering",
+    "featured": false
+  },
+  {
+    "name": "Kabiru Sanusi",
+    "country": "Nigeria",
+    "cgpa": "3.8",
+    "department": "Mathematics",
+    "featured": false
+  },
+  {
+    "name": "BAYISENGE",
+    "country": "Rwanda",
+    "cgpa": "0.71",
+    "department": "Mathematics, science and physical educatiom",
+    "featured": false
+  },
+  {
+    "name": "Olanipekun Victor Oluwamayokun",
+    "country": "Nigeria",
+    "cgpa": "4.5",
+    "department": "Chemistry",
+    "featured": false
+  },
+  {
+    "name": "Isah Enero Salami",
+    "country": "Nigeria",
+    "cgpa": "3.60/4.00",
+    "department": "Surveying and Geoiformatics",
+    "featured": false
+  },
+  {
+    "name": "Dominic innocent",
+    "country": "Nigeria",
+    "cgpa": "3'50",
+    "department": "Education",
+    "featured": false
+  },
+  {
+    "name": "Iche Philip Ebuka",
+    "country": "Nigeria",
+    "cgpa": "4.53",
+    "department": "Pharmacy",
+    "featured": false
+  },
+  {
+    "name": "Jamilu Aliyu Ladan",
+    "country": "Nigeria",
+    "cgpa": "Second Class",
+    "department": "School of Education",
+    "featured": false
+  },
+  {
+    "name": "Blessing Olusoji Awoyemi",
+    "country": "Nigeria",
+    "cgpa": "4.74",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "Oluwatobi Ibosiola",
+    "country": "Nigeria",
+    "cgpa": "3.65/4.00",
+    "department": "Agricultural Economics",
+    "featured": false
+  },
+  {
+    "name": "Aisha Zannah Mustapha",
+    "country": "Nigeria",
+    "cgpa": "4.98",
+    "department": "Mass Communication",
+    "featured": false
+  },
+  {
+    "name": "ALI DAWUD MUHAMMAD",
+    "country": "NIGERIA",
+    "cgpa": "3.61",
+    "department": "SCIENCE LABORATORY TECHNOLOGY",
+    "featured": false
+  },
+  {
+    "name": "Olanrewaju Precious Olayemi",
+    "country": "Nigeria",
+    "cgpa": "4.24",
+    "department": "Pharmacy",
+    "featured": false
+  },
+  {
+    "name": "Nusaiba Saeed Muhammad",
+    "country": "Nigeria",
+    "cgpa": "3.8",
+    "department": "Public health",
+    "featured": false
+  },
+  {
+    "name": "ABDULWAHAB ALIYU",
+    "country": "Nigeria",
+    "cgpa": "4",
+    "department": "Biochemistry",
+    "featured": false
+  },
+  {
+    "name": "Daniel Olasunkanmi",
+    "country": "Nigeria",
+    "cgpa": "4.53",
+    "department": "Electrical and electronics engineering",
+    "featured": false
+  },
+  {
+    "name": "Perpetual Uchechi Iregbundah",
+    "country": "Nigeria",
+    "cgpa": "4.88/5.00",
+    "department": "Plant Science and Biotechnology",
+    "featured": false
+  },
+  {
+    "name": "Emmanuel Akinola Akinladejo",
+    "country": "Nigeria",
+    "cgpa": "4.67/5.0",
+    "department": "Mechanical Nigeria",
+    "featured": false
+  },
+  {
+    "name": "Mohammed Aji",
+    "country": "Nigeria",
+    "cgpa": "3.52",
+    "department": "Animal health production and Technology",
+    "featured": false
+  },
+  {
+    "name": "Virginia Wamoyo Simiyu",
+    "country": "Kenya",
+    "cgpa": "3.72",
+    "department": "Accounting and Finance",
+    "featured": false
+  },
+  {
+    "name": "Dunbe Birsan",
+    "country": "Nigeria",
+    "cgpa": "4.18",
+    "department": "Accounting",
+    "featured": false
+  },
+  {
+    "name": "Omolade Odueyungbo",
+    "country": "Nigeria",
+    "cgpa": "4.6",
+    "department": "Urban and Regional Planning",
+    "featured": false
+  },
+  {
+    "name": "Aliyu Musa",
+    "country": "Nigeria",
+    "cgpa": "3.85",
+    "department": "Biochemistry",
+    "featured": false
+  },
+  {
+    "name": "Queen Wanenye Iga",
+    "country": "Nigeria",
+    "cgpa": "4.62",
+    "department": "Political science public Administration",
+    "featured": false
+  },
+  {
+    "name": "OBODEH ISRAEL BLESSING",
+    "country": "Nigeria",
+    "cgpa": "4.91",
+    "department": "Pharmacy",
+    "featured": false
+  },
+  {
+    "name": "Salami Olamide Esther",
+    "country": "Nigeria",
+    "cgpa": "3.73/4.0",
+    "department": "Mathematics",
+    "featured": false
+  },
+  {
+    "name": "Huzaifa Muhammad Bello",
+    "country": "Nigeria",
+    "cgpa": "4.56",
+    "department": "Computer Science and IT",
+    "featured": false
+  },
+  {
+    "name": "Pelumi Blessing Egbeleke",
+    "country": "Nigeria",
+    "cgpa": "4.55",
+    "department": "Economics",
+    "featured": false
+  },
+  {
+    "name": "Ndubuisi Success Ifeanyichukwu",
+    "country": "Nigeria",
+    "cgpa": "4.79",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "OYETUNDE Enoch Mayowa",
+    "country": "Nigeria",
+    "cgpa": "4.57/5.0",
+    "department": "Agricultural and Biosystems Engineering",
+    "featured": false
+  },
+  {
+    "name": "Victoria Jolayemi Awopetu",
+    "country": "Nigeria",
+    "cgpa": "4.79",
+    "department": "Economics",
+    "featured": false
+  },
+  {
+    "name": "Jesugbemi Titilayo",
+    "country": "Nigeria",
+    "cgpa": "4.68",
+    "department": "Biochemistry",
+    "featured": false
+  },
+  {
+    "name": "Providence Mbasekei Ofe-em",
+    "country": "Nigeria",
+    "cgpa": "3.99",
+    "department": "Department of Veterinary Medicine",
+    "featured": false
+  },
+  {
+    "name": "Chukwuma Chisom Bartholomew",
+    "country": "Nigeria",
+    "cgpa": "3.53/4.0",
+    "department": "Faculty of Law",
+    "featured": false
+  },
+  {
+    "name": "Kamorudeen Kehinde Rukayat",
+    "country": "Nigeria",
+    "cgpa": "4.63",
+    "department": "Animal Production",
+    "featured": false
+  },
+  {
+    "name": "PETER KARISA MWAMBURI",
+    "country": "Kenya",
+    "cgpa": "3.95/4.00",
+    "department": "Economics",
+    "featured": false
+  },
+  {
+    "name": "HUSNA YETUNDE AMINU",
+    "country": "Nigeria",
+    "cgpa": "4.6/5.0",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "Dr. Ebunoluwa Ajibola Suulola",
+    "country": "Nigeria",
+    "cgpa": "4.68",
+    "department": "Medicine and Surgery",
+    "featured": false
+  },
+  {
+    "name": "AKEEB, Hammed Olayinka",
+    "country": "Nigeria",
+    "cgpa": "4.51",
+    "department": "Chemical Engineering",
+    "featured": false
+  },
+  {
+    "name": "OGUNREMI AKINDELE RUFUS",
+    "country": "NIGERIA",
+    "cgpa": "4.79/5.00",
+    "department": "PLANT SCIENCE AND BIOTECHNOLOGY",
+    "featured": false
+  },
+  {
+    "name": "Adewole Bilikis Abidemi",
+    "country": "Nigeria",
+    "cgpa": "3.63/4.00",
+    "department": "Industrial and Production Engineering",
+    "featured": false
+  },
+  {
+    "name": "SAMUEL OLUWASEGUN OKIKIOLA",
+    "country": "Nigeria",
+    "cgpa": "4.51",
+    "department": "Economics",
+    "featured": false
+  },
+  {
+    "name": "Opesha Esther Temiloluwa",
+    "country": "Nigeria",
+    "cgpa": "4.86 CGPA",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "Maryam Garba",
+    "country": "Nigeria",
+    "cgpa": "4:51",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "STANLEY DANIEL OLUWASEUN",
+    "country": "NIGERIA",
+    "cgpa": "4.54/5.00",
+    "department": "FISHERIES",
+    "featured": false
+  },
+  {
+    "name": "Morakinyo Temidayo Philip",
+    "country": "Nigeria",
+    "cgpa": "3.61/4.00",
+    "department": "Communication and Language Arts",
+    "featured": false
+  },
+  {
+    "name": "Woke Chigozirim Favour",
+    "country": "Nigeria",
+    "cgpa": "4.55/5.00",
+    "department": "Pharmacy",
+    "featured": false
+  },
+  {
+    "name": "OMONIYI Gift Opeyemi",
+    "country": "Nigeria",
+    "cgpa": "4.52",
+    "department": "Civil Engineering",
+    "featured": false
+  },
+  {
+    "name": "Gbadebo FIkayo Samuel",
+    "country": "Nigeria",
+    "cgpa": "3.6",
+    "department": "Mechanical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Oseni Abubakre Omobowale",
+    "country": "Nigeria",
+    "cgpa": "3.87",
+    "department": "Electrical and Electronics Engineering",
+    "featured": false
+  },
+  {
+    "name": "Opemipo Olanrewaju",
+    "country": "Nigeria",
+    "cgpa": "4.53",
+    "department": "Sociology",
+    "featured": false
+  },
+  {
+    "name": "Shamsuddeen Idris Ahmad",
+    "country": "Nigeria",
+    "cgpa": "4.31",
+    "department": "Pysics",
+    "featured": false
+  },
+  {
+    "name": "Pearl Ossai",
+    "country": "Ghana",
+    "cgpa": "3.7",
+    "department": "Department of Human Resource and Organizational Development",
+    "featured": false
+  },
+  {
+    "name": "Adekunle Ajisafe Isaac",
+    "country": "Nigeria",
+    "cgpa": "3.8",
+    "department": "Management science",
+    "featured": false
+  },
+  {
+    "name": "OLATUNJI Oluwakemi Aminat",
+    "country": "Nigeria",
+    "cgpa": "3.62/4.0",
+    "department": "Adult Education",
+    "featured": false
+  },
+  {
+    "name": "Ahmad Abubakar Abubakar",
+    "country": "Nigeria",
+    "cgpa": "Distinction",
+    "department": "MBBS",
+    "featured": false
+  },
+  {
+    "name": "Bolarinde Bisola Faith",
+    "country": "Nigeria",
+    "cgpa": "4.87",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "Adebola Rashidat Adewale",
+    "country": "Nigeria",
+    "cgpa": "4.75/5.00",
+    "department": "Department of Fisheries",
+    "featured": false
+  },
+  {
+    "name": "Christabel Ifunanya Okoye",
+    "country": "Nigeria",
+    "cgpa": "3.52/4.0",
+    "department": "Wood Products Engineering",
+    "featured": false
+  },
+  {
+    "name": "Ishaq-Balogun, Anisa Oluwatobi",
+    "country": "Nigeria",
+    "cgpa": "4.82",
+    "department": "Cell Biology and Genetics",
+    "featured": false
+  },
+  {
+    "name": "Ojo Ayomide Philips",
+    "country": "Nigeria",
+    "cgpa": "3.62/4.00",
+    "department": "Wood Products Engineering",
+    "featured": false
+  },
+  {
+    "name": "Charles Chijioke",
+    "country": "Nigeria",
+    "cgpa": "4.69/5.0",
+    "department": "Mathematics department",
+    "featured": false
+  },
+  {
+    "name": "Tamunotonye Blessing Captain",
+    "country": "Nigeria",
+    "cgpa": "4.68",
+    "department": "Plant Science and Biotechnology",
+    "featured": false
+  },
+  {
+    "name": "Mba Chinecherem Goodluck",
+    "country": "Nigeria",
+    "cgpa": "4.71",
+    "department": "Zoology and Environmental Biology",
+    "featured": false
+  },
+  {
+    "name": "Goodness Ajamu",
+    "country": "Turkey",
+    "cgpa": "4.50/5.00",
+    "department": "Physics",
+    "featured": false
+  },
+  {
+    "name": "Abdullahi Musa",
+    "country": "Nigeria",
+    "cgpa": "3.61",
+    "department": "Department of Special Needs and Rehabilitation science's",
+    "featured": false
+  },
+  {
+    "name": "SULAIMAN MOHAMMED MATO",
+    "country": "Nigeria",
+    "cgpa": "4.8",
+    "department": "Vocational and Technical Education (VTE)",
+    "featured": false
+  },
+  {
+    "name": "Gbayena Daniel",
+    "country": "Nigeria",
+    "cgpa": "4.67",
+    "department": "Electrical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Okoli, Chineye Mary-Cynthia",
+    "country": "Nigeria",
+    "cgpa": "4.92",
+    "department": "Civil Engineering",
+    "featured": false
+  },
+  {
+    "name": "Offiong Offiong Effah",
+    "country": "Nigeria",
+    "cgpa": "4.17CGPA",
+    "department": "Public Administration",
+    "featured": false
+  },
+  {
+    "name": "Shaib Moses Oyaregba",
+    "country": "Nigeria",
+    "cgpa": "3.92/4.00",
+    "department": "Mechanical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Omotoso Rodiat Olabisi",
+    "country": "Nigeria",
+    "cgpa": "4.89",
+    "department": "Statistics",
+    "featured": false
+  },
+  {
+    "name": "Chinaecherem Emmanuel Anyanwu",
+    "country": "Nigeria",
+    "cgpa": "4.88/5.00",
+    "department": "Chemical Engineering",
+    "featured": false
+  },
+  {
+    "name": "MELAT TEKLE FISHA",
+    "country": "Ethiopia",
+    "cgpa": "3.99",
+    "department": "Accounting and Finance",
+    "featured": false
+  },
+  {
+    "name": "Yemareshet Dereje Tadesse",
+    "country": "Ethiopia",
+    "cgpa": "3.91",
+    "department": "Political science and international relations",
+    "featured": false
+  },
+  {
+    "name": "Sara Teklay Gebreyowhans",
+    "country": "Ethiopia",
+    "cgpa": "3.88",
+    "department": "Project Managment",
+    "featured": false
+  },
+  {
+    "name": "Melaku Abere Bzuayehu",
+    "country": "Ethiopia",
+    "cgpa": "My CBR advanced diploma is 3.65 and my LLB is 3.2",
+    "department": "Community based rehabilitation and law",
+    "featured": false
+  },
+  {
+    "name": "Yoonus Adam Oluwadamilola",
+    "country": "Nigeria",
+    "cgpa": "4.51",
+    "department": "Materials and Metallurgical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Ovre Obaro Fredrick",
+    "country": "Nigeria",
+    "cgpa": "4.71",
+    "department": "Human Physiology",
+    "featured": false
+  },
+  {
+    "name": "Nahoo Asteraye Tsige",
+    "country": "Ethiopia",
+    "cgpa": "3.81",
+    "department": "Chemical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Birhanu Kiros Melku",
+    "country": "Ethiopia",
+    "cgpa": "3.56",
+    "department": "Mining Engineering",
+    "featured": false
+  },
+  {
+    "name": "Marg Goytom Weldsalssie",
+    "country": "Ethiopia",
+    "cgpa": "3.80/4.00",
+    "department": "Law",
+    "featured": false
+  },
+  {
+    "name": "Tolasa Ayele",
+    "country": "Ethiopia",
+    "cgpa": "3.6",
+    "department": "Study Economics",
+    "featured": false
+  },
+  {
+    "name": "Adedeyin Margaret Oyinkansola",
+    "country": "Nigeria",
+    "cgpa": "4.65",
+    "department": "Transport Management",
+    "featured": false
+  },
+  {
+    "name": "Akintulubo Precious Oreoluwa",
+    "country": "Nigeria",
+    "cgpa": "4.55",
+    "department": "Arts and Social Sciences Education Department (ASSED)",
+    "featured": false
+  },
+  {
+    "name": "Emmanuel Chidozie Nwigwe",
+    "country": "Nigeria",
+    "cgpa": "4.58/5.0",
+    "department": "I graduated from the department of Civil Engineering.",
+    "featured": false
+  },
+  {
+    "name": "chinedu aguwa",
+    "country": "Nigeria",
+    "cgpa": "4.79",
+    "department": "civil engineering",
+    "featured": false
+  },
+  {
+    "name": "ADENIYI OLAYIMIKA ZAINAB",
+    "country": "NIGERIA",
+    "cgpa": "4.53",
+    "department": "ECONOMICS",
+    "featured": false
+  },
+  {
+    "name": "Ifedolapo Ojo",
+    "country": "Nigeria",
+    "cgpa": "3.63/4.0",
+    "department": "Civil Engineering",
+    "featured": false
+  },
+  {
+    "name": "Sotonwa John Taiwo",
+    "country": "Nigeria",
+    "cgpa": "4.72",
+    "department": "Department of Electrical and Electronics Engineering",
+    "featured": false
+  },
+  {
+    "name": "AHMAD BASHIR",
+    "country": "NIGERIA",
+    "cgpa": "4.67",
+    "department": "COMPUTER SCIENCE EDUCATION/BIOLOGY",
+    "featured": false
+  },
+  {
+    "name": "Solomon Geremew Mersazen",
+    "country": "Ethiopia",
+    "cgpa": "3.66",
+    "department": "Chemical engineering",
+    "featured": false
+  },
+  {
+    "name": "Salim Yunusa",
+    "country": "Nigeria",
+    "cgpa": "4",
+    "department": "Political Science",
+    "featured": false
+  },
+  {
+    "name": "Wasiu Adesina",
+    "country": "Nigeria",
+    "cgpa": "4.54",
+    "department": "Accounting",
+    "featured": false
+  },
+  {
+    "name": "Fwechi Sani Samari",
+    "country": "Nigeria",
+    "cgpa": "3.93",
+    "department": "Computer Science",
+    "featured": false
+  },
+  {
+    "name": "ALIYU ISAH",
+    "country": "NIGERIA",
+    "cgpa": "4.13/5.00",
+    "department": "PHYSICS",
+    "featured": false
+  },
+  {
+    "name": "Ejiogu Obianuju Favour",
+    "country": "Nigeria",
+    "cgpa": "4.77/5.0",
+    "department": "Biochemistry",
+    "featured": false
+  },
+  {
+    "name": "Faidat Subair Abimbola",
+    "country": "Nigeria",
+    "cgpa": "4.52",
+    "department": "Accounting",
+    "featured": false
+  },
+  {
+    "name": "Dagmawi Assefa Gulilat",
+    "country": "Ethiopia",
+    "cgpa": "3.98/4",
+    "department": "Management",
+    "featured": false
+  },
+  {
+    "name": "Ajibose Semiat Oyebukola",
+    "country": "Nigeria",
+    "cgpa": "4.5",
+    "department": "Agricultural Economics and Farm Management",
+    "featured": false
+  },
+  {
+    "name": "Kidus Girma Tefera",
+    "country": "Ethiopia",
+    "cgpa": "3.23",
+    "department": "Electrical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Olawumi Ayomide Phillips",
+    "country": "Nigeria",
+    "cgpa": "3.85 / 4.00",
+    "department": "Electrical and Electronic Engineering",
+    "featured": false
+  },
+  {
+    "name": "Oladapo Daniel Abayomi",
+    "country": "Nigeria",
+    "cgpa": "4.5",
+    "department": "Mechanical Engineering",
+    "featured": false
+  },
+  {
+    "name": "BALOGUN, Segun Elijah",
+    "country": "Nigeria",
+    "cgpa": "3.56/4.00",
+    "department": "Petroleum Engineering",
+    "featured": false
+  },
+  {
+    "name": "Nwoke Uchenna Donald",
+    "country": "Nigeria",
+    "cgpa": "3.76/4.00",
+    "department": "Petroleum Engineering",
+    "featured": false
+  },
+  {
+    "name": "Abigail Iyanuoluwa Otolorin",
+    "country": "Nigeria",
+    "cgpa": "3.82/4.0",
+    "department": "Animal Science",
+    "featured": false
+  },
+  {
+    "name": "Sotonwa James Kehinde",
+    "country": "Nigeria",
+    "cgpa": "4.82",
+    "department": "Human Anatomy",
+    "featured": false
+  },
+  {
+    "name": "Kaleb Mekonnen Bogale",
+    "country": "Ethiopia",
+    "cgpa": "3.91",
+    "department": "Accounting and Finance",
+    "featured": false
+  },
+  {
+    "name": "AZEEZ BARAKAT ABISOLA",
+    "country": "Nigeria",
+    "cgpa": "4.22",
+    "department": "Religious Studies",
+    "featured": false
+  },
+  {
+    "name": "Sheudeen, Al_mustapha Temitope",
+    "country": "Nigeria",
+    "cgpa": "4.87",
+    "department": "Civil Engineering",
+    "featured": false
+  },
+  {
+    "name": "Modupe Ezekiel Ladapo",
+    "country": "Nigeria",
+    "cgpa": "4.84/5.00",
+    "department": "Mathematics",
+    "featured": false
+  },
+  {
+    "name": "Victoria Kayange",
+    "country": "Malawi",
+    "cgpa": "High credit",
+    "department": "Business Administration",
+    "featured": false
+  },
+  {
+    "name": "Anas Garba",
+    "country": "Nigeria",
+    "cgpa": "Lower credit",
+    "department": "Environmental Health Department",
+    "featured": false
+  },
+  {
+    "name": "Amusan Tobi Chukwudumebi",
+    "country": "Nigeria",
+    "cgpa": "4.68",
+    "department": "Faculty of Nursing",
+    "featured": false
+  },
+  {
+    "name": "Ewnetu Getu",
+    "country": "Ethiopia",
+    "cgpa": "3.94",
+    "department": "Materials science and engineering",
+    "featured": false
+  },
+  {
+    "name": "Dorcas Edet Atuen",
+    "country": "Nigeria",
+    "cgpa": "4.6",
+    "department": "French",
+    "featured": false
+  },
+  {
+    "name": "Tolulope Elijah Akande",
+    "country": "Nigeria",
+    "cgpa": "4.57",
+    "department": "Theatre and Media Arts",
+    "featured": false
+  },
+  {
+    "name": "Suuru Elizabeth Anuoluwa",
+    "country": "Nigeria",
+    "cgpa": "3.68",
+    "department": "Human Kinetics",
+    "featured": false
+  },
+  {
+    "name": "Oladele Rashidat Opeyemi",
+    "country": "Nigeria",
+    "cgpa": "3.65/4.00",
+    "department": "Special Education",
+    "featured": false
+  },
+  {
+    "name": "Christopher Ajewole",
+    "country": "Nigeria",
+    "cgpa": "4.57",
+    "department": "Economics",
+    "featured": false
+  },
+  {
+    "name": "Hiber Shewangizaw",
+    "country": "Ethiopia",
+    "cgpa": "3.7",
+    "department": "Economics",
+    "featured": false
+  },
+  {
+    "name": "David Omoyosola Odunaike",
+    "country": "Nigeria",
+    "cgpa": "3.86/4.00",
+    "department": "Electrical and Electronics Engineering",
+    "featured": false
+  },
+  {
+    "name": "Owolabi Gabriel Tayo",
+    "country": "Nigeria",
+    "cgpa": "4 55",
+    "department": "Mechanical engineering",
+    "featured": false
+  },
+  {
+    "name": "WILLIAMS ALEXANDRA.O",
+    "country": "Nigeria",
+    "cgpa": "3.53",
+    "department": "COMPUTER ENGINEERING",
+    "featured": false
+  },
+  {
+    "name": "Sandra Ogechukwu Ugwu",
+    "country": "Nigeria",
+    "cgpa": "4.53/5.0",
+    "department": "Economics",
+    "featured": false
+  },
+  {
+    "name": "OJOMAH KELVIN OJONUBAH",
+    "country": "Nigeria",
+    "cgpa": "4.9",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "Awardee 274",
+    "country": "Nigeria",
+    "cgpa": "4.85",
+    "department": "PHYSIOLOGY",
+    "featured": false
+  },
+  {
+    "name": "Olasanmi Omotola",
+    "country": "Nigeria",
+    "cgpa": "4.59/5.0",
+    "department": "Food Science and Technology",
+    "featured": false
+  },
+  {
+    "name": "Moses Uchenna Akujobi",
+    "country": "Nigeria",
+    "cgpa": "4.85",
+    "department": "Electrical and Electronics Engineering",
+    "featured": false
+  },
+  {
+    "name": "Adio Jamal Abioye",
+    "country": "Nigeria",
+    "cgpa": "3.53/4.0",
+    "department": "Special Education",
+    "featured": false
+  },
+  {
+    "name": "Asaju Folasinluwa Isrella",
+    "country": "Nigeria",
+    "cgpa": "4.55",
+    "department": "Adult Education",
+    "featured": false
+  },
+  {
+    "name": "Aduroja Bright Olamiposi",
+    "country": "Nigeria",
+    "cgpa": "4.58",
+    "department": "Adult Education and Lifelong Learning",
+    "featured": false
+  },
+  {
+    "name": "Bilikisu Ojochide usman",
+    "country": "Nigeria",
+    "cgpa": "4.3",
+    "department": "Food Science and Technology",
+    "featured": false
+  },
+  {
+    "name": "Ogunmola Esther Oluwakemi",
+    "country": "Nigeria",
+    "cgpa": "4.7",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "BEMNET TEMESGEN GEBREYESUS",
+    "country": "ETHIOPIA",
+    "cgpa": "3.92",
+    "department": "BUSINESS MANAGEMENT",
+    "featured": false
+  },
+  {
+    "name": "Abdulmumeen Abiodun Balogun",
+    "country": "Nigeria",
+    "cgpa": "3.86/4.00",
+    "department": "Petroleum Engineering",
+    "featured": false
+  },
+  {
+    "name": "Ejiro Ayara",
+    "country": "Nigeria",
+    "cgpa": "4.79",
+    "department": "Law",
+    "featured": false
+  },
+  {
+    "name": "Arasi Aishat Olawunmi",
+    "country": "Nigeria",
+    "cgpa": "4.73",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "Abiodun Damilola",
+    "country": "Nigeria",
+    "cgpa": "3.67/4.00",
+    "department": "Business Administration",
+    "featured": true
+  },
+  {
+    "name": "Richard Ogheneogaga Efebe",
+    "country": "Nigeria",
+    "cgpa": "3.8",
+    "department": "Mathematics",
+    "featured": false
+  },
+  {
+    "name": "Eniola Afanu",
+    "country": "Nigeria",
+    "cgpa": "4.55/5.00",
+    "department": "Department of Physiology",
+    "featured": false
+  },
+  {
+    "name": "Olamide Hassan Lasisi",
+    "country": "Nigeria",
+    "cgpa": "3.5",
+    "department": "Law",
+    "featured": false
+  },
+  {
+    "name": "Ibrahim Abdulwasiu",
+    "country": "Nigeria",
+    "cgpa": "4.69",
+    "department": "Civil Engineering",
+    "featured": false
+  },
+  {
+    "name": "Jimoh Khadijah",
+    "country": "Nigeria",
+    "cgpa": "4.69/5.0",
+    "department": "Nursing Science",
+    "featured": false
+  },
+  {
+    "name": "ILOKA CHIDIEBERE SOLOMON",
+    "country": "Nigeria",
+    "cgpa": "4.65/5.00",
+    "department": "APPLIED BIOCHEMISTRY",
+    "featured": false
+  },
+  {
+    "name": "Abdullahi Abdulazeez Ujah",
+    "country": "Nigeria",
+    "cgpa": "4.61",
+    "department": "Civil Engineering",
+    "featured": false
+  },
+  {
+    "name": "Victor Okwundu Anyadioha",
+    "country": "Nigeria",
+    "cgpa": "4.04/5.00",
+    "department": "Civil Engineering",
+    "featured": false
+  },
+  {
+    "name": "Love Ijeoma Jacob",
+    "country": "Nigeria",
+    "cgpa": "4.69/5.00",
+    "department": "Biochemistry",
+    "featured": false
+  },
+  {
+    "name": "Temechew Dessie Agmas",
+    "country": "Ethiopia",
+    "cgpa": "3.68",
+    "department": "Chemical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Agboola Sarah Ebunoluwa",
+    "country": "Nigeria",
+    "cgpa": "4.53",
+    "department": "Law",
+    "featured": false
+  },
+  {
+    "name": "Chinonso Cynthia Onyemuze",
+    "country": "Nigeria",
+    "cgpa": "4.53",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "Adamu Muhammad",
+    "country": "Nigeria",
+    "cgpa": "4.04/5.00",
+    "department": "Political Science",
+    "featured": false
+  },
+  {
+    "name": "Joanna Abodunrin",
+    "country": "United Kingdom",
+    "cgpa": "4.72",
+    "department": "Law",
+    "featured": false
+  },
+  {
+    "name": "Olayiwola Wuraoluwa Comfort",
+    "country": "Nigeria",
+    "cgpa": "4.91/5.0",
+    "department": "Pharmacy",
+    "featured": false
+  },
+  {
+    "name": "Aanu Grace Ewonubari",
+    "country": "Nigeria",
+    "cgpa": "4.73",
+    "department": "Library and Information Science",
+    "featured": false
+  },
+  {
+    "name": "Ojerinde Racheal Adefunke",
+    "country": "Nigeria",
+    "cgpa": "3.57/4.00",
+    "department": "Arts and Social Sciences Education",
+    "featured": false
+  },
+  {
+    "name": "Lili",
+    "country": "Ethiopia",
+    "cgpa": "3.76",
+    "department": "Food science and post harvest technology",
+    "featured": false
+  },
+  {
+    "name": "Olanrewaju Ibrahim Osiga",
+    "country": "Nigeria",
+    "cgpa": "3.57/4.0",
+    "department": "Aquaculture and Fisheries Management",
+    "featured": false
+  },
+  {
+    "name": "Esther Adedoyin Adeniyi",
+    "country": "Nigeria",
+    "cgpa": "3.69/4.0",
+    "department": "Wildlife and Ecotourism Management",
+    "featured": false
+  },
+  {
+    "name": "ToroabasiJeremiah Etim",
+    "country": "Nigeria",
+    "cgpa": "4.82",
+    "department": "Mechanical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Happiness Senjobi",
+    "country": "Nigeria",
+    "cgpa": "4.36/5.0",
+    "department": "Earth Sciences/Geology",
+    "featured": false
+  },
+  {
+    "name": "Ogun Lydia Mawuyon",
+    "country": "Nigeria",
+    "cgpa": "4.54",
+    "department": "Physiology",
+    "featured": false
+  },
+  {
+    "name": "Egwuchika Tochukwu Onyeze",
+    "country": "Nigeria",
+    "cgpa": "4.95",
+    "department": "Electronics and Computer Engineering",
+    "featured": false
+  },
+  {
+    "name": "Otu Emmanuella Adaora",
+    "country": "Nigeria",
+    "cgpa": "4.56",
+    "department": "Law",
+    "featured": false
+  },
+  {
+    "name": "Modupe Adewale",
+    "country": "Nigeria",
+    "cgpa": "4.68/5.00",
+    "department": "Economics",
+    "featured": false
+  },
+  {
+    "name": "Clinton Deborah Emilola",
+    "country": "Nigeria",
+    "cgpa": "4.77",
+    "department": "Pharmacology",
+    "featured": false
+  },
+  {
+    "name": "Opadokun Catherine Ayomide",
+    "country": "Nigeria",
+    "cgpa": "4.73/5.0",
+    "department": "Law",
+    "featured": false
+  },
+  {
+    "name": "Ovedje-Aya Ruth Ogheneakpobo",
+    "country": "Nigeria",
+    "cgpa": "4.67",
+    "department": "Medical Laboratory Science",
+    "featured": false
+  },
+  {
+    "name": "Chioma Udu",
+    "country": "Nigeria",
+    "cgpa": "4.24",
+    "department": "International studies and diplomacy.",
+    "featured": false
+  },
+  {
+    "name": "Abdul-roqeeb Temiloluwa Solotan",
+    "country": "Nigeria",
+    "cgpa": "4.83",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "Chinualumogu Victory Didiugwu",
+    "country": "Nigeria",
+    "cgpa": "4.69/5.00 (First-class Honours)",
+    "department": "Plant Health Management",
+    "featured": false
+  },
+  {
+    "name": "Ajani Timothy Inioluwa",
+    "country": "Nigeria",
+    "cgpa": "4.64",
+    "department": "Electrical / Electronics Engineering",
+    "featured": false
+  },
+  {
+    "name": "Adedeji Fiyinfoluwa Grace",
+    "country": "Nigeria",
+    "cgpa": "3.74/4.0",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "Oluokun Sukurah Olamide",
+    "country": "Nigeria",
+    "cgpa": "3.59",
+    "department": "Adult Education",
+    "featured": false
+  },
+  {
+    "name": "Olaleye Blessing",
+    "country": "Nigeria",
+    "cgpa": "4.65",
+    "department": "Physiology",
+    "featured": false
+  },
+  {
+    "name": "Adeola Fashola",
+    "country": "Nigeria",
+    "cgpa": "4.52/5.00",
+    "department": "Mass Communication",
+    "featured": false
+  },
+  {
+    "name": "SAMUEL Temitope Sumisola",
+    "country": "Nigeria",
+    "cgpa": "3.72/4.00",
+    "department": "Mechanical engineering",
+    "featured": false
+  },
+  {
+    "name": "Badmus Eniola Amira",
+    "country": "Nigeria",
+    "cgpa": "3.63",
+    "department": "Arts and social sciences education",
+    "featured": false
+  },
+  {
+    "name": "Nicholas Ominizibe Familiar",
+    "country": "Nigeria",
+    "cgpa": "4.74/5",
+    "department": "Pharmacy",
+    "featured": false
+  },
+  {
+    "name": "Chukwudalu Abugu",
+    "country": "Nigeria",
+    "cgpa": "4.5/5.0",
+    "department": "Agricultural Economics",
+    "featured": false
+  },
+  {
+    "name": "Oluwadamilare Fabiyi",
+    "country": "Nigeria",
+    "cgpa": "3.86/4.00",
+    "department": "Environmental Health Sciences",
+    "featured": false
+  },
+  {
+    "name": "Johnbeloved Afolabi",
+    "country": "Nigeria",
+    "cgpa": "4.66",
+    "department": "Agricultural and Bioresources Engineering",
+    "featured": false
+  },
+  {
+    "name": "Momoh Abdulmuhaimin Ahovi",
+    "country": "Nigeria",
+    "cgpa": "4.67",
+    "department": "Department of Zoology",
+    "featured": false
+  },
+  {
+    "name": "DESMOND AYOBAMI OLADEJI",
+    "country": "Nigeria",
+    "cgpa": "4.61",
+    "department": "Mechanical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Abdulkareem Mohammed",
+    "country": "Nigeria",
+    "cgpa": "4.77",
+    "department": "Electrical and Electronics Engineering",
+    "featured": false
+  },
+  {
+    "name": "Okibe Gideon",
+    "country": "Nigeria",
+    "cgpa": "4.92/5.0",
+    "department": "Department of Chemical Sciences",
+    "featured": false
+  },
+  {
+    "name": "Mary-Ann Ekomerenren Binibor",
+    "country": "Nigeria",
+    "cgpa": "4.59",
+    "department": "Architecture",
+    "featured": false
+  },
+  {
+    "name": "Abbey Abiye",
+    "country": "Nigeria",
+    "cgpa": "4.64/5.00",
+    "department": "Electronic Engineering",
+    "featured": false
+  },
+  {
+    "name": "Akowe Paul Oizimede",
+    "country": "Nigeria",
+    "cgpa": "4.60/5.00",
+    "department": "Civil Engineering",
+    "featured": false
+  },
+  {
+    "name": "Afolabi Oluwakayode Emmanuel",
+    "country": "Nigeria",
+    "cgpa": "4.67",
+    "department": "Civil Engineering",
+    "featured": false
+  },
+  {
+    "name": "Afolabi Caroline Olamojiba",
+    "country": "Nigeria",
+    "cgpa": "4.5",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "Shobande Oluwaseyifunmi Aduragbemi",
+    "country": "Nigeria",
+    "cgpa": "4.55",
+    "department": "Crop protection",
+    "featured": false
+  },
+  {
+    "name": "Emmanuella Maha",
+    "country": "Nigeria",
+    "cgpa": "4.53",
+    "department": "Biochemistry",
+    "featured": false
+  },
+  {
+    "name": "Dagmawit Zewdie Gebre",
+    "country": "Ethiopia",
+    "cgpa": "3.75",
+    "department": "Electronics and Communication Univers",
+    "featured": false
+  },
+  {
+    "name": "Oruwuihe Chukwudera David",
+    "country": "Nigeria",
+    "cgpa": "4.59",
+    "department": "Accounting",
+    "featured": false
+  },
+  {
+    "name": "Akaso Wadud",
+    "country": "Nigeria",
+    "cgpa": "4.87",
+    "department": "Animal production and Health",
+    "featured": false
+  },
+  {
+    "name": "Bolarinwa Oyinkansola Olanike",
+    "country": "Nigeria",
+    "cgpa": "4.7",
+    "department": "Civil and Environmental Engineering",
+    "featured": false
+  },
+  {
+    "name": "IKE WISDOM EZINWO",
+    "country": "NIGERIA",
+    "cgpa": "4.66",
+    "department": "PETROLEUM ENGINEERING",
+    "featured": false
+  },
+  {
+    "name": "Luke Kakpa Pesssima",
+    "country": "Sierra Leone",
+    "cgpa": "3",
+    "department": "College of International Development and Global Agriculture",
+    "featured": false
+  },
+  {
+    "name": "Iyanu Titus Agbajor",
+    "country": "Nigeria",
+    "cgpa": "4.73",
+    "department": "Building",
+    "featured": false
+  },
+  {
+    "name": "Emmanuel Philip Ogbonna",
+    "country": "Nigeria",
+    "cgpa": "4.61/5.00",
+    "department": "Mechanical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Daniel Oche Ameh",
+    "country": "Nigeria",
+    "cgpa": "3.94",
+    "department": "Currently in the Languages and Linguistics",
+    "featured": false
+  },
+  {
+    "name": "Abdulganiyu Taofeeq Agbongun",
+    "country": "Nigeria",
+    "cgpa": "4.59, 400l results not yet released",
+    "department": "Islamic Studies",
+    "featured": false
+  },
+  {
+    "name": "Iloduba Johnkennedy Chukwuemeka",
+    "country": "Nigeria",
+    "cgpa": "4.68",
+    "department": "Physics and Industrial Physics",
+    "featured": false
+  },
+  {
+    "name": "Akpannah, Mfoneno Monday",
+    "country": "Nigeria",
+    "cgpa": "4.59",
+    "department": "Home Economics Education",
+    "featured": false
+  },
+  {
+    "name": "Tiamiyu Warith Ademola",
+    "country": "Nigeria",
+    "cgpa": "4.75",
+    "department": "Veterinary Medicine",
+    "featured": false
+  },
+  {
+    "name": "Dorcas Nwaeke",
+    "country": "Nigeria",
+    "cgpa": "3.94/4.0",
+    "department": "Department of Languages and Linguistics",
+    "featured": false
+  },
+  {
+    "name": "Favour Onyekachi Ezeru-Obi",
+    "country": "Nigeria",
+    "cgpa": "3.59/4.00",
+    "department": "Department of Biological Sciences",
+    "featured": false
+  },
+  {
+    "name": "Ekoi Asuanetop Joseph",
+    "country": "Nigeria",
+    "cgpa": "3.94/4.00",
+    "department": "Computing",
+    "featured": false
+  },
+  {
+    "name": "Jucal Life Adefokun",
+    "country": "Nigeria",
+    "cgpa": "3.72/4.00",
+    "department": "Industrial and Production Engineering",
+    "featured": false
+  },
+  {
+    "name": "Oreoluwa Grace Aderoju",
+    "country": "Nigeria",
+    "cgpa": "3.77",
+    "department": "Library, Archival and Information Studies",
+    "featured": false
+  },
+  {
+    "name": "AJAYI, Isaac Pelumi",
+    "country": "Nigeria",
+    "cgpa": "4.52",
+    "department": "MICROBIOLOGY",
+    "featured": false
+  },
+  {
+    "name": "Bankole Ayodeji Faith",
+    "country": "Nigeria",
+    "cgpa": "4.64/5.0",
+    "department": "Animal Physiology",
+    "featured": false
+  },
+  {
+    "name": "Adeyemi Adekunle Lateef",
+    "country": "Nigeria",
+    "cgpa": "4.53",
+    "department": "PHYSICS",
+    "featured": false
+  },
+  {
+    "name": "Awoyemi, Abigael Abidemi",
+    "country": "Nigeria",
+    "cgpa": "4.85",
+    "department": "Animal Production and Health",
+    "featured": false
+  },
+  {
+    "name": "Amodu Oluwatoyin",
+    "country": "Nigeria",
+    "cgpa": "4.9",
+    "department": "Agricultural Economics and Farm Management",
+    "featured": false
+  },
+  {
+    "name": "AJAYI OLUWADAMILOLA EFEOISE",
+    "country": "Nigeria",
+    "cgpa": "4.83",
+    "department": "HOME SCIENCE AND MANAGEMENT",
+    "featured": false
+  },
+  {
+    "name": "ADELU DAMILOLA AISHAT",
+    "country": "Nigeria",
+    "cgpa": "4.67",
+    "department": "Animal Nutrition",
+    "featured": false
+  },
+  {
+    "name": "Onikede Samsudeen Olayemi",
+    "country": "Nigeria",
+    "cgpa": "4.70/5.00",
+    "department": "Microbiology",
+    "featured": false
+  },
+  {
+    "name": "Alege Risikat Olabisi",
+    "country": "Nigeria",
+    "cgpa": "4.81",
+    "department": "Agricultural Economics",
+    "featured": false
+  },
+  {
+    "name": "Olafimihan Bamidele John",
+    "country": "Nigeria",
+    "cgpa": "4.75/5.0",
+    "department": "Department of Animal Production and Health",
+    "featured": false
+  },
+  {
+    "name": "Iyiola Shalom Gbemisola",
+    "country": "Nigeria",
+    "cgpa": "4.54",
+    "department": "Biochemistry",
+    "featured": false
+  },
+  {
+    "name": "Habila Samuel Damina",
+    "country": "Nigeria",
+    "cgpa": "4.52",
+    "department": "Agricultural economics and Farm management",
+    "featured": false
+  },
+  {
+    "name": "GBADAMOSI GANIYAT OLUWATOSIN",
+    "country": "NIGERIA",
+    "cgpa": "4.64",
+    "department": "BIOCHEMISTRY",
+    "featured": false
+  },
+  {
+    "name": "Adeyemi Mubaraq Abayomi",
+    "country": "Nigeria",
+    "cgpa": "4.8",
+    "department": "Agricultural and bio resources engineering",
+    "featured": false
+  },
+  {
+    "name": "Jelilat Adelayo SULAIMON",
+    "country": "Nigeria",
+    "cgpa": "4.58",
+    "department": "Agricultural Administration",
+    "featured": false
+  },
+  {
+    "name": "Adeniran Karimat Adebukola",
+    "country": "Nigeria",
+    "cgpa": "4.6",
+    "department": "Animal Breeding and Genetics",
+    "featured": false
+  },
+  {
+    "name": "Olawale Covenant Ayomide",
+    "country": "Nigeria",
+    "cgpa": "4.56",
+    "department": "Animal Production and Health",
+    "featured": false
+  },
+  {
+    "name": "Ogunsola Tosin Oyebisi",
+    "country": "Nigeria",
+    "cgpa": "4.77",
+    "department": "Biochemistry",
+    "featured": false
+  },
+  {
+    "name": "Olaito Adewale Pius",
+    "country": "Nigeria",
+    "cgpa": "4.54",
+    "department": "Animal nutrition",
+    "featured": false
+  },
+  {
+    "name": "Oladipupo Oluwadamilola Deborah",
+    "country": "Nigeria",
+    "cgpa": "4.77",
+    "department": "Animal Production and Health",
+    "featured": false
+  },
+  {
+    "name": "ADEJARE ITUNU MARY",
+    "country": "NIGERIA",
+    "cgpa": "4.57/5.00",
+    "department": "CHEMISTRY",
+    "featured": false
+  },
+  {
+    "name": "Chibuike Obinna Okwuosa",
+    "country": "Nigeria",
+    "cgpa": "4.68",
+    "department": "Physics and Industrial Physics",
+    "featured": false
+  },
+  {
+    "name": "Ajayi Taiwo John",
+    "country": "Nigeria",
+    "cgpa": "4.66",
+    "department": "Mechanical Engineering",
+    "featured": false
+  },
+  {
+    "name": "ADEDIGBA Samson Ayomide",
+    "country": "Nigeria",
+    "cgpa": "4.58/5.0",
+    "department": "Mechanical Engineering",
+    "featured": false
+  },
+  {
+    "name": "Daniel Oladepo",
+    "country": "Nigeria",
+    "cgpa": "4.5",
+    "department": "Materials Science and Engineering",
+    "featured": false
+  },
+  {
+    "name": "Abass Oguntade",
+    "country": "Nigeria",
+    "cgpa": "4.96",
+    "department": "Computer Engineering",
+    "featured": false
+  },
+  {
+    "name": "Joshua Adesokan",
+    "country": "Nigeria",
+    "cgpa": "4.64",
+    "department": "Horticulture",
+    "featured": false
+  },
+  {
+    "name": "Oluwasegun Ayomide Aderounmu",
+    "country": "Nigeria",
+    "cgpa": "3.61/4.0",
+    "department": "Economics",
+    "featured": false
+  },
+  {
+    "name": "Raheemat Oyiza Muhammad",
+    "country": "Nigeria",
+    "cgpa": "4.91/5.00",
+    "department": "Botany",
+    "featured": true
+  },
+  {
+    "name": "Godstime Nwaeze",
+    "country": "Nigeria",
+    "cgpa": "4.63",
+    "department": "Law",
+    "featured": false
+  },
+  {
+    "name": "Jessica Uche",
+    "country": "Nigeria",
+    "cgpa": "4.19",
+    "department": "Mass Communication",
+    "featured": false
+  },
+  {
+    "name": "Mary Onyinyechi Nnanemere",
+    "country": "Lagos",
+    "cgpa": "4.57",
+    "department": "Law",
+    "featured": false
+  },
+  {
+    "name": "Hhhhjjhh",
+    "country": "Hhhjjjj",
+    "cgpa": "3.5/4",
+    "department": "Medicine and Surgery",
+    "featured": false
+  },
+  {
+    "name": "Christian Chibuike Oluoma",
+    "country": "Nigeria",
+    "cgpa": "4.93/5.0",
+    "department": "Surveying and Geoinformatics",
+    "featured": false
+  },
+  {
+    "name": "ADEBUNMI BOLUWATIFE BOLATITO",
+    "country": "Nigeria",
+    "cgpa": "4.57",
+    "department": "AGRICULTURAL EXTENSION AND RURAL EXTENSION",
+    "featured": false
+  },
+  {
+    "name": "Tsega Hailu Wolde",
+    "country": "Ethiopia",
+    "cgpa": "3.90 out of 4.0",
+    "department": "Psychiatry Nursing",
+    "featured": false
+  },
+  {
+    "name": "Anorld Tsvigu",
+    "country": "Zimbabwe",
+    "cgpa": "3.1/4.0",
+    "department": "Crop science and postharvest",
+    "featured": false
+  },
+  {
+    "name": "ONYEKPEREM CHIGOZIRIM CYPRIAN",
+    "country": "France",
+    "cgpa": "0.95",
+    "department": "ENGINEERING",
+    "featured": false
+  },
+  {
+    "name": "Kehinde Nusirat Yusuf",
+    "country": "Nigeria",
+    "cgpa": "3.83/4.0",
+    "department": "Wood Products Engineering",
+    "featured": false
+  },
+  {
+    "name": "Ibrahim Ahmad Imam",
+    "country": "Nigeria",
+    "cgpa": "4.5",
+    "department": "Statistics",
+    "featured": false
+  },
+  {
+    "name": "Pelumi Olatunji Oluwadamilare",
+    "country": "Nigeria",
+    "cgpa": "3.56",
+    "department": "History",
+    "featured": false
+  },
+  {
+    "name": "Babatunde Esther Opeyemi",
+    "country": "Nigeria",
+    "cgpa": "4.57",
+    "department": "Animal Nutrition and Biotechnology (ANB)",
+    "featured": false
+  },
+  {
+    "name": "Adebayo Abdulrahman",
+    "country": "Nigeria",
+    "cgpa": "3.76/4.0",
+    "department": "Political Science",
+    "featured": false
+  },
+  {
+    "name": "Akaso Mujeeb",
+    "country": "Nigeria",
+    "cgpa": "4.52",
+    "department": "Veterinary medicine",
+    "featured": false
+  },
+  {
+    "name": "Kareem Muize Babatunde",
+    "country": "Nigeria",
+    "cgpa": "3.78/4",
+    "department": "Statistics",
+    "featured": false
+  },
+  {
+    "name": "Adediran Zinat Adebukola",
+    "country": "Nigeria",
+    "cgpa": "3.79/4.00",
+    "department": "Mathematics",
+    "featured": false
+  },
+  {
+    "name": "Bello Abdulrasheed",
+    "country": "Nigeria",
+    "cgpa": "3.90/4.00",
+    "department": "Islamic studies",
+    "featured": false
+  },
+  {
+    "name": "Praise Jesutofunmi Adebayo",
+    "country": "Nigeria",
+    "cgpa": "4.56",
+    "department": "Accounting",
+    "featured": false
+  },
+  {
+    "name": "Adebayo Precious Ebunoluwa",
+    "country": "Nigeria",
+    "cgpa": "4.61/5.00",
+    "department": "Agricultural Economics",
+    "featured": false
+  },
+  {
+    "name": "Adjekota Kelly Oghenerume",
+    "country": "Nigeria",
+    "cgpa": "4.65",
+    "department": "Political Science",
+    "featured": false
+  },
+  {
+    "name": "Manar Souhair",
+    "country": "Morocco",
+    "cgpa": "16.02",
+    "department": "English department. I am currently a PhD student but I have received my MA last year and I was the best performing student in the entirety of the program.",
+    "featured": false
+  },
+  {
+    "name": "Uzoghelu Adaeze Precious",
+    "country": "Nigeria",
+    "cgpa": "2.8",
+    "department": "Applied Biochemistry",
+    "featured": false
+  },
+  {
+    "name": "Ebong Nsikak-Abasi Nseyen",
+    "country": "Nigeria",
+    "cgpa": "4.92",
+    "department": "Computer Science",
+    "featured": false
+  },
+  {
+    "name": "Onwubiko Somtochukwu Vivian",
+    "country": "Nigeria",
+    "cgpa": "4.77/5.0",
+    "department": "Social Work",
+    "featured": false
+  },
+  {
+    "name": "Oluwasemilore Faith Oluyemi",
+    "country": "Nigeria",
+    "cgpa": "4.8",
+    "department": "Economics",
+    "featured": false
+  },
+  {
+    "name": "Inyeneobong Imeh Daniel",
+    "country": "Nigeria",
+    "cgpa": "3.59/4.0",
+    "department": "Political science",
+    "featured": false
+  },
+  {
+    "name": "Chinatu Iroegbu",
+    "country": "Nigeria",
+    "cgpa": "4.53",
+    "department": "Mass Communication",
+    "featured": false
+  },
+  {
+    "name": "Adewumi Blessing Adebimpe",
+    "country": "Nigeria",
+    "cgpa": "4.78",
+    "department": "Political Science",
+    "featured": false
+  },
+  {
+    "name": "Olaniyi Esther Olanike",
+    "country": "Nigeria",
+    "cgpa": "3.56/4.0",
+    "department": "Library, Archival and Information Studies",
+    "featured": false
+  },
+  {
+    "name": "Nathaniel Nathaniel Asa",
+    "country": "Nigeria",
+    "cgpa": "4.72",
+    "department": "Computer Science",
+    "featured": false
+  }
+]

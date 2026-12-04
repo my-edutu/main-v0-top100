@@ -59,7 +59,7 @@ scripts/         # Data import/export utilities
   - `public.events`: **New** events table with slug, schedule, location, registration info, feature flags, JSON metadata, and realtime publication membership.
 - **Policy**: RLS is enabled on all tables. Public reads allowed for published data; writes restricted to service role.
 - **Triggers**: `handle_profile_updated`, `sync_awardee_profile`, `handle_event_updated` keep `updated_at` columns current and auto-generate slugs.
-- **Seed Data**: `public/top100 Africa future Leaders 2025.xlsx` powers initial awardee import (Excel utilities in `lib/excel-utils.ts`).
+- **Seed Data**: `private/awardees/top100 Africa future Leaders 2025.xlsx` powers initial awardee import (Excel utilities in `lib/excel-utils.ts`).
 
 ### Supabase Clients
 - `lib/supabase/client.ts`: Browser client with realtime tuned to 10 events/second.

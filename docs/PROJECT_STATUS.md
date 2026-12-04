@@ -74,7 +74,7 @@ The Top100 Africa Future Leaders Platform is a **fully functional Next.js 15 app
 
 **Data**:
 - 418+ awardees loaded and ready
-- Excel file: `public/top100 Africa future Leaders 2025.xlsx`
+- Excel file: `private/awardees/top100 Africa future Leaders 2025.xlsx`
 - Database table: `awardees` + `awardee_directory` view
 
 ---

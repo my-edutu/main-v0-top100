@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Image from '@/components/safe-image'
 import Link from 'next/link'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { ArrowRight, Search, ArrowUpRight, MapPin } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -40,7 +40,15 @@ const parseYearParam = (year?: string | null): number | 'all' => {
   return [2024, 2025, 2026].includes(parsed) ? parsed : 2025
 }
 
+function replaceFilters(params: URLSearchParams) {
+  const url = new URL(window.location.href)
+  url.search = params.toString()
+  window.history.replaceState(null, '', url)
+}
 
+function searchableText(value: string) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+}
 
 export default function AwardeesPageClient({ initialPeople, initialSearchParams, embedded = false }: AwardeesPageProps) {
   const [people, setPeople] = useState<Awardee[]>(() =>
@@ -52,7 +60,6 @@ export default function AwardeesPageClient({ initialPeople, initialSearchParams,
 
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const router = useRouter()
 
   const currentPageFromUrl = Number(searchParams.get('page')) || 1
 
@@ -81,13 +88,9 @@ export default function AwardeesPageClient({ initialPeople, initialSearchParams,
     [embedded, pathname, searchParams],
   )
 
-  const createQueryParams = useCallback(() => {
-    return new URLSearchParams(Array.from(searchParams.entries()))
-  }, [searchParams])
-
   const updateYear = useCallback(
     (year: number | 'all') => {
-      const params = createQueryParams()
+      const params = new URLSearchParams(window.location.search)
       params.delete('page')
       params.delete(countryParam)
       if (embedded && params.get('view') !== 'talent') {
@@ -101,19 +104,18 @@ export default function AwardeesPageClient({ initialPeople, initialSearchParams,
         params.set(yearKey, year.toString())
       }
 
-      const query = params.toString()
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+      replaceFilters(params)
     },
-    [countryParam, createQueryParams, embedded, pathname, router, yearKey],
+    [countryParam, embedded, yearKey],
   )
 
   const updateSearch = (value: string) => {
     setSearchTerm(value)
-    const params = createQueryParams()
+    const params = new URLSearchParams(window.location.search)
     params.delete('page')
     if (value) params.set('search', value)
     else params.delete('search')
-    router.replace(`${pathname}${params.size ? `?${params}` : ''}`, { scroll: false })
+    replaceFilters(params)
   }
 
   const cohortPeople = useMemo(() => selectedYear === 'all'
@@ -123,16 +125,16 @@ export default function AwardeesPageClient({ initialPeople, initialSearchParams,
   const impactSummary = useMemo(() => getDiscoverySummary(people), [people])
 
   const updateCountry = (country: string) => {
-    const params = createQueryParams()
+    const params = new URLSearchParams(window.location.search)
     params.delete('page')
     if (embedded && params.get('view') !== 'talent') params.delete('country')
     if (country) params.set(countryParam, country)
     else params.delete(countryParam)
-    router.replace(`${pathname}${params.size ? `?${params}` : ''}`, { scroll: false })
+    replaceFilters(params)
   }
   const resetFilters = () => {
     setSearchTerm('')
-    const params = createQueryParams()
+    const params = new URLSearchParams(window.location.search)
     params.delete('search')
     params.delete(countryParam)
     params.delete(yearKey)
@@ -141,37 +143,26 @@ export default function AwardeesPageClient({ initialPeople, initialSearchParams,
       params.delete('year')
     }
     params.delete('page')
-    router.replace(`${pathname}${params.size ? `?${params}` : ''}`, { scroll: false })
+    replaceFilters(params)
   }
 
+  const searchIndex = useMemo(() => cohortPeople.map(person => ({
+    person,
+    country: countryKey(person.country),
+    hasPhoto: hasProfilePhoto(person),
+    search: searchableText([
+      person.name, person.country, person.course, person.headline, person.tagline, person.bio,
+      person.cohort, person.current_school, person.field_of_study, ...(person.interests ?? []),
+    ].join(' ')),
+  })).sort((a, b) => Number(b.hasPhoto) - Number(a.hasPhoto) ||
+    a.person.name.localeCompare(b.person.name, 'en') || a.person.slug.localeCompare(b.person.slug, 'en')),
+  [cohortPeople])
+
   const filteredPeople = useMemo(() => {
-    let result = [...cohortPeople].sort((a, b) =>
-      Number(hasProfilePhoto(b)) - Number(hasProfilePhoto(a)) ||
-      a.name.localeCompare(b.name, 'en') || a.slug.localeCompare(b.slug, 'en'),
-    )
-    if (selectedCountry) result = result.filter(person => countryKey(person.country) === selectedCountry)
-
-    if (!searchTerm) return result
-
-    const term = searchTerm.toLowerCase()
-    return result.filter((awardee) => {
-      const haystack = [
-        awardee.name,
-        awardee.country ?? '',
-        awardee.course ?? '',
-        awardee.headline ?? '',
-        awardee.tagline ?? '',
-        awardee.bio ?? '',
-        awardee.cohort ?? '',
-        awardee.current_school ?? '',
-        awardee.field_of_study ?? '',
-        awardee.interests?.join(' ') ?? '',
-      ]
-        .join(' ')
-        .toLowerCase()
-      return haystack.includes(term)
-    })
-  }, [cohortPeople, searchTerm, selectedCountry])
+    const term = searchableText(searchTerm.trim())
+    return searchIndex.filter(row => (!selectedCountry || row.country === selectedCountry) &&
+      (!term || row.search.includes(term))).map(row => row.person)
+  }, [searchIndex, searchTerm, selectedCountry])
 
   const totalItems = filteredPeople.length
   const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage))
@@ -220,7 +211,9 @@ export default function AwardeesPageClient({ initialPeople, initialSearchParams,
     profileId?: string | null
     awardeeId?: string | null
   }) => {
-    let query = supabase.from('awardee_directory').select('*').limit(1)
+    let query = supabase.from('awardee_directory')
+      .select('awardee_id,profile_id,name,slug,is_public,country,year,avatar_url,headline,tagline,bio,cohort,current_school,field_of_study,interests')
+      .eq('is_public', true).limit(1)
     if (filters.slug) {
       query = query.eq('slug', filters.slug)
     } else if (filters.profileId) {
@@ -328,6 +321,7 @@ export default function AwardeesPageClient({ initialPeople, initialSearchParams,
             </DirectorySearch>
           </div>
 
+          <p role="status" className="sr-only">{totalItems} matching {totalItems === 1 ? 'leader' : 'leaders'}</p>
           {filteredPeople.length === 0 ? (
             <div className="directory-empty"><Search size={28} /><h3>No leaders found</h3><p>Try another name, country, field, or cohort.</p>{(searchTerm || selectedCountry || selectedYear !== 2025) && <button onClick={resetFilters}>Clear filters <ArrowRight size={16} /></button>}</div>
           ) : (

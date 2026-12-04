@@ -84,7 +84,7 @@ async function processAwardeeImageLinks() {
     console.log(`Found ${records.length} records in the CSV file.`);
     
     // Read the Excel file with existing awardees
-    const excelPath = 'public/top100 Africa future Leaders 2025.xlsx';
+    const excelPath = 'private/awardees/top100 Africa future Leaders 2025.xlsx';
     const buffer = readFileSync(excelPath);
     const workbook = read(buffer, { type: 'buffer' });
     const firstSheetName = workbook.SheetNames[0];

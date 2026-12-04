@@ -168,9 +168,13 @@ const toJsonResponse = (payload: unknown, status = 200) =>
   })
 
 export async function GET(req: NextRequest) {
-  const supabase = createAdminClient()
   const searchParams = req.nextUrl.searchParams
   const scope = searchParams.get('scope')
+  if (scope === 'admin') {
+    const adminCheck = await requireAdmin(req)
+    if ('error' in adminCheck) return adminCheck.error
+  }
+  const supabase = createAdminClient()
   const requestedLimit = Number(searchParams.get('limit'))
   const limit = Number.isInteger(requestedLimit) && requestedLimit > 0
     ? Math.min(requestedLimit, 100)
@@ -208,6 +212,7 @@ export async function GET(req: NextRequest) {
 
   if (error) {
     console.error('Error fetching events:', error)
+    if (scope === 'admin') return toJsonResponse({ message: 'Could not load the event registry.' }, 503)
     return toJsonResponse(await getHomepageEvents())
   }
 

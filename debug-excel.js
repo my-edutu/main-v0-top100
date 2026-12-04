@@ -1,7 +1,7 @@
 const { readFileSync } = require('fs');
 const { read, utils } = require('xlsx');
 
-const excelPath = 'public/top100 Africa future Leaders 2025.xlsx';
+const excelPath = 'private/awardees/top100 Africa future Leaders 2025.xlsx';
 const buffer = readFileSync(excelPath);
 const workbook = read(buffer, { type: 'buffer' });
 const firstSheetName = workbook.SheetNames[0];

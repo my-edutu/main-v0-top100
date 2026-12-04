@@ -13,6 +13,8 @@ import { impactMoney } from "@/lib/project100/impact/types"
 import { project100OutreachSource } from "@/lib/project100/outreach-photos"
 import { memberPageSize, readPublicCommunity, readPublicMembers, readPublicUpdates, storyPageSize } from "@/lib/project100/impact/public-reports.server"
 import { regionPhoto } from "../../region-photos"
+import { ogMetadata } from "@/lib/og"
+import { pageOg } from "@/lib/og-pages"
 import { fieldStories } from "../../field-stories"
 import s from "./community.module.css"
 
@@ -23,7 +25,15 @@ type Params = { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const group = await getCommunity((await params).slug)
-  return { title: group ? project100CommunityName(group) + " community | Project100 Scholarship" : "Community unavailable" }
+  if (!group) return { title: "Community unavailable", robots: { index: false } }
+  const title = project100CommunityName(group) + " community | Project100 Scholarship"
+  const card = pageOg(directory)
+  return {
+    title,
+    ...ogMetadata({ ...card, title, hero: regionPhoto(group)?.src ?? card.hero }, {
+      url: directory + "/communities/" + encodeURIComponent(group.slug),
+    }),
+  }
 }
 
 function pageNumber(value?: string | string[]) {
