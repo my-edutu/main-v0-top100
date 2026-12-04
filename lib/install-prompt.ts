@@ -2,6 +2,8 @@ import { CAREER_PROFILE_PATH, FOUNDERS_NETWORK_PATH } from '@/lib/founders-netwo
 
 export function isInstallPromptRoute(pathname: string | null) {
   if (pathname === '/dashboard/me/profile' || pathname === CAREER_PROFILE_PATH || pathname === `${FOUNDERS_NETWORK_PATH}/submit`) return false
+  const awardRoutes = ['/dashboard/me/delivery', '/dashboard/me/award', '/dashboard/festival']
+  if (awardRoutes.some(route => pathname === route || pathname?.startsWith(`${route}/`))) return false
   return pathname === '/dashboard' || Boolean(pathname?.startsWith('/dashboard/'))
 }
 

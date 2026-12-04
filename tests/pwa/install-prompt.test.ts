@@ -5,7 +5,7 @@ import { isInstallPromptRoute, requestNativeInstall, registerInstallServiceWorke
 describe('home screen installation guidance', () => {
   it('allows the install card only on dashboard routes', () => {
     expect(isInstallPromptRoute('/dashboard')).toBe(true)
-    expect(isInstallPromptRoute('/dashboard/me/award/payment')).toBe(true)
+    expect(isInstallPromptRoute('/dashboard/discover')).toBe(true)
     expect(isInstallPromptRoute('/')).toBe(false)
     expect(isInstallPromptRoute('/login')).toBe(false)
     expect(isInstallPromptRoute('/dashboard-other')).toBe(false)
@@ -14,6 +14,16 @@ describe('home screen installation guidance', () => {
     expect(isInstallPromptRoute('/dashboard/me/profile')).toBe(false)
     expect(isInstallPromptRoute('/dashboard/me/profile/career')).toBe(false)
     expect(isInstallPromptRoute('/dashboard/discover/founders/submit')).toBe(false)
+  })
+  it.each([
+    '/dashboard/me/delivery',
+    '/dashboard/me/award/address',
+    '/dashboard/me/award/delivery',
+    '/dashboard/me/award/payment',
+    '/dashboard/festival',
+    '/dashboard/festival/dispatch/international',
+  ])('keeps the install dialog out of the award delivery flow at %s', pathname => {
+    expect(isInstallPromptRoute(pathname)).toBe(false)
   })
   it('opens the native prompt immediately on the click and returns the browser choice', async () => {
     const prompt = vi.fn().mockResolvedValue(undefined)
