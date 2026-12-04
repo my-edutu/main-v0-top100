@@ -1,4 +1,5 @@
 import { applicationFaqs } from "@/lib/faq/directory"
+import { Suspense } from "react"
 import type { Metadata } from "next"
 import Image from "@/components/safe-image"
 import Link from "next/link"
@@ -13,7 +14,6 @@ import {
 } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { APPLY_AWARDEE_FORM_URL } from "@/lib/applications"
-import { getAwardees } from "@/lib/awardees"
 
 import { ogMetadata } from "@/lib/og"
 import { pageOg } from "@/lib/og-pages"
@@ -25,12 +25,7 @@ export const metadata: Metadata = {
   ...ogMetadata(pageOg("/apply"), { url: "/apply" }),
 }
 
-const APPLY_NEXT_STEP_VIDEO_URL =
-  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260418_115655_b4d9cd77-feed-43cd-a198-af78ebdf1f7a.mp4'
-
-export default async function ApplyLandingPage() {
-  const awardees = await getAwardees()
-
+export default function ApplyLandingPage() {
   return (
     <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(249,115,22,0.14),transparent_22%),linear-gradient(180deg,#fffaf4_0%,#ffffff_50%,#f5efe4_100%)]">
       <section className="relative flex min-h-[70vh] items-center overflow-hidden px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
@@ -97,7 +92,7 @@ export default async function ApplyLandingPage() {
         </div>
       </section>
 
-      <AwardeesCarousel awardees={awardees} />
+      <Suspense fallback={null}><AwardeesCarousel /></Suspense>
 
       <section className="px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
@@ -126,26 +121,16 @@ export default async function ApplyLandingPage() {
           </div>
 
           <div className="relative overflow-hidden rounded-[32px] px-6 py-7 text-[#fff] sm:px-8 sm:py-8">
-            <video
-              autoPlay
-              muted
-              loop
-              playsInline
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-              aria-hidden="true"
-              preload="metadata"
-            >
-              <source src={APPLY_NEXT_STEP_VIDEO_URL} type="video/mp4" />
-            </video>
+            <Image src="/impact-hero-poster.webp" alt="" fill sizes="(min-width: 1024px) 42vw, 100vw" loading="lazy" className="object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/65 to-slate-950/55" />
 
             <div className="relative z-10 space-y-4">
               <p className="text-xs font-semibold uppercase tracking-[0.32em] text-[#fff]/80">
                 Next step
               </p>
-              <h3 className="text-balance text-3xl font-semibold tracking-tight sm:text-[2rem]">
+              <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-[2rem]">
                 Ready to join the next class of Africa Future Leaders?
-              </h3>
+              </h2>
               <p className="text-sm leading-7 text-[#fff]/80 sm:text-base">
                 Start your awardee application or open the partnership route if you want to back the movement with visibility, funding, or collaboration.
               </p>

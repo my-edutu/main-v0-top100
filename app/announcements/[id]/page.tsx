@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: AnnouncementPageProps): Promi
     return {
         title: announcement.title,
         description: description,
-        ...ogMetadata(card, { type: 'article', description }),
+        ...ogMetadata(card, { url: announcement.slug ? `/${encodeURIComponent(announcement.slug)}` : `/announcements/${encodeURIComponent(announcement.id)}`, type: 'article', description }),
     }
 }
 

@@ -8,7 +8,7 @@ import { pageOg } from '@/lib/og-pages'
 export const metadata: Metadata = {
   title: 'Africa Future Leaders Magazine 2024',
   description: 'Read the 2024 edition of the Africa Future Leaders Magazine.',
-  ...ogMetadata(pageOg('/magazine/africa future leaders magazine 2024'), { url: '/magazine/africa future leaders magazine 2024' }),
+  ...ogMetadata(pageOg('/magazine/afl2024'), { url: '/magazine/afl2024' }),
 }
 
 export default function Magazine2024Layout({ children }: { children: ReactNode }) {

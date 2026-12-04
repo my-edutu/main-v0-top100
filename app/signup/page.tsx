@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, useEffect, useRef, useState } from 'react'
+import { FormEvent, use, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2, Search, LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { TurnstileCaptcha } from '@/components/ui/turnstile'
 import LegalConsent from '@/app/components/LegalConsent'
 import { createTimedFetch } from '@/lib/network/fetch-with-timeout'
+import { normalizeClaimDirectorySearch } from '@/lib/claim-directory-search'
 import { supabase } from '@/lib/supabase/client'
 import { AuthHelpDialog } from '@/components/auth/auth-help-dialog'
 
@@ -23,10 +24,12 @@ type Awardee = {
 
 const requestAdminCode = 'mailto:info@top100afl.com?subject=Awardee%20signup%20code%20request'
 
-export default function SignUpPage() {
+export default function SignUpPage({ searchParams }: { searchParams?: Promise<{ q?: string | string[] }> }) {
+  const params = searchParams ? use(searchParams) : undefined
+  const initialQuery = normalizeClaimDirectorySearch(typeof params?.q === 'string' ? params.q : undefined)
   const [stage, setStage] = useState<'record' | 'code' | 'setup'>('record')
   const heading = useRef<HTMLHeadingElement>(null)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery ?? '')
   const [results, setResults] = useState<Awardee[]>([])
   const [selected, setSelected] = useState<Awardee | null>(null)
   const [email, setEmail] = useState('')
@@ -65,6 +68,11 @@ export default function SignUpPage() {
   }, [selected, stage, submitted])
 
   useEffect(() => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('q')) {
+      url.searchParams.delete('q')
+      window.history.replaceState(window.history.state, '', url)
+    }
     void supabase.auth.getUser().then(({ data }) => {
       setHasSession(Boolean(data.user))
       setSignedInEmail(data.user?.email?.trim().toLowerCase() || null)

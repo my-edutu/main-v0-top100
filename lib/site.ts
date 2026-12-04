@@ -14,6 +14,7 @@ const siteOrigin = new URL(configuredSiteUrl)
 if (siteOrigin.hostname.toLowerCase() === "www.top100afl.com") {
   siteOrigin.hostname = "top100afl.com"
 }
+if (siteOrigin.hostname === "top100afl.com") siteOrigin.protocol = "https:"
 
 export const SITE_URL = siteOrigin.origin
 

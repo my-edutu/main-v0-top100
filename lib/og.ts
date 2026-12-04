@@ -33,7 +33,7 @@ export type OgArticleFields = {
 }
 
 export type OgMetadataOptions = {
-  /** Canonical path or absolute URL for og:url. */
+  /** Canonical path or absolute URL for search and social previews. */
   url?: string
   type?: "website" | "article" | "profile"
   /** Overrides the card subtitle as the og/twitter description. */
@@ -167,6 +167,7 @@ function absoluteUrl(url: string | undefined): string | undefined {
  */
 export function ogMetadata(card: OgCard, opts: OgMetadataOptions = {}): Metadata {
   const image = ogImageUrl(card)
+  const canonical = absoluteUrl(opts.url)
   const title = clampText(card.title, OG_LIMITS.title) ?? SITE_NAME
   const description = opts.description ?? card.subtitle
 
@@ -176,7 +177,7 @@ export function ogMetadata(card: OgCard, opts: OgMetadataOptions = {}): Metadata
   const openGraph = {
     title,
     description,
-    url: absoluteUrl(opts.url),
+    url: canonical,
     siteName: SITE_NAME,
     type: opts.type ?? "website",
     images: [{ url: image, width: OG_WIDTH, height: OG_HEIGHT, alt: title }],
@@ -184,6 +185,7 @@ export function ogMetadata(card: OgCard, opts: OgMetadataOptions = {}): Metadata
   } as Metadata["openGraph"]
 
   return {
+    ...(canonical ? { alternates: { canonical } } : {}),
     openGraph,
     twitter: {
       card: "summary_large_image",

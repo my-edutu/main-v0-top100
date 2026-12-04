@@ -22,19 +22,16 @@ const getSitemap = unstable_cache(async (): Promise<MetadataRoute.Sitemap> => {
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: baseUrl,
-      lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 1.0,
     },
     {
       url: `${baseUrl}/awardees`,
-      lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 0.9,
     },
     {
       url: `${baseUrl}/interviews`,
-      lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.8,
     },
@@ -58,13 +55,11 @@ const getSitemap = unstable_cache(async (): Promise<MetadataRoute.Sitemap> => {
     },
     {
       url: `${baseUrl}/blog`,
-      lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 0.8,
     },
     {
       url: `${baseUrl}/events`,
-      lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.8,
     },
@@ -85,113 +80,106 @@ const getSitemap = unstable_cache(async (): Promise<MetadataRoute.Sitemap> => {
     },
     {
       url: `${baseUrl}/initiatives`,
-      lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.9,
     },
     {
       url: `${baseUrl}/initiatives/project100`,
-      lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.8,
     },
     {
       url: `${baseUrl}/initiatives/talk100-live`,
-      lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.8,
     },
     {
       url: `${baseUrl}/initiatives/summit`,
-      lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.8,
     },
     {
       url: `${baseUrl}/initiatives/opportunities`,
-      lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.8,
     },
     {
       url: `${baseUrl}/get-started`,
-      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.8,
     },
+    { url: `${baseUrl}/signup` },
+    { url: `${baseUrl}/apply` },
+    { url: `${baseUrl}/impacts` },
+    { url: `${baseUrl}/impacts/empowher` },
+    { url: `${baseUrl}/hall-of-fame` },
+    { url: `${baseUrl}/initiatives/project100/scholarship` },
+    { url: `${baseUrl}/magazine/afl2024` },
     // /apply/awardee is intentionally absent: it now redirects to the awardee
     // Google Form, and search engines drop redirecting URLs listed in a sitemap.
     // /get-started and /apply are the indexable awardee entry points.
     {
       url: `${baseUrl}/apply/ambassador`,
-      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.7,
     },
     {
       url: `${baseUrl}/partnership`,
-      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.7,
     },
     {
       url: `${baseUrl}/waitlist`,
-      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.7,
     },
     {
       url: `${baseUrl}/apply/volunteer`,
-      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.7,
     },
     {
       url: `${baseUrl}/magazine`,
-      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.7,
     },
     {
       url: `${baseUrl}/magazine/afl2025`,
-      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.7,
     },
     {
       url: `${baseUrl}/join`,
-      lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.7,
     },
     {
       url: `${baseUrl}/legal`,
-      lastModified: new Date(),
       changeFrequency: 'yearly',
       priority: 0.3,
     },
     {
       url: `${baseUrl}/legal/terms`,
-      lastModified: new Date(),
       changeFrequency: 'yearly',
       priority: 0.3,
     },
     {
       url: `${baseUrl}/legal/privacy`,
-      lastModified: new Date(),
       changeFrequency: 'yearly',
       priority: 0.3,
     },
     {
       url: `${baseUrl}/legal/cookies`,
-      lastModified: new Date(),
       changeFrequency: 'yearly',
       priority: 0.3,
     },
   ]
 
   if (talentDiscoveryEnabled()) {
-    staticRoutes.push({ url: `${baseUrl}/for-organisations` })
+    staticRoutes.push(
+      { url: `${baseUrl}/for-organisations` },
+      { url: `${baseUrl}/for-organisations/request` },
+    )
   }
 
   // Use stable pages to avoid PostgREST's per-response row limit.
@@ -219,7 +207,7 @@ const getSitemap = unstable_cache(async (): Promise<MetadataRoute.Sitemap> => {
 
   const interviewRoutes: MetadataRoute.Sitemap = interviewSlugs.map((interview) => ({
     url: `${baseUrl}/interviews/${interview.slug}`,
-    lastModified: interview.published_at ? new Date(interview.published_at) : new Date(),
+    lastModified: interview.published_at ? new Date(interview.published_at) : undefined,
     changeFrequency: 'monthly' as const,
     priority: 0.7,
   }))

@@ -22,7 +22,8 @@ export default function AwardeePortrait({ name, sources, size = 150, priority = 
     return <div className="w-full h-full bg-gray-100 flex items-center justify-center"><AvatarSVG name={name} size={size} /></div>
   }
 
-  const optimized = source.startsWith('/') || new URL(source).hostname === 'supabase.top100afl.com' || new URL(source).hostname.endsWith('.supabase.co')
+  const host = source.startsWith('/') ? null : new URL(source).hostname
+  const optimized = !host || host === 'supabase.top100afl.com' || host === 'media.top100afl.com' || host.endsWith('.supabase.co')
 
-  return <Image src={source} alt={name} fill priority={priority} sizes={size === 60 ? '112px' : '256px'} unoptimized={!optimized} onError={() => setFailed((values) => [...values, source])} className="object-cover grayscale hover:grayscale-0 transition-all duration-500" />
+  return <Image src={source} alt={name} fill preload={priority} sizes={size === 60 ? '112px' : '256px'} unoptimized={!optimized} onError={() => setFailed((values) => [...values, source])} className="object-cover grayscale hover:grayscale-0 transition-all duration-500" />
 }

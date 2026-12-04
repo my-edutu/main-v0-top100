@@ -1,7 +1,6 @@
 "use client"
 
 import Link from "next/link"
-import { motion, useReducedMotion } from "framer-motion"
 import { ArrowRight, Handshake } from "lucide-react"
 
 import { flagFromCountryCode } from "@/lib/avatars"
@@ -43,16 +42,11 @@ export function HeroCtas() {
 }
 
 function HomePageHeroSection({ countryCount }: { countryCount: number }) {
-  const shouldReduceMotion = useReducedMotion()
-
   return (
     <section className="relative flex min-h-[620px] items-center justify-center overflow-hidden bg-white text-slate-900 sm:min-h-[680px] md:min-h-[720px] dark:bg-slate-950 dark:text-white">
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]" />
 
-      <motion.div
-        initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: "easeOut" }}
+      <div
         className="relative z-10 w-full px-4 pb-28 pt-16 sm:px-6 sm:pb-32 sm:pt-20 md:px-8 md:pb-36 lg:pb-40 lg:pt-24"
       >
         <div className="mx-auto max-w-5xl space-y-7 text-center sm:space-y-8">
@@ -70,7 +64,7 @@ function HomePageHeroSection({ countryCount }: { countryCount: number }) {
 
           <HeroCtas />
         </div>
-      </motion.div>
+      </div>
 
       <div className="absolute inset-x-0 bottom-0 z-20 bg-white/80 backdrop-blur-sm dark:bg-slate-950/80">
         <div className="py-3 text-center">

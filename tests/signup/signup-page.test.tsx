@@ -1,5 +1,5 @@
 import { createElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
+import { renderToReadableStream, renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/supabase/client', () => ({
@@ -9,6 +9,15 @@ vi.mock('@/lib/supabase/client', () => ({
 import SignUpPage from '@/app/signup/page'
 
 describe('awardee signup page', () => {
+  it('prefills a name passed by the standalone signup form', async () => {
+    const stream = await renderToReadableStream(createElement(SignUpPage, {
+      searchParams: Promise.resolve({ q: '  Test   Awardee ' }),
+    }))
+    await stream.allReady
+    const html = await new Response(stream).text()
+    expect(html).toMatch(/id="winner-search"[^>]*value="Test Awardee"/)
+  })
+
   it('starts with just the awardee search and keeps code and password fields for later', () => {
     const html = renderToStaticMarkup(createElement(SignUpPage))
 

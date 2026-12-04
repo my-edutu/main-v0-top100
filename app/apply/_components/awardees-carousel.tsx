@@ -1,24 +1,7 @@
-"use client"
-
 import Image from "@/components/safe-image"
 import Link from "next/link"
-
+import { getAwardees } from "@/lib/awardees"
 import type { Awardee } from "@/lib/awardees-shared"
-
-type AwardeesCarouselProps = {
-  awardees: Awardee[]
-}
-
-const toProfileHref = (awardee: Awardee) => {
-  const fallbackSlug = awardee.name
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .trim()
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-
-  return `/awardees/${awardee.slug || fallbackSlug}`
-}
 
 const getTagline = (awardee: Awardee) =>
   awardee.tagline ||
@@ -41,7 +24,8 @@ const AwardeeMiniCard = ({ awardee }: { awardee: Awardee }) => {
 
   return (
     <Link
-      href={toProfileHref(awardee)}
+      href={`/awardees/${encodeURIComponent(awardee.slug)}`}
+      prefetch={false}
       className="group block w-[128px] shrink-0 sm:w-[148px] lg:w-[168px]"
       aria-label={`View ${awardee.name}'s profile`}
     >
@@ -82,9 +66,10 @@ const AwardeeMiniCard = ({ awardee }: { awardee: Awardee }) => {
   )
 }
 
-export default function AwardeesCarousel({ awardees }: AwardeesCarouselProps) {
+export default async function AwardeesCarousel() {
+  const awardees = await getAwardees()
   const visibleAwardees = awardees
-    .filter((awardee) => awardee.name && (awardee.slug || awardee.awardee_id))
+    .filter((awardee) => awardee.is_public === true && awardee.name && awardee.slug)
     .slice(0, 24)
 
   if (visibleAwardees.length === 0) {

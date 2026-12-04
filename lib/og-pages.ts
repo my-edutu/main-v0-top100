@@ -254,7 +254,7 @@ export const PAGE_OG: Record<string, OgCard> = {
     hero: "/magazine-cover-2025.jpg",
     variant: "cover",
   },
-  "/magazine/africa future leaders magazine 2024": {
+  "/magazine/afl2024": {
     eyebrow: "Magazine 2024",
     title: "Africa Future Leaders Magazine 2024",
     hero: "/top100-africa-future-leaders-2024-magazine-cover-w.jpg",

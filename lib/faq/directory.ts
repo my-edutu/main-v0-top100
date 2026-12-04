@@ -16,6 +16,14 @@ export type FaqGroup = {
   items: FaqItem[]
 }
 
+export function faqSchemaQuestions(groups: FaqGroup[]) {
+  return groups.flatMap(group => group.items.map(item => ({
+    '@type': 'Question',
+    name: item.question,
+    acceptedAnswer: { '@type': 'Answer', text: item.answer },
+  })))
+}
+
 // These source-specific collections also power the corresponding programme
 // pages. Keep questions here so the directory and those pages stay in step.
 export const applicationFaqs: FaqItem[] = [

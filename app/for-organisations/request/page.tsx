@@ -8,7 +8,7 @@ import { TalentRequestForm } from '@/components/talent/request-form'
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   title: 'Submit a Talent Brief',
-  robots: { index: false, follow: true },
+  description: 'Tell Top100 about the skills and experience your organisation needs and request an introduction to a member of the talent network.',
   ...ogMetadata(pageOg('/for-organisations/request'), { url: '/for-organisations/request' }),
 }
 export default async function TalentRequestPage({ searchParams }: { searchParams: Promise<{ talent?: string }> }) {

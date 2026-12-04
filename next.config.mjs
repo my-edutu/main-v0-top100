@@ -51,6 +51,10 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      { source: '/signup.html', destination: '/signup', permanent: true },
+      { source: '/contact', destination: '/partnership', permanent: true },
+      { source: '/magazine/africa%20future%20leaders%20magazine%202024', destination: '/magazine/afl2024', permanent: true },
+      { source: '/magazine/2025', destination: '/magazine/afl2025', permanent: true },
       {
         source: '/initiatives/talk100',
         destination: '/initiatives/talk100-live',

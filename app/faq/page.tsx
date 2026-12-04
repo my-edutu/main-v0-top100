@@ -3,7 +3,8 @@ import Link from "next/link"
 import { ArrowRight, Link2, Plus } from "lucide-react"
 import Image from "@/components/safe-image"
 import { PageShare } from "@/app/components/PageShare"
-import { faqGroups } from "@/lib/faq/directory"
+import { faqGroups, faqSchemaQuestions } from "@/lib/faq/directory"
+import StructuredData from "@/components/StructuredData"
 import { ogMetadata } from "@/lib/og"
 import { SITE_URL } from "@/lib/site"
 import { TopicNavigation } from "./topic-navigation"
@@ -61,6 +62,7 @@ function QuestionGroup({ group, children }: { group: (typeof faqGroups)[number];
 export default function FaqPage() {
   return (
     <article className={styles.page}>
+      <StructuredData data={{ "@context": "https://schema.org", "@type": "FAQPage", url: SITE_URL + "/faq", mainEntity: faqSchemaQuestions(faqGroups) }} />
       <header className={styles.hero}>
         <div className={styles.heroInner}>
           <div className={styles.intro}>

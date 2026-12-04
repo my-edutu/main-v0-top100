@@ -110,7 +110,7 @@ export default async function HomePage() {
               </div>
               <div className="pt-4">
                 <Button asChild>
-                  <Link href="/africa-future-leaders" className="text-base sm:text-lg">Explore our story</Link>
+                  <Link href="/what-we-do" className="text-base sm:text-lg">Explore our story</Link>
                 </Button>
               </div>
             </div>

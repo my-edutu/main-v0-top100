@@ -26,7 +26,7 @@ export const magazineEditions: MagazineEdition[] = [
     subtitle: 'Celebrating Excellence & Innovation',
     cover: '/top100 magazine.webp',
     downloadLink: 'https://drive.google.com/file/d/1WDdJnROclQ57fUm_g6Eeu0enKC_DJELS/view',
-    readHref: '/magazine/africa future leaders magazine 2024',
+    readHref: '/magazine/afl2024',
     isLatest: false,
     description: 'Profiles and achievements from the 2024 awardee cohort.',
   },

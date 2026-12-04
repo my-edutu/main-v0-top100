@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { createAdminClient } from '@/lib/supabase/server'
 import { validateSocialLinks, type SocialLink } from '@/lib/profile-contact'
 import { readProfileCareer } from '@/lib/profile-career'
@@ -122,6 +123,61 @@ function relatedLeaderScore(currentSlug: string, candidateSlug: string): number 
   return score
 }
 
+async function ProfileStories({ awardee }: { awardee: ReturnType<typeof normalizeAwardeeEntry> }) {
+  const [interviews, articles] = await Promise.all([
+    getPublishedInterviews(awardee.awardee_id),
+    getPublishedPosts(),
+  ])
+  const stories = [
+    ...interviews.map(interview => ({ href: `/interviews/${encodeURIComponent(interview.slug)}`, title: interview.title, label: 'Interview' })),
+    ...articles.filter(post => articleLinksToProfile(post, awardee))
+      .map(post => ({ href: `/blog/${encodeURIComponent(post.slug)}`, title: post.title, label: 'Article' })),
+  ]
+  if (!stories.length) return null
+  return (
+    <section className="border-t border-stone-200 py-8" aria-labelledby="profile-stories">
+      <h2 id="profile-stories" className="text-xl font-semibold">Interviews and articles</h2>
+      <ul className="mt-4 space-y-3">
+        {stories.map(story => (
+          <li key={story.href}>
+            <span className="mr-3 text-sm text-stone-600">{story.label}</span>
+            <Link href={story.href} className="font-medium text-orange-800 underline">{story.title}</Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+async function RelatedLeaders({ slug }: { slug: string }) {
+  const relatedAwardees = (await getAwardees())
+    .filter((entry) => entry.slug !== slug && entry.is_public === true)
+    .sort((a, b) => relatedLeaderScore(slug, a.slug) - relatedLeaderScore(slug, b.slug) || a.slug.localeCompare(b.slug))
+    .slice(0, 4)
+  if (!relatedAwardees.length) return null
+  return (
+    <section className="border-t border-stone-200 py-8">
+      <h2 className="mb-5 text-xl font-semibold tracking-tight text-[#171412]">More future leaders</h2>
+      <div className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-4 sm:overflow-visible sm:px-0">
+        {relatedAwardees.map((other) => (
+          <Link
+            key={other.slug}
+            href={`/awardees/${other.slug}`}
+            className="group w-28 flex-shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A94412] sm:w-auto"
+          >
+            <div className="relative mb-2 aspect-square overflow-hidden rounded-lg bg-stone-100">
+              <AwardeePortrait name={other.name} sources={[other.avatar_url, other.cover_image_url]} size={60} priority={false} />
+            </div>
+            <h3 className="line-clamp-2 text-xs font-medium leading-4 text-[#25211D] transition-colors group-hover:text-[#A94412] sm:text-sm">
+              {other.name}
+            </h3>
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 export default async function AwardeeDetail({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const raw = await fetchAwardeeBySlug(slug)
@@ -138,17 +194,15 @@ export default async function AwardeeDetail({ params }: { params: Promise<{ slug
   const background = firstDetail?.source === 'field_of_study' || firstDetail?.source === 'current_school' ? firstDetail : null
   const profileFacts = background ? content.details.slice(1) : content.details
 
-  const relatedAwardees = (await getAwardees())
-    .filter((entry) => entry.slug !== slug && entry.is_public === true)
-    .sort((a, b) => relatedLeaderScore(slug, a.slug) - relatedLeaderScore(slug, b.slug) || a.slug.localeCompare(b.slug))
-    .slice(0, 4)
-
   if (!awardee.slug) {
     notFound()
   }
 
   const contactDb = createAdminClient()
-  const { data: linkedAwardee, error: linkedAwardeeError } = await contactDb.from('awardees').select('profile_id').eq('slug', slug).maybeSingle()
+  const [{ data: linkedAwardee, error: linkedAwardeeError }, talent] = await Promise.all([
+    contactDb.from('awardees').select('profile_id').eq('slug', slug).maybeSingle(),
+    getPublishedTalentProfile(awardee.slug),
+  ])
   if (linkedAwardeeError) throw new Error('Could not verify profile contact consent', { cause: linkedAwardeeError })
   const [contactResult, careerResult] = linkedAwardee?.profile_id
     ? await Promise.all([
@@ -169,18 +223,7 @@ export default async function AwardeeDetail({ params }: { params: Promise<{ slug
   const achievements = (awardee.achievements ?? []) as Achievement[]
   const gallery = (awardee.gallery ?? []) as GalleryItem[]
   const spotlightLabel = content.recognition
-  const talent = await getPublishedTalentProfile(awardee.slug)
   const heroSubtitle = talent?.details.headline || content.headline || awardee.tagline?.trim() || null
-
-  const [interviews, articles] = await Promise.all([
-    getPublishedInterviews(awardee.awardee_id),
-    getPublishedPosts(),
-  ])
-  const stories = [
-    ...interviews.map(interview => ({ href: `/interviews/${encodeURIComponent(interview.slug)}`, title: interview.title, label: 'Interview' })),
-    ...articles.filter(post => articleLinksToProfile(post, awardee))
-      .map(post => ({ href: `/blog/${encodeURIComponent(post.slug)}`, title: post.title, label: 'Article' })),
-  ]
 
   const personSchema = profileStructuredData(awardee, socialEntries.map(([, url]) => url), talent?.details)
 
@@ -370,6 +413,7 @@ export default async function AwardeeDetail({ params }: { params: Promise<{ slug
                 <iframe
                   src={`https://www.youtube.com/embed/${awardee.youtube_video_url}`}
                   title="Featured Interview"
+                  loading="lazy"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
                   className="w-full h-full"
@@ -386,19 +430,7 @@ export default async function AwardeeDetail({ params }: { params: Promise<{ slug
           )}
         </div>
 
-        {stories.length > 0 && (
-          <section className="border-t border-stone-200 py-8" aria-labelledby="profile-stories">
-            <h2 id="profile-stories" className="text-xl font-semibold">Interviews and articles</h2>
-            <ul className="mt-4 space-y-3">
-              {stories.map(story => (
-                <li key={story.href}>
-                  <span className="mr-3 text-sm text-stone-600">{story.label}</span>
-                  <Link href={story.href} className="font-medium text-orange-800 underline">{story.title}</Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <Suspense fallback={null}><ProfileStories awardee={awardee} /></Suspense>
 
         <nav aria-label="Explore Top100" className="flex flex-wrap gap-4 border-t border-stone-200 py-6 text-sm font-medium text-orange-800">
           <Link href="/awardees?year=all" className="underline">Awardee directory</Link>
@@ -407,29 +439,9 @@ export default async function AwardeeDetail({ params }: { params: Promise<{ slug
         </nav>
 
         {/* Posts written by this awardee. Renders nothing when they have none. */}
-        <AwardeePostsList slug={slug} />
+        <Suspense fallback={null}><AwardeePostsList slug={slug} /></Suspense>
 
-        {relatedAwardees.length > 0 && (
-          <section className="border-t border-stone-200 py-8">
-            <h2 className="mb-5 text-xl font-semibold tracking-tight text-[#171412]">More future leaders</h2>
-            <div className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-4 sm:overflow-visible sm:px-0">
-              {relatedAwardees.map((other) => (
-                <Link
-                  key={other.slug}
-                  href={`/awardees/${other.slug}`}
-                  className="group w-28 flex-shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A94412] sm:w-auto"
-                >
-                  <div className="relative mb-2 aspect-square overflow-hidden rounded-lg bg-stone-100">
-                    <AwardeePortrait name={other.name} sources={[other.avatar_url, other.cover_image_url]} size={60} priority={false} />
-                  </div>
-                  <h3 className="line-clamp-2 text-xs font-medium leading-4 text-[#25211D] transition-colors group-hover:text-[#A94412] sm:text-sm">
-                    {other.name}
-                  </h3>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
+        <Suspense fallback={null}><RelatedLeaders slug={slug} /></Suspense>
       </article>
     </div>
   )

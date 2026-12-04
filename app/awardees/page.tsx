@@ -33,7 +33,6 @@ export async function generateMetadata({ searchParams }: AwardeesPageProps): Pro
     title: pageOg('/awardees').title,
     description: 'Explore the Top100 Africa Future Leaders directory, awardee biographies and leadership stories.',
     alternates: { canonical },
-    ...(query?.search || query?.country || query?.awardeeCountry ? { robots: { index: false, follow: true } } : {}),
     ...ogMetadata(pageOg('/awardees'), { url: canonical }),
   }
 }

@@ -7,7 +7,7 @@ import { pageOg } from '@/lib/og-pages'
 // The page below is a client component and cannot export metadata itself.
 export const metadata: Metadata = {
   title: 'Claim Your Awardee Profile',
-  description: 'Claim and set up your Top100 Africa Future Leaders awardee profile.',
+  description: 'Find your Top100 Africa Future Leaders awardee record and claim your profile using your registered email address or an invitation from the team.',
   ...ogMetadata(pageOg('/signup'), { url: '/signup' }),
 }
 

@@ -140,9 +140,11 @@ describe("ogMetadata", () => {
     expect(meta.twitter!.card).toBe("summary_large_image")
   })
 
-  it("sets an absolute openGraph url and the site name", () => {
+  it("uses the same absolute URL for search and social sharing", () => {
     const meta = ogMetadata({ title: "Legal" }, { url: "/legal" })
     expect(meta.openGraph!.url).toBe(`${SITE_URL}/legal`)
+    expect(meta.alternates?.canonical).toBe(meta.openGraph!.url)
+    expect(ogMetadata({ title: "Card without a page" }).alternates).toBeUndefined()
     expect((meta.openGraph as { siteName?: string }).siteName).toBe(SITE_NAME)
   })
 

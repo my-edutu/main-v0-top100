@@ -57,7 +57,7 @@ const magazineItems: NavItem[] = [
   },
   {
     label: "2024 Edition",
-    href: "/magazine/africa future leaders magazine 2024",
+    href: "/magazine/afl2024",
   },
   {
     label: "2025 Edition",
@@ -80,13 +80,13 @@ const partnerItems: NavItem[] = [
   },
   {
     label: "Contact Us",
-    href: "/#contact",
+    href: "/partnership",
   },
 ]
 
 const utilityLinks: NavItem[] = [
   { label: "Careers", href: "/careers" },
-  { label: "About Top100", href: "/africa-future-leaders" },
+  { label: "About Top100", href: "/what-we-do" },
   { label: "News", href: "/blog" },
   { label: "FAQs", href: "/faq" },
   { label: "Sign in", href: "/login" },

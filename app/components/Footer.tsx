@@ -56,9 +56,9 @@ export default function Footer() {
               <ul className="space-y-2 md:space-y-3 text-sm">
                 <li><Link href="/careers" className="hover:text-orange-500 transition">Careers</Link></li>
                 <li><Link href="/what-we-do" className="hover:text-orange-500 transition">What We Do</Link></li>
-                <li><Link href="/africa-future-leaders" className="hover:text-orange-500 transition">About</Link></li>
+                <li><Link href="/impacts" className="hover:text-orange-500 transition">Impact reports</Link></li>
                 <li><Link href="/faq" className="hover:text-orange-500 transition">FAQs</Link></li>
-                <li><Link href="/contact" className="hover:text-orange-500 transition">Contact</Link></li>
+                <li><a href="mailto:partnership@top100afl.com" className="hover:text-orange-500 transition">Contact</a></li>
                 <li><Link href="/partnership" className="hover:text-orange-500 transition">Partner</Link></li>
                 <li><Link href="/legal" className="hover:text-orange-500 transition">Legal</Link></li>
               </ul>

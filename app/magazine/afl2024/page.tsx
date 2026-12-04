@@ -15,17 +15,14 @@ export default function Magazine2024Page() {
         <div className="container mx-auto px-4 py-16">
           {/* Hero Section */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
             className="text-center mb-16"
           >
             <h1 className="text-4xl md:text-6xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-orange-400 to-orange-600">
-              Top100 Africa Future Leaders
+              Top100 Africa Future Leaders Magazine 2024
             </h1>
-            <h2 className="text-3xl md:text-4xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-r from-white to-orange-300">
-              2024 Magazine
-            </h2>
             <p className="text-xl text-zinc-400 max-w-3xl mx-auto text-balance">
               Discover inspiring stories of innovation, leadership, and impact from Africa's most promising young leaders
             </p>
@@ -35,7 +32,7 @@ export default function Magazine2024Page() {
           <div className="grid lg:grid-cols-2 gap-12 max-w-6xl mx-auto">
             {/* Left Column - Magazine Cover */}
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
+              initial={false}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6 }}
               className="relative"
@@ -52,7 +49,7 @@ export default function Magazine2024Page() {
 
             {/* Right Column - Information and Download */}
             <div>
-              <h3 className="text-3xl font-bold mb-6 text-white">Download 2024 Edition</h3>
+              <h2 className="text-3xl font-bold mb-6 text-white">Download the 2024 edition</h2>
               
               <p className="text-lg text-zinc-300 mb-8 text-pretty">
                 Our comprehensive 2024 magazine features in-depth profiles of all 100 awardees, showcasing their
@@ -63,7 +60,7 @@ export default function Magazine2024Page() {
                 <div className="flex items-center mb-4">
                   <FileText className="w-6 h-6 text-orange-400 mr-3" />
                   <div>
-                    <h4 className="text-xl font-semibold text-white">What's Inside</h4>
+                    <h3 className="text-xl font-semibold text-white">Inside this edition</h3>
                     <p className="text-sm text-zinc-400">Complete profiles and impact stories</p>
                   </div>
                 </div>
@@ -95,9 +92,9 @@ export default function Magazine2024Page() {
 
               {/* 2025 Magazine Section */}
               <div className="bg-gradient-to-br from-purple-900/30 to-indigo-900/30 rounded-xl p-8 border border-purple-500/30">
-                <h3 className="text-2xl font-bold mb-4 text-white">Looking Ahead: 2025 Edition</h3>
+                <h2 className="text-2xl font-bold mb-4 text-white">The 2025 edition</h2>
                 <p className="text-lg text-zinc-300 mb-6">
-                  The 2025 magazine will showcase this year's Top100 Africa Future Leaders. Pre-order now to be among the first to receive it.
+                  Read the stories of the next Top100 Africa Future Leaders cohort.
                 </p>
                 
                 <Button
@@ -105,13 +102,13 @@ export default function Magazine2024Page() {
                   className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white hover:from-purple-600 hover:to-indigo-700 px-8 py-4 rounded-full text-lg w-full"
                   asChild
                 >
-                  <Link href="/magazine/2025">
-                    Pre-order 2025 Magazine
+                  <Link href="/magazine">
+                    Explore the magazine collection
                   </Link>
                 </Button>
                 
                 <div className="mt-6">
-                  <h4 className="text-lg font-semibold text-white mb-3">Stay Updated</h4>
+                  <h3 className="text-lg font-semibold text-white mb-3">Stay updated</h3>
                   <Button
                     variant="outline"
                     className="border-zinc-700 text-zinc-300 hover:bg-zinc-700/50 w-full py-4"

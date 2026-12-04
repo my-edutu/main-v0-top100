@@ -28,7 +28,7 @@ export default async function Project100Page({ searchParams }: {
   return (
     <article className={s.page}>
       <header className={s.hero}>
-        <Image src="/project100/outreach/10-bayelsa.webp" alt="" fill sizes="100vw" loading="eager" fetchPriority="high" />
+        <Image src="/project100/outreach/10-bayelsa.webp" alt="A Project100 outreach session in a school hall in Bayelsa" fill sizes="100vw" loading="eager" fetchPriority="high" />
         <div className={s.intro}>
           <h1>Project100 <em>Scholarship</em></h1>
           <p>Help children return to school with the fees, uniforms and books they need for class.</p>
