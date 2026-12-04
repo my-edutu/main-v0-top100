@@ -34,7 +34,17 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
+const project100Root = '/admin/project100-scholarship'
+export const project100Sections = [
+  { label: 'Communities', href: project100Root + '/communities' },
+  { label: 'Participants', href: project100Root + '/participants' },
+  { label: 'Candidate referrals', href: project100Root + '/candidates' },
+  { label: 'Invitations', href: project100Root + '/invitations' },
+  { label: 'Country groups', href: project100Root + '/destinations' },
+]
+
 export interface NavItem {
+  children?: { label: string; href: string }[]
   label: string
   href: string
   icon: LucideIcon
@@ -81,7 +91,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { label: 'Awards', href: '/admin/awards', icon: Trophy },
       { label: 'Award deliveries', href: '/admin/award-deliveries', icon: Truck },
-      { label: 'Project100 Scholarship', href: '/admin/project100-scholarship', icon: GraduationCap },
+      { label: 'Project100 Scholarship', href: project100Root, icon: GraduationCap, children: project100Sections },
       { label: 'Programmes & Impact', href: '/admin/programmes', icon: CalendarRange },
       { label: 'Events & invitations', href: '/admin/events', icon: Calendar },
       { label: 'Festival interest', href: '/admin/festival', icon: Ticket },
@@ -143,5 +153,5 @@ export function resolvePageTitle(pathname: string | null): string {
   const match = navItems
     .filter((item) => isNavItemActive(pathname, item.href))
     .sort((a, b) => b.href.length - a.href.length)[0]
-  return match?.label ?? 'Admin'
+  return match?.children?.find(child => isNavItemActive(pathname, child.href))?.label ?? match?.label ?? 'Admin'
 }

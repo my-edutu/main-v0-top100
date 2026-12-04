@@ -79,3 +79,30 @@ describe('Project100 community reminder delivery', () => {
     }))
   })
 })
+
+it.each([
+  ['project100_group_welcome','member','approved','/community'],
+  ['project100_withdrawal_vote','guest','pending','/support'],
+  ['project100_withdrawal_ready','admin','approved','?task=withdrawals'],
+])('delivers %s through the authenticated worker with a private sign-in link',async (kind,role,status,path)=>{
+  vi.stubEnv('EMAIL_OUTBOX_WORKER_SECRET','worker-test');
+  const job={id:'job',kind,recipient_id:'person',metadata:{groupId,withdrawalId:'withdrawal'}};
+  createAdminClient.mockReturnValue({
+    rpc: async (name:string)=>({data:name==='claim_member_email_outbox'?[job]:null,error:null}),
+    from(table:string){
+      const rows:Record<string,unknown>={
+        profiles:{role,email:role==='guest'?null:'person@example.test',membership_status:status,full_name:'Test donor',notification_prefs:{}},
+        project100_guest_accounts:{email:'person@example.test'},
+        project100_support_memberships:{project100_support_groups:{name:'Local community'}},
+        project100_withdrawals:{status:kind==='project100_withdrawal_ready'?'authorized':'voting'},
+        project100_withdrawal_voters:{approved:null},
+      };
+      const query={select:()=>query,eq:()=>query,is:()=>query,maybeSingle:async()=>({data:rows[table],error:null})};
+      return query;
+    },
+  });
+  sendTransactionalEmail.mockResolvedValue({ok:true});
+  const response=await POST(new NextRequest('http://localhost/api/internal/email-outbox/process',{method:'POST',headers:{authorization:'Bearer worker-test'}}));
+  expect(await response.json()).toEqual({claimed:1,sent:1,deferred:0});
+  expect(sendTransactionalEmail).toHaveBeenCalledWith(expect.objectContaining({to:'person@example.test',text:expect.stringContaining(path),idempotencyKey:'job'}));
+});

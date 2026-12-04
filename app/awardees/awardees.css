@@ -1,19 +1,13 @@
 .leaders-discovery { background: #f7f6f2; color: #23241f; padding: 32px 0 72px; }
 .leaders-container { max-width: 1320px; margin: 0 auto; padding: 0 28px; }
 .impact-hero {
-  padding: clamp(36px, 6vw, 84px) 0 0;
+  padding: clamp(20px, 3vw, 40px) 0 0;
   border-top: 4px solid #e85c19;
-}
-.awardees-kicker {
-  font-size: .75rem;
-  font-weight: 700;
-  letter-spacing: .14em;
-  text-transform: uppercase;
 }
 .impact-hero h1 {
   max-width: 18ch;
-  margin: 22px 0 18px;
-  font-size: clamp(3rem, 7.2vw, 6.8rem);
+  margin: 0 0 8px;
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
   font-weight: 600;
   line-height: .99;
   letter-spacing: -.055em;
@@ -25,47 +19,10 @@
   font-size: clamp(1.05rem, 1.6vw, 1.35rem);
   line-height: 1.5;
 }
-.impact-proof-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-block: 1px solid #c8c6ba;
-  margin-top: clamp(28px, 4vw, 56px);
-  padding: 24px 0;
-}
-.impact-proof-grid > div { display: flex; flex-direction: column-reverse; gap: 5px; }
-.impact-proof-grid > div + div { border-left: 1px solid #c8c6ba; padding-left: clamp(16px, 3vw, 48px); }
-.impact-proof-grid dd { font-size: clamp(2rem, 4vw, 3.5rem); font-weight: 600; letter-spacing: -.055em; line-height: 1; }
-.impact-proof-grid dt { color: #55574b; font-size: .9rem; }
-.impact-proof-grid > div:last-child dd { color: #a44816; }
 .impact-hero + .leader-directory { padding-top: clamp(32px, 4vw, 60px); }
 .impact-hero + .leader-directory .directory-title-row { flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; }
 .impact-hero + .leader-directory .directory-title-row h2 { font-size: clamp(1.75rem, 3vw, 2.6rem); }
 .directory-title-row p { font-size: .95rem; color: #5e6055; }
-.awardees-partnership-cta {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 32px;
-  padding: clamp(24px, 5vw, 72px);
-  margin-top: clamp(40px, 6vw, 80px);
-  background: #24251f;
-  color: #fffaf1;
-}
-.awardees-partnership-cta .awardees-kicker { color: #ffab70; }
-.awardees-partnership-cta h2 { margin: 18px 0; max-width: 20ch; font-size: clamp(2rem, 4vw, 4rem); font-weight: 600; line-height: 1.06; letter-spacing: -.045em; }
-.awardees-partnership-cta h2 + p { max-width: 55ch; color: #e0ded5; line-height: 1.55; }
-.awardees-partnership-cta a { display: inline-flex; flex-shrink: 0; align-items: center; gap: 18px; min-height: 48px; padding: 12px 20px; background: #ff9654; color: #24251f; font-weight: 700; }
-.awardees-partnership-cta a:hover { background: #ffb17f; }
-.leaders-discovery .awardees-partnership-cta a:focus-visible { outline-color: #fff; }
-.leader-photo { object-fit: cover; object-position: center 25%; transition: transform .4s; }
-.leader-card:hover .leader-photo { transform: scale(1.035); }
-@media (max-width: 767px) {
-  .awardees-partnership-cta { flex-direction: column; align-items: flex-start; }
-  .impact-proof-grid { grid-template-columns: 1fr; gap: 12px; padding: 18px 0; }
-  .impact-proof-grid > div { flex-direction: row-reverse; align-items: baseline; justify-content: flex-end; gap: 18px; }
-  .impact-proof-grid > div + div { padding-left: 0; border: 0; }
-  .impact-proof-grid dd { min-width: 5.5ch; }
-}
 .country-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .country-chips button { min-height: 40px; display: flex; align-items: center; gap: 12px; border: 1px solid #ccd5bc; border-radius: 8px; padding: 7px 11px; font-size: 12px; }
 .country-chips button span { color: #61714c; }
@@ -99,17 +56,7 @@
 .leaders-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; align-items: start; }
 .leader-card { display: flex; flex-direction: column; border: 1px solid #e1e1d7; border-radius: 16px; background: #fff; overflow: hidden; min-width: 0; transition: border-color .2s, transform .2s; }
 .leader-card:hover { border-color: #aaad97; transform: translateY(-3px); }
-.leader-card-portrait { position: relative; aspect-ratio: 1.2; background: #eae8df; overflow: hidden; }
-.leader-year { position: absolute; top: 12px; left: 12px; background: #fff; color: #47493f; border-radius: 6px; padding: 4px 8px; font-size: 10px; }
-.leader-initials { height: 100%; display: grid; place-items: center; background: #f0eee7; }
-.leader-card-no-photo .leader-card-portrait { aspect-ratio: auto; height: 104px; }
-.leader-card-content { padding: 18px; }
 .leader-card h3 { font-size: 16px; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; min-height: 42px; }
-.leader-tagline { font-size: 13px; line-height: 1.45; color: #74766a; margin-top: 7px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 38px; }
-.leader-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 14px; margin-top: 14px; border-top: 1px solid #eeeee8; color: #727568; }
-.leader-card-footer > span { display: flex; align-items: center; gap: 5px; font-size: 11px; overflow-wrap: anywhere; }
-.leader-card-footer svg { flex-shrink: 0; }
-.leader-card-footer > svg { color: #414b34; }
 .directory-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 64px 20px; border: 1px dashed #c9cbbf; border-radius: 16px; text-align: center; color: #727568; }
 .directory-empty h3 { font-size: 22px; color: #23241f; }
 .directory-empty button { display: inline-flex; align-items: center; gap: 12px; padding: 12px; color: #a54b16; }
@@ -128,16 +75,10 @@
   .directory-search > input { font-size: 16px; }
   .leaders-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
   .leader-card { border-radius: 12px; }
-  .leader-card-content { padding: 12px; }
   .leader-card h3 { font-size: 14px; min-height: 37px; }
-  .leader-tagline { font-size: 12px; min-height: 35px; }
-  .leader-card-footer { margin-top: 10px; padding-top: 10px; }
-  .leader-card-footer > span { font-size: 10px; }
-  .leader-year { top: 9px; left: 9px; }
 }
 @media (prefers-reduced-motion: reduce) { .leaders-discovery *, .leaders-discovery *::before, .leaders-discovery *::after { transition: none !important; scroll-behavior: auto !important; } }
 
-.leader-initials > span { font-size: 30px; font-weight: 500; letter-spacing: -.04em; color: #777769; }
 @media (max-width: 767px) {
   .directory-filter-panel { padding: 13px; }
 }

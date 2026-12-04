@@ -81,6 +81,7 @@ export type ImpactView = {
   } | null;
   projects: ImpactProject[];
   supporters: ImpactSupporter[];
+  communityWhatsapp?: string | null;
   memberNames?: string[];
   updates: ImpactUpdate[];
   spending: ImpactSpending[];

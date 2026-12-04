@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/server'
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, Clock } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CalendarDays, Clock } from "lucide-react";
 
 import BlogCover from "@/components/BlogCover";
 import { getPostBySlug, getRelatedPosts } from "@/lib/posts/server";
@@ -11,6 +11,9 @@ import { ogMetadata } from "@/lib/og";
 import { pageOg } from "@/lib/og-pages";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { SimpleBlogCard } from "../SimpleBlogCard";
+import { talentDiscoveryEnabled } from "@/lib/talent/features";
+import partnership from "@/app/components/PartnershipHeroSection.module.css";
+import styles from "./paid-work.module.css";
 import StructuredData from "@/components/StructuredData";
 
 export const revalidate = 300;
@@ -94,8 +97,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     notFound();
   }
 
+  const paidWork = post.slug === "from-skills-to-paid-work";
   const [relatedPosts, relatedProfiles] = await Promise.all([
-    getRelatedPosts(slug, 2),
+    getRelatedPosts(slug, 6),
     getRelatedProfiles(post.authorId, linkedProfileSlugs(post.contentHtml)),
   ])
 
@@ -134,7 +138,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   }
 
   return (
-    <div className="min-h-screen bg-white py-16">
+    <div className={paidWork ? "min-h-screen bg-white py-8 sm:py-14" : "min-h-screen bg-white py-16"}>
       <StructuredData data={blogPostingSchema} />
       <div className="container mx-auto max-w-5xl px-4">
         <Link
@@ -145,12 +149,14 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           Back to stories
         </Link>
 
-        <article className="overflow-hidden rounded-3xl border border-zinc-200/80 bg-white">
+        <article className={paidWork ? styles.article : "overflow-hidden rounded-3xl border border-zinc-200/80 bg-white"}>
           {/* Header section */}
-          <div className="p-8 md:p-10 pb-4">
+          <div className={paidWork ? styles.intro : "p-8 md:p-10 pb-4"}>
+            {paidWork && <p className={styles.label}>For employers and partners</p>}
             <h1 className="mb-3 text-balance text-3xl font-semibold tracking-tight text-zinc-950 md:text-4xl">
               {post.title}
             </h1>
+            {paidWork && <p className={styles.deck}>A paid project, internship or first role can give an awardee the chance to put their skills to work. Here’s how your organisation can take part.</p>}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-zinc-500">
               {post.createdAt && (
                 <span className="inline-flex items-center gap-1.5">
@@ -174,7 +180,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </div>
 
           {/* Image section */}
-          <div className="relative h-80 w-full overflow-hidden md:h-96">
+          <div className={paidWork ? styles.cover : "relative h-80 w-full overflow-hidden md:h-96"}>
             <BlogCover
               imageUrl={post.coverImage}
               title={post.coverImageAlt ?? post.title}
@@ -185,13 +191,27 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </div>
 
           {/* Content section */}
-          <div className="space-y-6 p-8 md:p-10">
+          <div className={paidWork ? styles.body : "space-y-6 p-8 md:p-10"}>
             <div
               className="prose prose-zinc max-w-none space-y-6 text-lg leading-relaxed text-zinc-700 prose-headings:tracking-tight prose-a:text-orange-700"
               dangerouslySetInnerHTML={{ __html: post.contentHtml }}
             />
           </div>
         </article>
+
+        {paidWork && (
+          <aside aria-labelledby="employer-invitation" className={`${partnership.card} mt-8`}>
+            <div className={partnership.content}>
+              <h2 id="employer-invitation" className={partnership.title}>Have a paid opportunity for an awardee?</h2>
+              <p className={partnership.description}>Tell the Top100 team about the work, the skills you need and what it pays. We welcome paid internships, projects and graduate roles.</p>
+              <div className={partnership.actions}>
+                <a className={partnership.action} href={talentDiscoveryEnabled() ? "/for-organisations/request" : "mailto:partnership@top100afl.com?subject=Paid%20opportunity%20for%20a%20Top100%20awardee"}>
+                  Share a paid opportunity <span><ArrowUpRight size={18} aria-hidden="true" /></span>
+                </a>
+              </div>
+            </div>
+          </aside>
+        )}
 
         <nav aria-label="Explore Top100" className="mt-8 flex flex-wrap gap-4 text-sm font-medium text-orange-800">
           {relatedProfiles.map(person => (
@@ -204,13 +224,15 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         </nav>
 
         {relatedPosts.length > 0 && (
-          <section className="mt-16 space-y-6">
+          <section className="mt-10 space-y-3">
             <h2 className="text-2xl font-semibold tracking-tight text-zinc-950">Keep exploring</h2>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              {relatedPosts.map((related) => (
-                <SimpleBlogCard key={related.id} post={related} />
+            <ul aria-label="Related stories" className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 py-2">
+              {relatedPosts.map((related, index) => (
+                <li key={related.id} className="w-[80%] max-w-80 shrink-0 snap-start">
+                  <SimpleBlogCard post={related} index={index} />
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         )}
       </div>

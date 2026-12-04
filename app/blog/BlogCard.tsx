@@ -10,6 +10,7 @@ interface BlogCardProps {
   /** "featured" lays the card out side-by-side from md up. */
   variant?: "default" | "featured";
   priority?: boolean;
+  fallbackImageUrls?: string[];
 }
 
 const formatDate = (value: string) => {
@@ -19,7 +20,7 @@ const formatDate = (value: string) => {
     : date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 };
 
-export function BlogCard({ post, variant = "default", priority = false }: BlogCardProps) {
+export function BlogCard({ post, variant = "default", priority = false, fallbackImageUrls }: BlogCardProps) {
   const isFeatured = variant === "featured";
   const published = formatDate(post.createdAt);
 
@@ -44,6 +45,7 @@ export function BlogCard({ post, variant = "default", priority = false }: BlogCa
         >
           <BlogCover
             imageUrl={post.coverImage}
+            fallbackImageUrls={fallbackImageUrls}
             title={post.coverImageAlt ?? post.title}
             className="h-full w-full transition-transform duration-500 group-hover:scale-[1.04]"
             priority={priority}

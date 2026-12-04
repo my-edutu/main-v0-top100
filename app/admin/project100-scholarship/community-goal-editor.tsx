@@ -35,12 +35,12 @@ export function CommunityGoalEditor({ groupId }: { groupId: string }) {
 
   return (
     <section className="p100-panel p100-choice mb-5" aria-labelledby="p100-admin-goal">
-      <h2 id="p100-admin-goal">Community goal</h2>
+      <h2 id="p100-admin-goal">Team sponsorship goal</h2>
       <LoadState loading={goal === undefined && !error} error={error} retry={() => void load()} />
-      {goal === null && <p className="p100-muted">This community has yet to set a goal.</p>}
+      {goal === null && <p className="p100-muted">This team has yet to set its sponsorship and fundraising goals.</p>}
       {goal && (
         <>
-          <p>{goal.children} {goal.children === 1 ? "child" : "children"} at {impactMoney(goal.costMinor, goal.currency)} per child</p>
+          <p>{goal.children} {goal.children === 1 ? "child" : "children"} planned for sponsorship at {impactMoney(goal.costMinor, goal.currency)} per child</p>
           <p>Funding target {impactMoney(goal.targetMinor, goal.currency)}</p>
           {editing ? (
             <CommunityGoalForm key={goal.revision} goal={goal} currency={goal.currency} busy={saving}

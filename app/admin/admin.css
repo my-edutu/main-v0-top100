@@ -275,6 +275,20 @@ html.light .top100-admin .overview-primary, .top100-admin .overview-primary { co
   .award-metric, .award-order-chevron { transition:none; }
 }
 
+/* Programme manager */
+.programme-workspace { container: programmes / inline-size; }
+.programme-section-picker { display:flex; align-items:center; gap:.75rem; font-size:.875rem; font-weight:500; }
+.programme-section-picker select { flex:1; min-width:0; padding:.55rem .75rem; border:1px solid var(--admin-line); background:var(--admin-paper); }
+.programme-section-tabs { display:none; }
+html.light .top100-admin .programme-metric { padding:.85rem 1rem; }
+.programme-metric:focus-visible, .programme-metric:hover { outline:2px solid var(--admin-ink); outline-offset:-2px; }
+@container programmes (min-width: 53rem) {
+  .programme-section-picker { display:none; }
+  .programme-section-tabs { display:flex; flex-wrap:wrap; gap:.25rem; border-bottom:1px solid var(--admin-line); }
+  .programme-section-tabs button { padding:.65rem .7rem; min-height:44px; border-bottom:3px solid transparent; font-size:.875rem; }
+  .programme-section-tabs button[aria-pressed="true"] { border-bottom-color:#da721b; font-weight:600; }
+}
+
 /* Event operations */
 .events-admin-page { width:100%; min-width:0; }
 .event-section-heading { display:flex; align-items:end; justify-content:space-between; gap:16px; }
@@ -285,11 +299,11 @@ html.light .top100-admin .event-metric, .top100-admin .event-metric { min-width:
 .top100-admin .event-metric-icon { width:40px; height:40px; display:grid; place-items:center; border:1px solid rgb(24 23 21 / 8%); border-radius:12px; background:rgb(255 255 255 / 58%); color:#433d35; }
 .top100-admin .event-metric-tag { border:1px solid rgb(24 23 21 / 9%); border-radius:999px; background:rgb(255 255 255 / 48%); padding:3px 8px; font-size:10px; font-weight:500; line-height:1.2; }
 .events-panel-header { border-bottom:1px solid var(--admin-line); padding:18px 20px; }
-.events-timeline { min-width:0; }
+.events-timeline { min-width:0; container: timeline / inline-size; }
 .event-empty-state { min-height:280px; margin:16px; padding:40px 20px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; border:1px dashed #d8d2ca; border-radius:16px; text-align:center; color:#6d675f; }
 .event-empty-icon { width:56px; height:56px; display:grid; place-items:center; border-radius:16px; background:#ffecd9; color:#a6531d; }
 .event-list-row { min-width:0; padding:16px 20px; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:16px; border-bottom:1px solid #eee9e2; }
-.event-list-row:last-child { border-bottom:0; }
+.events-timeline .responsive-record:last-child .event-list-row { border-bottom:0; }
 .event-list-copy { min-width:0; display:grid; gap:7px; }
 .event-list-title { min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .event-list-title h3 { min-width:0; color:#181715; font-size:15px; font-weight:600; line-height:1.35; overflow-wrap:anywhere; }
@@ -298,7 +312,7 @@ html.light .top100-admin .event-metric, .top100-admin .event-metric { min-width:
 .event-list-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; color:#625d55; font-size:12px; }
 .event-list-meta > span { display:inline-flex; min-width:0; align-items:center; gap:5px; overflow-wrap:anywhere; }
 .event-list-meta [data-ui="badge"] { min-height:22px; padding:1px 8px; font-size:10px; }
-.event-list-actions { display:flex; flex:0 0 auto; align-items:center; gap:4px; }
+.event-list-actions { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
 .event-list-actions [data-ui="button"] { color:#4f4a43; }
 .event-list-actions [data-ui="button"]:last-child { color:#b43e2c; }
 .events-invitations label { color:#514c45 !important; }
@@ -315,11 +329,18 @@ html.light .top100-admin .event-metric, .top100-admin .event-metric { min-width:
   .event-metrics { gap:10px; }
   html.light .top100-admin .event-metric, .top100-admin .event-metric { min-height:144px; padding:14px !important; }
   .event-metric .flex.items-center.justify-between { align-items:flex-start; gap:7px; flex-direction:column; }
-  .event-list-row { grid-template-columns:minmax(0,1fr); align-items:start; gap:10px; padding:16px; }
-  .event-list-actions { justify-content:flex-end; }
   .events-panel-header { padding:16px; }
   .events-invitations .event-invite-button { width:100%; }
   .event-empty-state { min-height:300px; margin:12px; }
+}
+
+@container timeline (max-width: 64rem) {
+  .events-timeline .responsive-records > :first-child { display:none; }
+  .events-timeline .responsive-records > :last-child { display:block; }
+}
+@container timeline (max-width: 44rem) {
+  .event-list-row { grid-template-columns:minmax(0,1fr); align-items:start; gap:10px; padding:14px 18px; }
+  .event-list-actions { justify-content:flex-start; }
 }
 
 /* Opportunity publishing */

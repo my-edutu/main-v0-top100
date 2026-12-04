@@ -16,25 +16,20 @@ export default function Footer() {
         <section
           id={isHomePage ? "contact" : undefined}
           aria-labelledby="footer-newsletter-title"
-          className="mb-8 grid scroll-mt-24 items-start gap-5 border-b border-gray-200 pb-8 md:mb-12 md:grid-cols-2 md:gap-12"
+          className="mb-5 grid scroll-mt-24 items-center gap-3 border-b border-gray-200 pb-5 md:mb-8 md:grid-cols-2 md:gap-8"
         >
           <div>
-            <h2 id="footer-newsletter-title" className="text-2xl font-semibold text-gray-900">Stay in the loop</h2>
-            <p className="mt-2 max-w-md text-sm leading-relaxed text-gray-600">
-              Get monthly highlights on awardees, opportunities, and events delivered straight to your inbox.
+            <h2 id="footer-newsletter-title" className="text-xl font-semibold text-gray-900">Stay in the loop</h2>
+            <p className="mt-1 max-w-md text-sm leading-snug text-gray-600">
+              Monthly highlights on awardees, opportunities, and events.
             </p>
           </div>
-          <div className="space-y-3">
-            <NewsletterForm />
-            <p className="text-xs leading-relaxed text-gray-500">
-              We respect your inbox. Expect one email per month with curated highlights and opportunities.
-            </p>
-          </div>
+          <NewsletterForm compact />
         </section>
         <div className="flex flex-col md:flex-row justify-between items-start gap-6 md:gap-12 mb-6 md:mb-12">
           <div className="flex flex-col items-start text-left">
             <Link href="/" aria-label="Africa Future Leaders home" className="mb-3 md:mb-6">
-              <AfricaFutureLeadersLogo />
+              <AfricaFutureLeadersLogo className="h-16 sm:h-20" />
             </Link>
             <p className="text-sm md:text-base max-w-sm text-gray-500 leading-relaxed">
               Spotlighting undergraduates and young professionals building Africa's future.

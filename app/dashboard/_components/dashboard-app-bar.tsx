@@ -65,6 +65,20 @@ export function DashboardAppBar() {
   }
 
   useEffect(() => {
+    function restoreVisitedPath() {
+      // Browser Back can revisit a page without using the app-bar button.
+      // Drop the pages we just left so the next tap doesn't reopen them.
+      const history = inAppHistory.current
+      // Next may have already appended the restored pathname to our list.
+      // Look before the current entry for the visit we're returning to.
+      const index = history.lastIndexOf(window.location.pathname, history.length - 2)
+      if (index >= 0) history.splice(index + 1)
+    }
+    window.addEventListener('popstate', restoreVisitedPath)
+    return () => window.removeEventListener('popstate', restoreVisitedPath)
+  }, [])
+
+  useEffect(() => {
     if (!pathname.startsWith('/dashboard')) return
 
     const history = inAppHistory.current
@@ -90,9 +104,10 @@ export function DashboardAppBar() {
       router.replace(previousPath && isProject100DashboardPath(previousPath) ? previousPath : project100Path)
       return
     }
-    router.replace(previousPath?.startsWith('/dashboard')
-      ? previousPath
-      : isOpportunityDetail ? '/dashboard/discover/opportunities' : '/dashboard')
+    if (previousPath?.startsWith('/dashboard')) return router.replace(previousPath)
+    if (isOpportunityDetail) return router.replace('/dashboard/discover/opportunities')
+    if (isOpportunitiesRoute) return router.replace('/dashboard/discover')
+    router.replace('/dashboard')
   }
 
   useEffect(() => {

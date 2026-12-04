@@ -23,7 +23,6 @@ export async function POST(request: NextRequest) {
     const { data, error } = await db.from("project100_referral_codes").insert({
       created_by: memberId,
       label: "Member invitation",
-      max_uses: 1,
       token_hash: project100TokenHash(code),
     }).select("expires_at").single();
     checkDB(error);

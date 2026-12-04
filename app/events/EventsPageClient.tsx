@@ -12,9 +12,8 @@ import type { DirectoryEvent } from "@/lib/events/directory"
 import styles from "./events.module.css"
 
 const fallbackCovers: Record<string, string> = {
-  "africa-future-leaders-summit-2026": "/IMG_0673.jpg",
-  "talk100-live-innovation-in-african-tech": "/IMG_0676.jpg",
-  "project100-scholarship-info-session": "/project100/outreach/17-delta.webp",
+  "talk100-live-innovation-in-african-tech": "/illustrations/programmes/speaker-mic.svg",
+  "project100-scholarship-info-session": "/project100/illustrations/school-kit.svg",
 }
 function choices(values: (string | null | undefined)[]) {
   return [...new Set(values.filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b))
@@ -69,7 +68,7 @@ export default function EventsPageClient({ initialEvents: events, initialAnnounc
       </div>
       {visible.length ? <ul className={styles.grid}>{visible.map(event => <li key={event.id}>
         <button className={styles.card} aria-haspopup="dialog" onClick={e => { trigger.current = e.currentTarget; setSelected(event) }}>
-          <span className={styles.photo}><Image src={event.featured_image_url || fallbackCovers[event.id] || "/IMG_0672.jpg"} alt="" fill sizes="(max-width: 550px) 92vw, (max-width: 900px) 45vw, 32vw" /></span>
+          <span className={styles.photo}><Image src={event.featured_image_url || fallbackCovers[event.id] || "/illustrations/programmes/field-notes.svg"} alt="" fill sizes="(max-width: 550px) 92vw, (max-width: 900px) 45vw, 32vw" /></span>
           <strong>{event.title}</strong>
           <span className={styles.meta}>{event.place}</span>
           <span className={styles.date}>{event.date}</span>
@@ -96,7 +95,7 @@ export default function EventsPageClient({ initialEvents: events, initialAnnounc
           {selected.tags.length > 0 && <p className={styles.meta}>{selected.tags.join(" · ")}</p>}
           {selected.action ? <a className={styles.register} href={selected.action.href}>
             {selected.action.label} <ArrowUpRight size={16} />
-          </a> : <p>Registration unavailable</p>}
+          </a> : <p>{selected.completed ? "Registration closed" : "Registration unavailable"}</p>}
         </>}
       </DialogContent>
     </Dialog>

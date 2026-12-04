@@ -1,154 +1,99 @@
 "use client";
+
 import { useState } from "react";
 import { AFRICAN_APPLICANT_COUNTRIES } from "@/lib/dashboard/top100-moment-countries";
-import type { ImpactGroup } from "@/lib/project100/impact/types";
+import { isImpactDestination, type ImpactGroup } from "@/lib/project100/impact/types";
 import { impactRequest } from "@/app/dashboard/_components/project100/shared";
-type Ranking = {
-  year: number;
-  records: number;
-  countries: { country: string; count: number }[];
-};
-export function CountrySettings({
-  groups,
-  reload,
-}: {
-  groups: ImpactGroup[];
-  reload: () => Promise<void>;
-}) {
-  const [countries, setCountries] = useState(
-    groups
-      .filter((g) => g.country !== "Nigeria" && g.active)
-      .map((g) => g.country),
-  );
-  const [ranking, setRanking] = useState<Ranking | null>(null),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [saved, setSaved] = useState(false);
-  async function action(name: "ranking" | "countries") {
-    setBusy(true);
+
+type Ranking = { year: number; countries: { country: string; count: number }[] };
+const options = AFRICAN_APPLICANT_COUNTRIES.filter(country => country !== "Nigeria");
+const endpoint = "/api/admin/project100/impact";
+
+export function CountrySettings({ groups, reload }: { groups: ImpactGroup[]; reload: () => Promise<void> }) {
+  const active = groups.filter(group => group.country !== "Nigeria" && isImpactDestination(group)).map(group => group.country);
+  const [draft, setDraft] = useState<string[] | null>(null);
+  const [ranking, setRanking] = useState<Ranking | null>(null);
+  const [pending, setPending] = useState<"ranking" | "save" | null>(null);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const added = draft?.filter(country => country && !active.includes(country)) ?? [];
+  const removed = active.filter(country => draft && !draft.includes(country));
+
+  async function showSuggestions() {
+    setPending("ranking");
     setError("");
-    setSaved(false);
     try {
-      const body = await impactRequest("/api/admin/project100/impact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: name,
-          ...(name === "countries" ? { input: { countries } } : {}),
-        }),
-      });
-      if (name === "ranking") setRanking(body);
-      else {
-        setSaved(true);
-        await reload();
-      }
+      setRanking(await impactRequest(endpoint, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "ranking" }),
+      }));
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Country destinations could not be updated.",
-      );
+      setError(cause instanceof Error ? cause.message : "Could not load country suggestions.");
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
-  return (
-    <details className="p100-panel">
-      <summary className="min-h-11 cursor-pointer text-sm font-medium">
-        Country destinations and awardee ranking
-      </summary>
-      <div className="p100-admin-form mt-5">
-        <p className="p100-muted">
-          Choose six African destination countries for members living abroad.
-          State groups in Nigeria stay available. Retiring a country closes it
-          to new support; earlier contributions and records stay in place.
-        </p>
-        <button
-          className="p100-secondary self-start"
-          disabled={busy}
-          onClick={() => void action("ranking")}
-        >
-          {busy ? "Working…" : "Check current awardee ranking"}
-        </button>
-        {ranking && (
-          <div className="p100-destination">
-            <div>
-              <p>
-                {ranking.year} cohort · {ranking.records} awardee records
-                checked
-              </p>
-              <ol className="my-3">
-                {ranking.countries.map((c, i) => (
-                  <li key={c.country}>
-                    {i + 1}. {c.country} · {c.count} awardees
-                  </li>
-                ))}
-              </ol>
-              <p className="p100-fine">
-                Country spellings and language variants are combined. Nigeria,
-                non-African countries and unclear entries are excluded. Ties use
-                alphabetical order.
-              </p>
-              <button
-                className="p100-text-button"
-                disabled={busy || ranking.countries.length !== 6}
-                onClick={() =>
-                  setCountries(ranking.countries.map((c) => c.country))
-                }
-              >
-                Use these six destinations
-              </button>
-            </div>
-          </div>
-        )}
-        <div className="p100-form-grid">
-          {Array.from({ length: 6 }, (_, index) => (
-            <label key={index}>
-              Destination {index + 1}
-              <select
-                value={countries[index] ?? ""}
-                disabled={busy}
-                onChange={(e) =>
-                  setCountries((previous) =>
-                    Array.from({ length: 6 }, (_, i) =>
-                      i === index ? e.target.value : (previous[i] ?? ""),
-                    ),
-                  )
-                }
-              >
-                <option value="">Choose an African country</option>
-                {AFRICAN_APPLICANT_COUNTRIES.filter((c) => c !== "Nigeria").map(
-                  (c) => (
-                    <option key={c}>{c}</option>
-                  ),
-                )}
-              </select>
-            </label>
-          ))}
-        </div>
-        {error && (
-          <p className="p100-error" role="alert">
-            {error}
-          </p>
-        )}
-        {saved && (
-          <p className="p100-success" role="status">
-            The six country destinations are saved.
-          </p>
-        )}
-        <button
-          className="p100-primary self-start"
-          disabled={
-            busy ||
-            countries.length !== 6 ||
-            new Set(countries).size !== 6 ||
-            countries.some((c) => !c)
-          }
-          onClick={() => void action("countries")}
-        >
-          Save six destinations
-        </button>
+
+  async function save() {
+    setPending("save");
+    setError("");
+    try {
+      await impactRequest(endpoint, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "countries", input: { countries: draft } }),
+      });
+      await reload();
+      setDraft(null);
+      setSaved(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save the country groups.");
+    } finally {
+      setPending(null);
+    }
+  }
+
+  return <section className="p100-panel space-y-4">
+    <h2>{draft ? "Choose six country groups" : "Open country groups"}</h2>
+    {draft === null ? <>
+      {active.length ? <ul className="grid grid-cols-2 gap-x-5 gap-y-2 text-sm">
+        {active.map(country => <li key={country} className="min-w-0 border-b py-1.5">{country}</li>)}
+      </ul> : <p>No country groups outside Nigeria are open.</p>}
+      <button className="p100-secondary" onClick={() => {
+        setDraft(Array.from({ length: 6 }, (_, i) => active[i] ?? ""));
+        setError("");
+        setSaved(false);
+      }}>Change countries</button>
+      {saved && <p className="p100-success" role="status">Country groups saved.</p>}
+    </> : <>
+      <div className="p100-form-grid">
+        {draft.map((country, index) => <label key={index}>Country {index + 1}
+          <select value={country} disabled={pending !== null} onChange={event => {
+            setDraft(draft.map((value, i) => i === index ? event.target.value : value));
+            setError("");
+          }}>
+            <option value="">Choose a country</option>
+            {options.map(option => <option key={option} disabled={option !== country && draft.includes(option)}>{option}</option>)}
+          </select>
+        </label>)}
       </div>
-    </details>
-  );
+      {ranking ? <div className="space-y-2 border-y py-3">
+        <p className="text-sm font-medium">African countries outside Nigeria with the most awardees in {ranking.year}</p>
+        {ranking.countries.length > 0 && <ul className="text-sm">
+          {ranking.countries.map(row => <li key={row.country}>{row.country} · {row.count} {row.count === 1 ? "awardee" : "awardees"}</li>)}
+        </ul>}
+        {ranking.countries.length === 6 ?
+          <button className="p100-secondary" disabled={pending !== null} onClick={() => setDraft(ranking.countries.map(row => row.country))}>Fill with these countries</button> :
+          <p className="p100-muted">Fewer than six countries have awardee records this year. Choose the six groups above.</p>}
+      </div> : <button className="p100-text-button" disabled={pending !== null} onClick={showSuggestions}>
+        {pending === "ranking" ? "Loading suggestions…" : "Suggest countries using this year’s awardee counts"}
+      </button>}
+      {added.length > 0 && <p className="text-sm">Saving opens {added.join(", ")} for new members and contributions.</p>}
+      {removed.length > 0 && <p className="text-sm">Saving closes {removed.join(", ")} to new members and contributions. Earlier contributions stay on record.</p>}
+      {error && <p className="p100-error" role="alert">{error}</p>}
+      <div className="p100-actions">
+        <button className="p100-primary" disabled={pending !== null || (!added.length && !removed.length) || draft.includes("") || new Set(draft).size !== 6}
+          onClick={save}>{pending === "save" ? "Saving…" : "Save country groups"}</button>
+        <button className="p100-secondary" disabled={pending !== null} onClick={() => { setDraft(null); setError(""); }}>Cancel</button>
+      </div>
+    </>}
+  </section>;
 }

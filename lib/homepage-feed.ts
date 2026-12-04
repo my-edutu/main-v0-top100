@@ -3,6 +3,7 @@ import "server-only"
 import { unstable_cache } from "next/cache"
 
 import { createAdminClient } from "@/lib/supabase/server"
+import { summit2026Title } from "@/lib/events/directory"
 import { PROGRAMME_LABEL } from "@/lib/events/programme"
 
 export interface HomepageEvent {
@@ -130,33 +131,6 @@ const loadStaticHomepageEvents = (): HomepageEvent[] => {
   const now = new Date().toISOString()
 
   return [
-    {
-      id: "africa-future-leaders-summit-2026",
-      programme_label: "Africa Future Leaders Summit",
-      title: "Africa Future Leaders Summit 2026",
-      subtitle: "Shaping the Future of African Leadership",
-      summary: "Join us for an immersive leadership summit connecting awardees, partners, and mentors across the continent.",
-      description:
-        "The Africa Future Leaders Summit brings together the continent's most promising young leaders, innovators, and changemakers for keynote sessions, workshops, and high-value networking.",
-      start_at: makeRelativeIso(42, 9, 0),
-      end_at: makeRelativeIso(44, 17, 0),
-      location: "Lagos, Nigeria — venue to be announced",
-      city: "Lagos",
-      country: "Nigeria",
-      is_virtual: false,
-      featured_image_url: null,
-      registration_url: "/waitlist?program=summit-2026",
-      registration_label: "Join the Waiting List",
-      registration_open: false,
-      date_tbc: true,
-      is_featured: true,
-      capacity: 500,
-      tags: ["leadership", "networking", "innovation", "summit"],
-      status: "published",
-      visibility: "public",
-      created_at: now,
-      updated_at: now,
-    },
     {
       id: "talk100-live-innovation-in-african-tech",
       programme_label: "Talk100 Live",
@@ -290,14 +264,15 @@ export const getHomepageEvents = unstable_cache(
       }
 
       return (data as Record<string, unknown>[])
-        .filter(record => record.programme_label !== PROGRAMME_LABEL)
+        // The completed Lagos summit is maintained in the public event archive.
+        .filter(record => record.programme_label !== PROGRAMME_LABEL && normalizeText(record.title)?.toLowerCase() !== summit2026Title.toLowerCase())
         .map(mapHomepageEvent)
     } catch (error) {
       console.warn("[homepage-feed] Events unavailable", error)
       return loadStaticHomepageEvents()
     }
   },
-  ["homepage-events-with-programme"],
+  ["homepage-events-with-programme-v2"],
   { revalidate: 300, tags: ["homepage-feed", "events"] },
 )
 

@@ -1,6 +1,6 @@
 import { useId } from "react"
 
-export default function AfricaFutureLeadersLogo() {
+export default function AfricaFutureLeadersLogo({ className = "h-10 sm:h-11" }: { className?: string }) {
   const clipId = useId()
 
   return (
@@ -8,7 +8,7 @@ export default function AfricaFutureLeadersLogo() {
       viewBox="478 10 414 188"
       width={414}
       height={188}
-      className="block h-10 w-auto sm:h-11"
+      className={`block w-auto ${className}`}
       role="img"
       aria-label="Africa Future Leaders"
     >

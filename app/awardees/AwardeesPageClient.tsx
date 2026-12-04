@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Image from '@/components/safe-image'
 import Link from 'next/link'
+import AwardeePortraitTile from '@/app/components/AwardeePortraitTile'
+import partnershipStyles from '@/app/components/PartnershipHeroSection.module.css'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { ArrowRight, Search, ArrowUpRight, MapPin } from 'lucide-react'
+import { ArrowRight, Search, ArrowUpRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 import type { Awardee } from '@/lib/awardees-shared'
@@ -284,14 +286,11 @@ export default function AwardeesPageClient({ initialPeople, initialSearchParams,
       <div className={embedded ? undefined : "leaders-container"}>
         {!embedded && (
           <header className="impact-hero" aria-labelledby="awardees-impact-title">
-            <p className="awardees-kicker">Africa Future Leaders</p>
-            <h1 id="awardees-impact-title">Leadership that moves Africa forward.</h1>
-            <p className="impact-hero-deck">Meet the young people turning ambition into action across communities, industries, and borders.</p>
-            <dl className="impact-proof-grid">
-              <div><dt>Recognised leaders</dt><dd>{impactSummary.leaders.toLocaleString('en-GB')}</dd></div>
-              <div><dt>Countries represented</dt><dd>{impactSummary.countries.length}</dd></div>
-              <div><dt>Leaders by 2030 · our goal</dt><dd>10,000</dd></div>
-            </dl>
+            <h1 id="awardees-impact-title">Our awardees</h1>
+            <p className="impact-hero-deck">
+              {impactSummary.leaders.toLocaleString('en-GB')} {impactSummary.leaders === 1 ? 'leader' : 'leaders'}
+              {impactSummary.countries.length > 0 && ` across ${impactSummary.countries.length} ${impactSummary.countries.length === 1 ? 'country' : 'countries'}`}
+            </p>
           </header>
         )}
 
@@ -327,15 +326,29 @@ export default function AwardeesPageClient({ initialPeople, initialSearchParams,
           ) : (
             <div className="leaders-grid">
               {currentPeople.map(person => {
-                const tagline = person.tagline?.trim() || person.headline?.trim() || person.field_of_study || person.course
-                const photo = hasProfilePhoto(person) && !failedPhotos.has(person.slug)
+                const portrait = failedPhotos.has(person.slug) ? null : resolveSupabasePortrait(person.avatar_url)
                 return (
-                  <Link key={person.slug} href={`/awardees/${encodeURIComponent(person.slug)}`} className={cn('leader-card', !photo && 'leader-card-no-photo')}>
-                    <div className="leader-card-portrait">
-                      {photo ? <Image src={person.avatar_url!.trim()} alt={person.name} fill sizes="(max-width: 639px) 45vw, (max-width: 1023px) 30vw, 280px" className="leader-photo" onError={() => setFailedPhotos(previous => new Set([...previous, person.slug]))} /> : <div className="leader-initials"><span aria-hidden="true">{person.name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</span></div>}
-                      <span className="leader-year">{person.year || 'AFL'}</span>
-                    </div>
-                    <div className="leader-card-content"><h3>{person.name}</h3>{tagline && <p className="leader-tagline">{tagline}</p>}<div className="leader-card-footer"><span><MapPin size={13} />{summary.countries.find(country => country.key === countryKey(person.country))?.name || 'Africa Future Leader'}</span><ArrowUpRight size={18} /></div></div>
+                  <Link
+                    key={person.slug}
+                    href={`/awardees/${encodeURIComponent(person.slug)}`}
+                    className="block min-w-0 focus-visible:outline focus-visible:outline-orange-700 hover:underline"
+                  >
+                    <AwardeePortraitTile name={person.name} compact>
+                      {portrait ? (
+                        <Image
+                          src={portrait}
+                          alt=""
+                          fill
+                          sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, (max-width: 1320px) 25vw, 303px"
+                          className="object-contain"
+                          onError={() => setFailedPhotos(previous => new Set(previous).add(person.slug))}
+                        />
+                      ) : (
+                        <span aria-hidden="true" className="grid h-full place-items-center text-3xl font-medium text-stone-500">
+                          {person.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}
+                        </span>
+                      )}
+                    </AwardeePortraitTile>
                   </Link>
                 )
               })}
@@ -348,23 +361,29 @@ export default function AwardeesPageClient({ initialPeople, initialSearchParams,
               {currentPage < totalPages && <Link prefetch={false} href={pageHref(currentPage + 1)}>Next</Link>}
             </nav>
           )}
-          <nav className="directory-pagination" aria-label="Explore Top100">
-            <Link href={embedded ? "/awardees?year=all#leader-directory" : "/awardees?year=all"}>All awardee profiles</Link>
-            <Link href={embedded ? "/awardees?year=2024#leader-directory" : "/awardees?year=2024"}>2024 cohort</Link>
-            <Link href={embedded ? "/awardees#leader-directory" : "/awardees"}>2025 cohort</Link>
-            <Link href={embedded ? "/awardees?year=2026#leader-directory" : "/awardees?year=2026"}>2026 cohort</Link>
-            <Link href="/interviews">Impact interviews</Link>
-            <Link href="/blog">Articles and stories</Link>
-          </nav>
+          {embedded && (
+            <nav className="directory-pagination" aria-label="Explore Top100">
+              <Link href="/awardees?year=all#leader-directory">All awardee profiles</Link>
+              <Link href="/awardees?year=2024#leader-directory">2024 cohort</Link>
+              <Link href="/awardees#leader-directory">2025 cohort</Link>
+              <Link href="/awardees?year=2026#leader-directory">2026 cohort</Link>
+              <Link href="/interviews">Impact interviews</Link>
+              <Link href="/blog">Articles and stories</Link>
+            </nav>
+          )}
         </section>
         {!embedded && (
-          <section className="awardees-partnership-cta" aria-labelledby="awardees-partnership-title">
-            <div>
-              <p className="awardees-kicker">Create impact together</p>
-              <h2 id="awardees-partnership-title">Invest in Africa’s next generation of leaders.</h2>
-              <p>Help a young leader take their next step. Fund a scholarship, offer mentorship, or host a workshop with Top100.</p>
+          <section className={cn(partnershipStyles.card, "mt-10 sm:mt-16")} aria-labelledby="awardees-partnership-title">
+            <div className={partnershipStyles.content}>
+              <p className="mb-3 text-xs font-bold uppercase tracking-widest">Create impact together</p>
+              <h2 id="awardees-partnership-title" className={partnershipStyles.title}>Invest in Africa’s next generation of leaders.</h2>
+              <p className={partnershipStyles.description}>Help a young leader take their next step. Fund a scholarship, offer mentorship, or host a workshop with Top100.</p>
+              <div className={partnershipStyles.actions}>
+                <Link href="/partnership" className={partnershipStyles.action}>
+                  Partner with Top100 <span><ArrowUpRight size={16} aria-hidden="true" /></span>
+                </Link>
+              </div>
             </div>
-            <Link href="/partnership">Partner with Top100 <ArrowUpRight size={20} aria-hidden="true" /></Link>
           </section>
         )}
       </div>

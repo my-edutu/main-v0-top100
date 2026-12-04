@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/api/require-admin";
 import { candidateRecordFields, candidateStatusLabels } from "@/lib/project100/impact/candidates";
+import { loadCandidateQueue } from "@/lib/project100/impact/candidate-queue";
 import { checkDB, ImpactError, impactErrorResponse } from "@/lib/project100/impact/server";
 import { rejectCrossOriginMutation } from "@/lib/security/same-origin";
 import { createAdminClient } from "@/lib/supabase/server";
 
 const headers = { "Cache-Control": "private, no-store" };
-const pageSize = 20;
 const review = z.strictObject({ id: z.uuid(), action: z.enum(["approve", "verify", "close"]) });
 const statusFilter = z.enum(Object.keys(candidateStatusLabels) as (keyof typeof candidateStatusLabels)[]);
 
@@ -17,13 +17,7 @@ export async function GET(request: NextRequest) {
   try {
     const page = z.coerce.number().int().min(0).max(10000).parse(request.nextUrl.searchParams.get("page") ?? 0);
     const filter = statusFilter.parse(request.nextUrl.searchParams.get("status") ?? "submitted");
-    const start = page * pageSize;
-    const { data, error } = await createAdminClient().from("project100_candidate_referrals")
-      .select(`${candidateRecordFields},member_id,candidate_name,country,state,community,school,story,consent_source,consent_signature,consent_version,consent_at`)
-      .eq("status", filter).order("created_at", { ascending: false }).order("id")
-      .range(start, start + pageSize);
-    checkDB(error);
-    return NextResponse.json({ candidates: data?.slice(0, pageSize), nextPage: (data?.length ?? 0) > pageSize }, { headers });
+    return NextResponse.json(await loadCandidateQueue(filter, page), { headers });
   } catch (error) {
     return impactErrorResponse(error);
   }

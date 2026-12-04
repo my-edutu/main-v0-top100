@@ -1,28 +1,22 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-
+import BlogCover from "@/components/BlogCover";
 import type { ResolvedPost } from "@/lib/posts";
+import { resolveStoryCoverCandidates } from "@/lib/story-covers";
 
-interface SimpleBlogCardProps {
-  post: ResolvedPost;
-}
-
-export function SimpleBlogCard({ post }: SimpleBlogCardProps) {
+export function SimpleBlogCard({ post, index }: { post: ResolvedPost; index: number }) {
+  const [cover, ...fallbacks] = resolveStoryCoverCandidates(post, index);
   return (
     <Link
       href={`/blog/${post.slug}`}
-      className="group flex h-full flex-col gap-3 rounded-2xl border border-zinc-200/80 bg-white p-6 transition-all hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-lg hover:shadow-orange-900/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50 focus-visible:ring-offset-2"
+      className="group flex h-full items-center gap-3 rounded-xl border border-stone-200 bg-white p-2 hover:border-orange-300 focus-visible:outline-2 focus-visible:outline-orange-700"
     >
-      <h3 className="text-lg font-semibold leading-snug tracking-tight text-zinc-950 transition-colors group-hover:text-orange-700">
-        {post.title}
-      </h3>
-      {post.excerpt && (
-        <p className="line-clamp-2 text-sm leading-relaxed text-zinc-600">{post.excerpt}</p>
-      )}
-      <span className="mt-auto inline-flex items-center gap-1 pt-2 text-sm font-medium text-orange-700">
-        Read story
-        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-      </span>
+      <div className="size-20 shrink-0 overflow-hidden rounded-lg sm:size-24">
+        <BlogCover imageUrl={cover} fallbackImageUrls={fallbacks} title={post.title} alt="" sizes="(min-width: 640px) 96px, 80px" />
+      </div>
+      <div className="min-w-0 pr-1">
+        <h3 className="line-clamp-3 text-base font-semibold leading-tight text-stone-950 group-hover:underline">{post.title}</h3>
+        {post.readTime > 0 && <p className="mt-1 text-xs text-stone-600">{post.readTime} min read</p>}
+      </div>
     </Link>
   );
 }

@@ -18,13 +18,12 @@ it('frames the standalone directory with network-wide impact and a partnership i
     { awardee_id: 'b', slug: 'jo', name: 'Jo', profile_id: null, is_public: true, country: 'Ghana', year: 2025 },
   ]
   const page = renderToStaticMarkup(<AwardeesPageClient initialPeople={people} />)
-  expect(page).toContain('Leadership that moves Africa forward.')
-  expect(page).toContain('<dt>Recognised leaders</dt><dd>2</dd>')
-  expect(page).toContain('<dt>Countries represented</dt><dd>2</dd>')
+  expect(page).toContain('<h1 id="awardees-impact-title">Our awardees</h1>')
+  expect(page).toContain('2 leaders across 2 countries')
   expect(page).toContain('href="/partnership"')
   expect(page).not.toContain('Leaders to discover')
   const empty = renderToStaticMarkup(<AwardeesPageClient initialPeople={[]} />)
-  expect(empty).toContain('<dt>Recognised leaders</dt><dd>0</dd>')
+  expect(empty).toContain('0 leaders</p>')
   const embedded = renderToStaticMarkup(<AwardeesPageClient initialPeople={people} embedded />)
   expect(embedded).toContain('id="leader-directory"')
   expect(embedded).not.toContain('awardees-impact-title')

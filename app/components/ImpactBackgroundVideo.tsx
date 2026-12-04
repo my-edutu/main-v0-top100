@@ -5,7 +5,12 @@ import { Pause, Play } from "lucide-react"
 
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
 
-export default function ImpactBackgroundVideo({ deferUntilVisible = false }: { deferUntilVisible?: boolean }) {
+type Props = {
+  deferUntilVisible?: boolean
+  showPlaybackControl?: boolean
+}
+
+export default function ImpactBackgroundVideo({ deferUntilVisible = false, showPlaybackControl = true }: Props) {
   const reducedMotion = usePrefersReducedMotion()
   const video = useRef<HTMLVideoElement>(null)
   const [hasEnteredViewport, setHasEnteredViewport] = useState(false)
@@ -44,7 +49,7 @@ export default function ImpactBackgroundVideo({ deferUntilVisible = false }: { d
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
       />
-      {videoEnabled && (
+      {videoEnabled && showPlaybackControl && (
         <button
           type="button"
           aria-label={action}

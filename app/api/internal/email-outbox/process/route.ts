@@ -3,14 +3,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { buildDmNotification, shouldNotify } from '@/lib/email/dm-notification'
 import { sendTransactionalEmail } from '@/lib/email/send'
-import { buildCommunityAnnouncement, buildCommunityReminder } from '@/lib/project100/impact/reminders'
+import { buildCommunityAnnouncement, buildCommunityReminder, buildCommunityWelcome } from '@/lib/project100/impact/reminders'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
 type OutboxJob = {
   id: string
-  kind: 'welcome' | 'direct_message' | 'project100_community_reminder'
+  kind: 'welcome' | 'direct_message' | 'project100_community_reminder' | 'project100_group_welcome' | 'project100_withdrawal_vote' | 'project100_withdrawal_ready'
   recipient_id: string
   conversation_id: string | null
   sender_name: string
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
   if (!authorized(request)) return NextResponse.json({ message: 'Unauthorized.' }, { status: 401 })
 
   const db = createAdminClient()
-  const { data, error } = await db.rpc('claim_member_email_outbox', { p_limit: 25 })
+  const { data, error } = await db.rpc('claim_member_email_outbox', { p_limit: 25, p_group_welcome: true })
   if (error) {
     console.error('[email-outbox] could not claim jobs', error)
     return NextResponse.json({ message: 'Email queue is unavailable.' }, { status: 503 })
@@ -61,15 +61,19 @@ export async function POST(request: NextRequest) {
 
       const prefs = (recipient?.notification_prefs ?? {}) as Record<string, unknown>
       let guestEmail: string | undefined
-      if (job.kind === 'project100_community_reminder' && recipient?.role === 'guest' &&
-        recipient.membership_status === 'pending' && prefs.project100CommunityReminders === true) {
+      const welcome = job.kind === 'project100_group_welcome'
+      const voteMail = job.kind === 'project100_withdrawal_vote'
+      const staffMail = job.kind === 'project100_withdrawal_ready'
+      const communityMail = welcome || job.kind === 'project100_community_reminder'
+      if ((communityMail || voteMail) && recipient?.role === 'guest' &&
+        recipient.membership_status === 'pending' && (welcome || voteMail || prefs.project100CommunityReminders === true)) {
         const { data: guest, error: guestError } = await db.from('project100_guest_accounts')
           .select('email').eq('profile_id', job.recipient_id).is('revoked_at', null).maybeSingle()
         if (guestError) throw new Error('Could not check Project100 guest email.')
         guestEmail = guest?.email
       }
-      const email = guestEmail ?? recipient?.email
-      if (!email || (job.kind === 'direct_message' && prefs.messageAlerts === false) ||
+      const email = (communityMail || voteMail) && recipient?.role === 'guest' ? guestEmail : recipient?.email
+      if (!email || (staffMail && !['admin','superadmin'].includes(recipient?.role)) || ((voteMail || welcome) && !guestEmail && recipient?.membership_status !== 'approved' && !['admin','superadmin'].includes(recipient?.role)) || (job.kind === 'direct_message' && prefs.messageAlerts === false) ||
         (job.kind === 'project100_community_reminder' &&
           (prefs.project100CommunityReminders !== true || (!guestEmail && recipient?.membership_status !== 'approved')))) {
         await finish(db, job.id, true)
@@ -96,7 +100,25 @@ export async function POST(request: NextRequest) {
           senderName: job.sender_name,
           siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://top100afl.com',
         })
-      } else if (job.kind === 'project100_community_reminder') {
+      } else if (voteMail || staffMail) {
+        const {groupId,withdrawalId}=job.metadata ?? {};
+        if (typeof groupId !== 'string' || typeof withdrawalId !== 'string') throw new Error('Missing withdrawal reference.');
+        const record=await db.from('project100_withdrawals').select('status').eq('id',withdrawalId).eq('group_id',groupId).maybeSingle();
+        if(record.error) throw new Error('Could not check withdrawal status.');
+        let relevant=record.data?.status===(voteMail?'voting':'authorized');
+        if(relevant && voteMail){
+          const voter=await db.from('project100_withdrawal_voters').select('approved').eq('request_id',withdrawalId).eq('donor_id',job.recipient_id).maybeSingle();
+          if(voter.error) throw new Error('Could not check donor eligibility.');
+          relevant=!!voter.data && voter.data.approved===null;
+        }
+        if(!relevant){await finish(db,job.id,true);deferred++;continue;}
+        const path=voteMail ? '/dashboard/me/project100-scholarship/groups/'+groupId+'/support' : '/admin/project100-scholarship/communities/'+groupId+'?task=withdrawals';
+        const url=new URL(path,process.env.NEXT_PUBLIC_SITE_URL ?? 'https://top100afl.com').href;
+        const subject=voteMail ? 'Your Project100 community needs your withdrawal vote' : 'Project100 donors approved a withdrawal for Bachs payment';
+        const body=voteMail ? 'Sign in to review the group head’s requested amount, purpose and receiving account. Each donor gets one vote. Payment requires approval from at least 70% of all eligible donors.'
+          : 'The donor threshold has been met. Open Withdrawals, claim the payment, and credit the approved receiving account manually through Bachs. Record the completed transfer reference.';
+        message={subject,text:body+'\n\n'+url,html:'<p>'+escapeHtml(body)+'</p><p><a href="'+escapeHtml(url)+'">Review withdrawal</a></p>'};
+      } else if (communityMail) {
         const groupId = typeof job.metadata?.groupId === 'string' ? job.metadata.groupId : null
         const { data: membership, error: membershipError } = groupId
           ? await db.from('project100_support_memberships')
@@ -119,7 +141,9 @@ export async function POST(request: NextRequest) {
           groupName: group.name,
           siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://top100afl.com',
         }
-        if (job.metadata?.announcementId) {
+        if (welcome) {
+          message = buildCommunityWelcome(context)
+        } else if (job.metadata?.announcementId) {
           const { subject, message: body } = job.metadata
           if (typeof subject !== 'string' || typeof body !== 'string') throw new Error('Project100 announcement content is missing.')
           message = buildCommunityAnnouncement({ ...context, subject, message: body })

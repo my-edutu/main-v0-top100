@@ -39,6 +39,9 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
       "20261202110611_project100_optional_guest_referrals.sql",
       "20261202111429_project100_impact_bio.sql",
       "20261203090000_project100_admin_participants.sql",
+      "20261204120000_project100_unlimited_referrals.sql",
+      "20261204130000_project100_community_outreach.sql",
+      "20261204131000_project100_withdrawals.sql",
     ]) {
       await pool!.query(readFileSync(`supabase/migrations/${migration}`, "utf8"));
     }
@@ -57,6 +60,70 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
   function act(member: string, action: string, details: object = {}, groupId: string | null = group) {
     return pool!.query("select project100_community_action($1,$2,$3,$4)", [member, groupId, action, details]);
   }
+
+  it("reserves a withdrawal at seven of ten donors and records one staff payment", async () => {
+    const db=await pool!.connect();
+    try {
+      await db.query("begin");
+      const g = (await db.query("select id from project100_support_groups where state='Kano'")).rows[0].id;
+      const donors = Array.from({length:10},()=>randomUUID());
+      const head = donors[0], rid = randomUUID(), account = '0000123456';
+      for (const donor of donors) {
+        await db.query("insert into profiles(id,full_name,membership_status) values($1,'Test donor','approved')",[donor]);
+        await db.query("insert into project100_support_memberships(member_id,group_id,residence_country) values($1,$2,'Nigeria')",[donor,g]);
+      }
+      for (const donor of [...donors,head]) {
+        await db.query(`insert into project100_support_contributions(member_id,group_id,currency,amount_minor,status,paid_at,donor_name,
+          payer_email,display_name,attribution,idempotency_key,reference) values($1,$2,'NGN',10000,'paid',now(),'Donor','test@example.test',
+          'Anonymous','personal',gen_random_uuid(),gen_random_uuid()::text)`,[donor,g]);
+      }
+      await db.query("select project100_community_action($1,$2,'stand','{}')",[head,g]);
+      await db.query("select project100_community_action($1,$2,'vote',$3)",[head,g,{candidateId:head}]);
+      const change = (actor:string,action:string,details:object={}) => db.query("select project100_withdrawal_action($1,$2,$3)",[actor,g,{id:rid,action,...details}]);
+      const request = {currency:'NGN',amountMinor:100000,payee:'Local school',bank:'Test bank',account,purpose:'School books'};
+      await db.query("savepoint rejected_action");
+      await expect(change(donors[1],'request',request)).rejects.toThrow(/head/);
+      await db.query("rollback to savepoint rejected_action");
+      await change(head,'request',request);
+      await change(head,'request',request);
+      await db.query("savepoint rejected_action");
+      await expect(change(head,'request',{...request,account:'1234123456'})).rejects.toThrow(/already used/);
+      await db.query("rollback to savepoint rejected_action");
+      expect((await db.query("select count(*)::int as count from member_email_outbox where kind='project100_withdrawal_vote' and metadata->>'withdrawalId'=$1",[rid])).rows[0].count).toBe(10);
+      await db.query("savepoint rejected_action");
+      await expect(change(outsider,'vote',{approve:true})).rejects.toThrow();
+      await db.query("rollback to savepoint rejected_action");
+      const listed = async () => (await db.query("select project100_withdrawal_list($1,$2) as items",[head,g])).rows[0].items[0];
+      for(const donor of [...donors.slice(0,6),head]) await change(donor,'vote',{approve:true});
+      expect(await listed()).toMatchObject({donors:10,approvals:6,status:'voting',last_four:'3456'});
+      expect(JSON.stringify(await listed())).not.toContain(account);
+      await db.query("savepoint rejected_action");
+      await expect(change(staff,'claim')).rejects.toThrow();
+      await db.query("rollback to savepoint rejected_action");
+      await change(donors[6],'vote',{approve:true});
+      expect(await listed()).toMatchObject({status:'authorized',approvals:7});
+      expect((await db.query("select project100_available_funds($1,'NGN') as n",[g])).rows[0].n).toBe('10000');
+      const staffJobs=await db.query("select count(*)::int as n from member_email_outbox where kind='project100_withdrawal_ready' and recipient_id=$1",[staff]);
+      expect(staffJobs.rows[0].n).toBe(1);
+      await db.query("savepoint rejected_action");
+      await expect(change(head,'claim')).rejects.toThrow();
+      await db.query("rollback to savepoint rejected_action");
+      await change(staff,'claim');
+      await change(staff,'paid',{reference:'BACHS-TEST-1'});
+      await change(staff,'paid',{reference:'BACHS-TEST-1'});
+      expect(await listed()).toMatchObject({status:'paid'});
+      expect((await db.query("select project100_available_funds($1,'NGN') as n",[g])).rows[0].n).toBe('10000');
+      expect((await db.query("select count(*)::int as n from project100_support_spending where idempotency_key=$1",[rid])).rows[0].n).toBe(0);
+      await change(staff,'delivered',{evidence:'Test school receipt'});
+      await change(staff,'delivered',{evidence:'Test school receipt'});
+      expect((await db.query("select project100_available_funds($1,'NGN') as n",[g])).rows[0].n).toBe('10000');
+      expect((await db.query("select count(*)::int as n from project100_support_spending where idempotency_key=$1",[rid])).rows[0].n).toBe(1);
+      expect((await db.query("select has_table_privilege('authenticated','project100_receiving_accounts','select') as readable")).rows[0].readable).toBe(false);
+    } finally {
+      await db.query("rollback");
+      db.release();
+    }
+  });
 
   it("reports all participants and counts only confirmed money in each currency", async () => {
     const db = await pool!.connect();
@@ -211,7 +278,7 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
     expect(result.rows[0]).toEqual({ member_rpc: false, anon_votes: false, service_rpc: true });
   });
 
-  it("admits only verified guests within the referral limit and uses ordinary group rules", async () => {
+  it("admits only verified guests through a shared referral and uses ordinary group rules", async () => {
     const { rows: [referral] } = await pool!.query(
       "insert into project100_referral_codes(token_hash,label,max_uses,created_by) values ($1,'Test link',1,$2) returning id", ["a".repeat(64), staff],
     );
@@ -225,16 +292,16 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
     expect(await begin("b", "guest@example.test", "a".repeat(64))).toBe("send");
     expect(await begin("c", "other-guest@example.test", "a".repeat(64))).toBe("send");
     const results = await Promise.all([redeem("b", "d"), redeem("c", "e")]);
-    expect(results.filter(Boolean)).toHaveLength(1);
-    const winnerIndex = results.findIndex(Boolean);
-    const member = results[winnerIndex] as string;
-    const winnerEmail = winnerIndex === 0 ? "guest@example.test" : "other-guest@example.test";
-    expect(await redeem(winnerIndex === 0 ? "b" : "c", "f")).toBeNull();
+    expect(results.every(Boolean)).toBe(true);
+    expect(new Set(results).size).toBe(2);
+    const member = results[0] as string;
+    const guestEmail = "guest@example.test";
+    expect(await redeem("b", "f")).toBeNull();
     const identity = (await pool!.query(
       "select role, membership_status, email, is_public from profiles where id=$1", [member],
     )).rows[0];
     expect(identity).toEqual({ role: "guest", membership_status: "pending", email: null, is_public: false });
-    expect((await pool!.query("select use_count from project100_referral_codes where id=$1", [referral.id])).rows[0].use_count).toBe(1);
+    expect((await pool!.query("select use_count from project100_referral_codes where id=$1", [referral.id])).rows[0].use_count).toBe(2);
     await expect(snapshot(member)).rejects.toThrow(/Join this community/);
 
     await pool!.query("insert into project100_support_memberships(member_id,group_id,residence_country) values ($1,$2,'Nigeria')", [member, group]);
@@ -245,7 +312,7 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
 
     const donation = { groupId: group, amountMinor: 123400, currency: "NGN", attribution: "personal", anonymous: true, idempotencyKey: randomUUID() };
     const reserve = async () => (await pool!.query(
-      "select id from reserve_project100_contribution($1,$2,'Guest',$3,false)", [member, donation, winnerEmail],
+      "select id from reserve_project100_contribution($1,$2,'Guest',$3,false)", [member, donation, guestEmail],
     )).rows[0].id;
     const donationId = await reserve();
     expect(await reserve()).toBe(donationId);
@@ -266,10 +333,10 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
 
     await pool!.query("update project100_referral_codes set revoked_at=now() where id=$1", [referral.id]);
     expect(await begin("0", "new-guest@example.test", "a".repeat(64))).toBe("invalid_referral");
-    expect(await begin("0", winnerEmail, null)).toBe("send");
+    expect(await begin("0", guestEmail, null)).toBe("send");
     expect(await redeem("0", "1")).toBe(member);
     const session = async () => (await pool!.query("select project100_guest_profile($1) as result", ["1".repeat(64)])).rows[0].result;
-    expect(await session()).toMatchObject({ id: member, email: winnerEmail });
+    expect(await session()).toMatchObject({ id: member, email: guestEmail });
     await pool!.query("update project100_guest_accounts set revoked_at=now() where profile_id=$1", [member]);
     expect(await session()).toBeNull();
     await expect(snapshot(member)).rejects.toThrow(/Join this community/);
@@ -280,6 +347,23 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
       has_table_privilege('anon','public.project100_referral_codes','select') as anon_codes`);
     expect(privileges.rows[0]).toEqual({ anon_account: false, member_redeem: false, anon_codes: false });
   });
+  it("admits 251 verified guests with one referral and rejects outstanding links after expiry", async () => {
+    const code = createHash("sha256").update("shared-referral").digest("hex");
+    await pool!.query("insert into project100_referral_codes(token_hash,label,created_by) values ($1,'Shared referral',$2)", [code, staff]);
+    const started = await pool!.query(`select project100_begin_guest_link(repeat(md5(i::text),2),
+      'shared-' || i || '@example.test','Shared guest',$1) as decision from generate_series(1,252) i`, [code]);
+    expect(started.rows.every(row => row.decision === "send")).toBe(true);
+    const joined = await pool!.query(`select project100_redeem_guest_link(repeat(md5(i::text),2),
+      repeat(md5('session-' || i),2)) as id from generate_series(1,251) i`);
+    expect(joined.rows.every(row => row.id)).toBe(true);
+    expect(new Set(joined.rows.map(row => row.id)).size).toBe(251);
+    const expired = await pool!.query(`update project100_referral_codes set created_at=now()-interval '15 days',
+      expires_at=now()-interval '1 hour' where token_hash=$1 returning use_count`, [code]);
+    expect(expired.rows[0].use_count).toBe(251);
+    const last = await pool!.query("select project100_redeem_guest_link(repeat(md5('252'),2),repeat(md5('last-session'),2)) as id");
+    expect(last.rows[0].id).toBeNull();
+  });
+
   it("opens direct guest registration and assigns new invitees to the inviter’s community after verification", async () => {
     const query = (sql: string, args: unknown[]) => pool!.query(sql, args).then(result => result.rows[0]);
     const hash = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -328,5 +412,30 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
     await pool!.query("update project100_support_memberships set share_key=null where member_id=$1", [amara]);
     expect(await shared()).toBeNull();
   });
+  it("welcomes assigned participants once per group and preserves the old worker contract", async () => {
+    const db=await pool!.connect();
+    try {
+      await db.query("begin");
+      const id = randomUUID();
+      await db.query("insert into profiles(id,role,membership_status) values ($1,'user','approved')",[id]);
+      await db.query("insert into project100_support_memberships(member_id,group_id,residence_country) values ($1,$2,'Nigeria')",[id,group]);
+      const move = (actor:string,from:string,to:string) => db.query("select project100_assign_participant($1,$2,$3,$4)",[actor,id,to,from]);
+      await db.query("savepoint rejected_action");
+      await expect(move(outsider,group,other)).rejects.toThrow();
+      await db.query("rollback to savepoint rejected_action");
+      await move(staff,group,other);
+      await db.query("savepoint rejected_action");
+      await expect(move(staff,group,other)).rejects.toThrow(/changed/);
+      await db.query("rollback to savepoint rejected_action");
+      await move(staff,other,group);
+      const jobs = await db.query("select metadata->>'groupId' as location from member_email_outbox where kind='project100_group_welcome' and recipient_id=$1",[id]);
+      expect(jobs.rows.map(row=>row.location).sort()).toEqual([group,other].sort());
+      expect((await db.query("select count(*)::int as n from claim_member_email_outbox(50) where kind='project100_group_welcome'")).rows[0].n).toBe(0);
+    } finally {
+      await db.query("rollback");
+      db.release();
+    }
+  });
+
 
 });

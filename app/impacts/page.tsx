@@ -33,27 +33,24 @@ export const metadata: Metadata = {
 
 
 export default async function ImpactPage() {
-  const { featuredAwardees, stories, moments } = await getImpactPageData()
+  const { spotlightAwardees, stories, moments } = await getImpactPageData()
 
   return (
     <div className="bg-white text-slate-950">
-      <section className="bg-[#faf7f0]">
-        <div className="container grid items-center gap-8 py-10 md:grid-cols-2 lg:gap-16 lg:py-16">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-orange-800">Our impact</p>
-            <h1 className="mt-4 max-w-[15ch] text-balance text-5xl font-semibold leading-none tracking-tight lg:text-7xl">{impactCard.title}</h1>
-            <p className="mt-5 max-w-lg text-lg leading-relaxed text-stone-700">{IMPACT_HERO.description}</p>
-            <Link href="#leaders" className="mt-5 inline-flex min-h-11 items-center gap-2 border-b-2 border-orange-700 font-semibold">
-              Meet the leaders <ArrowRight aria-hidden="true" size={18} />
-            </Link>
-          </div>
-          <div className="relative isolate aspect-video overflow-hidden bg-stone-900 md:aspect-[4/3]">
-            <ImpactBackgroundVideo />
-          </div>
+      <section aria-labelledby="impact-title" className="relative isolate overflow-hidden bg-stone-950 text-[#fff]">
+        <ImpactBackgroundVideo />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(0deg,#17120ff2_0%,#17120fd9_48%,#17120f40_100%)] md:bg-[linear-gradient(90deg,#17120fee_0%,#17120fd9_44%,#17120f45_100%)]" />
+        <div className="container pb-16 pt-36 sm:py-24 lg:py-32">
+          <p className="text-sm font-semibold uppercase tracking-widest text-orange-200">Our impact</p>
+          <h1 id="impact-title" className="mt-4 max-w-[15ch] text-balance text-4xl font-semibold leading-none tracking-tight sm:text-5xl lg:text-7xl">{impactCard.title}</h1>
+          <p className="mt-5 max-w-lg text-lg leading-relaxed text-stone-100">{IMPACT_HERO.description}</p>
+          <Link href="#leaders" className="mt-5 inline-flex min-h-11 items-center gap-2 border-b-2 border-orange-300 font-semibold focus-visible:outline-orange-200">
+            Meet the leaders <ArrowRight aria-hidden="true" size={18} />
+          </Link>
         </div>
       </section>
 
-      <ImpactAwardeeSpotlight awardees={featuredAwardees} />
+      <ImpactAwardeeSpotlight awardees={spotlightAwardees} />
       <ImpactEvidence />
       <ImpactSeriesSection light />
 

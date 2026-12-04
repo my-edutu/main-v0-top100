@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react"
 import Image from "@/components/safe-image"
 import Link from "next/link"
+import AwardeePortraitTile from "./AwardeePortraitTile"
 import { ArrowRight, Pause, Play } from "lucide-react"
 
 import { resolveSupabasePortrait } from "@/lib/media/remote-image-source"
@@ -89,7 +90,7 @@ export default function HomeFeaturedAwardees({ awardees, cohortSize }: Props) {
                         prefetch={false}
                         className="group block w-[150px] shrink-0 focus-visible:outline focus-visible:outline-orange-700 sm:w-[180px] lg:w-[216px]"
                       >
-                        <div className="relative aspect-[4/5] overflow-hidden bg-stone-100">
+                        <AwardeePortraitTile name={awardee.name}>
                           {awardee.avatar_url && !imageErrors.has(awardee.slug) ? (
                             <Image
                               src={awardee.avatar_url}
@@ -103,10 +104,7 @@ export default function HomeFeaturedAwardees({ awardees, cohortSize }: Props) {
                               onError={() => setImageErrors((previous) => new Set(previous).add(awardee.slug))}
                             />
                           ) : null}
-                        </div>
-                        <div className="pt-1.5">
-                          <h3 className="w-fit max-w-full break-words bg-[#ffdf88] px-2.5 py-1.5 text-sm font-semibold leading-tight text-stone-950">{awardee.name}</h3>
-                        </div>
+                        </AwardeePortraitTile>
                       </Link>
                     ))}
                   </div>

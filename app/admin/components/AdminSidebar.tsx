@@ -1,9 +1,10 @@
 'use client'
 
-import Link from 'next/link'
+import Link, { useLinkStatus } from 'next/link'
 import Image from '@/components/safe-image'
 import { usePathname } from 'next/navigation'
-import { LogOut } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronDown, LoaderCircle, LogOut } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/utils/supabase/client'
 import { cn } from '@/lib/utils'
@@ -18,6 +19,10 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuAction,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarRail,
   useSidebar,
 } from '@/components/ui/sidebar'
@@ -92,12 +97,14 @@ export default function AdminSidebar() {
                         <Link
                           href={item.href}
                           onClick={closeOnNavigate}
-                          aria-current={isActive ? 'page' : undefined}
+                          aria-current={(item.children ? pathname === item.href : isActive) ? 'page' : undefined}
                         >
                           <Icon className="size-[18px]" strokeWidth={isActive ? 2.3 : 1.9} />
                           <span>{item.label}</span>
                         </Link>
                       </SidebarMenuButton>
+                      {item.children && <SectionMenu key={String(isActive)} active={isActive} label={item.label}
+                        items={item.children} pathname={pathname} onNavigate={closeOnNavigate} />}
                     </SidebarMenuItem>
                   )
                 })}
@@ -125,4 +132,40 @@ export default function AdminSidebar() {
       <SidebarRail />
     </Sidebar>
   )
+}
+
+function SectionMenu({ active, label, items, pathname, onNavigate }: {
+  active: boolean
+  label: string
+  items: { label: string; href: string }[]
+  pathname: string | null
+  onNavigate: () => void
+}) {
+  const [open, setOpen] = useState(active)
+  const [intendedHref, setIntendedHref] = useState<string | null>(null)
+  return <>
+    <SidebarMenuAction aria-label={`${open ? 'Collapse' : 'Expand'} ${label} menu`} aria-expanded={open}
+      onClick={() => setOpen(!open)} className="size-7 bg-sidebar">
+      <ChevronDown aria-hidden="true" className={open ? 'rotate-180' : ''} />
+    </SidebarMenuAction>
+    {open && <SidebarMenuSub aria-label={label}>
+      {items.map(item => {
+        const selected = isNavItemActive(pathname, item.href)
+        return <SidebarMenuSubItem key={item.href}>
+          <SidebarMenuSubButton asChild isActive={selected}>
+            <Link href={item.href} aria-current={selected ? 'page' : undefined} onClick={onNavigate}
+              prefetch={!selected && intendedHref === item.href ? true : null}
+              onMouseEnter={() => setIntendedHref(item.href)} onFocus={() => setIntendedHref(item.href)}>
+              {item.label}<NavigationPending />
+            </Link>
+          </SidebarMenuSubButton>
+        </SidebarMenuSubItem>
+      })}
+    </SidebarMenuSub>}
+  </>
+}
+
+function NavigationPending() {
+  const { pending } = useLinkStatus()
+  return pending ? <LoaderCircle aria-label="Loading" className="ml-auto size-3 motion-safe:animate-spin" /> : null
 }

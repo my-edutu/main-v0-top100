@@ -1,0 +1,23 @@
+.track {
+  --step: calc((100% + .75rem) / 2);
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-columns: calc(var(--step) - .75rem);
+  gap: .75rem;
+  animation: next-column 7s linear infinite;
+  animation-play-state: paused;
+}
+.track[data-playing="true"] { animation-play-state: running; }
+@keyframes next-column {
+  to { transform: translateX(calc(-1 * var(--step))); }
+}
+@media (min-width: 640px) {
+  .track { --step: calc((100% + .75rem) / 3); }
+}
+@media (hover: hover) {
+  .track[data-playing="true"]:hover { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track { animation: none; }
+}

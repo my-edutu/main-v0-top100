@@ -36,7 +36,7 @@ export function CommunityJoinWelcome({ groupPath, location }: { groupPath: strin
       <h2 id="p100-join-welcome">{firstName
         ? t("Welcome to {location}, {name}", { location, name: firstName })
         : t("Welcome to {location}", { location })}</h2>
-      <p className="p100-muted">{t("Meet the people in your group and choose a leader together.")}</p>
+      <p className="p100-muted">{t("Start with one learner near you. Ask their family or school about fees or books, then invite someone to help.")}</p>
       <Link className="p100-primary justify-self-start" href={`${groupPath}/community`} replace scroll={false}>
         {t("Continue to community")}
       </Link>

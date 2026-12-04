@@ -5,13 +5,12 @@ import { project100JoinUrl } from "@/lib/project100/guest-access";
 import { impactRequest } from "@/app/dashboard/_components/project100/shared";
 
 const endpoint = "/api/admin/project100/impact/referrals";
-type Referral = { id: string; label: string; expires_at: string; max_uses: number; use_count: number; revoked_at: string | null };
+type Referral = { id: string; label: string; expires_at: string; use_count: number; revoked_at: string | null };
 const formatDate = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeZone: "Africa/Lagos" });
 
 export function Project100ReferralLinks() {
   const [items, setItems] = useState<Referral[] | null>(null);
   const [label, setLabel] = useState("");
-  const [maxUses, setMaxUses] = useState("25");
   const [link, setLink] = useState("");
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
@@ -42,7 +41,7 @@ export function Project100ReferralLinks() {
     try {
       const result = await impactRequest(endpoint, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ label, maxUses: Number(maxUses) }),
+        body: JSON.stringify({ label }),
       });
       const url = project100JoinUrl(location.origin);
       url.hash = new URLSearchParams({ ref: result.code }).toString();
@@ -94,10 +93,9 @@ export function Project100ReferralLinks() {
   return (
     <section className="p100-panel p100-choice" aria-labelledby="project100-referrals-title">
       <h2 id="project100-referrals-title">Guest referral links</h2>
-      <p className="p100-muted">Invite people to Project100. Each link expires after 14 days. It can be revoked before it expires.</p>
-      <form className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem_auto] sm:items-end" onSubmit={create}>
+      <p className="p100-muted">Share one link with as many guests as you like. It expires after 14 days and you can revoke it at any time.</p>
+      <form className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end" onSubmit={create}>
         <label>Link label<input required maxLength={100} value={label} onChange={event => setLabel(event.target.value)} /></label>
-        <label>Maximum guests<input required type="number" min={1} max={250} value={maxUses} onChange={event => setMaxUses(event.target.value)} /></label>
         <button className="p100-primary" disabled={busy}>Create link</button>
       </form>
       {link && (
@@ -114,7 +112,7 @@ export function Project100ReferralLinks() {
         {items?.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
           <div>
             <strong>{item.label}</strong>
-            <p className="p100-muted">{item.use_count} of {item.max_uses} used · {item.revoked_at ? "Revoked" : `Expires ${formatDate.format(new Date(item.expires_at))}`}</p>
+            <p className="p100-muted">{item.use_count} {item.use_count === 1 ? "guest" : "guests"} joined · {item.revoked_at ? "Revoked" : `Expires ${formatDate.format(new Date(item.expires_at))}`}</p>
           </div>
           {!item.revoked_at && <button className="p100-secondary" disabled={busy} onClick={() => void revoke(item.id)}>Revoke link</button>}
         </li>)}

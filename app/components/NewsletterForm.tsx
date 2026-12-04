@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
+import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Loader2, CheckCircle, AlertCircle, Mail } from 'lucide-react'
@@ -10,7 +11,7 @@ export function shouldShowNewsletterConsent(email: string) {
   return email.trim().length > 0
 }
 
-export default function NewsletterForm() {
+export default function NewsletterForm({ compact = false }: { compact?: boolean }) {
   const consentId = useId()
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
@@ -41,7 +42,7 @@ export default function NewsletterForm() {
 
       if (response.ok) {
         setStatus('success')
-        setMessage('You\'re in! Check your inbox for confirmation.')
+        setMessage(data.message || 'You’re subscribed to the newsletter.')
         setEmail('')
         // Reset to idle after 5 seconds
         setTimeout(() => {
@@ -62,39 +63,45 @@ export default function NewsletterForm() {
   return (
     <div className="space-y-3">
       <form onSubmit={handleSubmit} className="space-y-3">
-        <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1">
-          <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-zinc-400" aria-hidden="true" />
-          <Input
-            type="email"
-            placeholder="Enter your email"
-            aria-label="Email address"
-            aria-invalid={status === 'error'}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+        <div className={compact ? "flex gap-2" : "flex flex-col gap-3 sm:flex-row"}>
+          <div className="relative min-w-0 flex-1">
+            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-zinc-400" aria-hidden="true" />
+            <Input
+              type="email"
+              placeholder="Enter your email"
+              aria-label="Email address"
+              aria-invalid={status === 'error'}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={status === 'loading' || status === 'success'}
+              className={cn(
+                "w-full bg-white pl-12 pr-3 text-base focus-visible:ring-2 focus-visible:ring-orange-500",
+                compact ? "h-11" : "rounded-2xl border-0 py-6 pr-4 shadow-sm shadow-black/5 focus-visible:ring-offset-0",
+              )}
+            />
+          </div>
+          <Button
+            type="submit"
             disabled={status === 'loading' || status === 'success'}
-            className="w-full rounded-2xl border-0 bg-white py-6 pl-12 pr-4 shadow-sm shadow-black/5 focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-0 text-base"
-          />
-        </div>
-        <Button
-          type="submit"
-          disabled={status === 'loading' || status === 'success'}
-          className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white rounded-2xl px-8 py-6 text-sm font-bold uppercase tracking-wider transition-all hover:scale-105 active:scale-95 disabled:opacity-70 shadow-lg shadow-orange-200"
-        >
-          {status === 'loading' ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              Subscribing...
-            </>
-          ) : status === 'success' ? (
-            <>
-              <CheckCircle className="h-4 w-4 mr-2" />
-              Subscribed!
-            </>
-          ) : (
-            'Subscribe'
-          )}
-        </Button>
+            className={cn(
+              "bg-gradient-to-r from-orange-500 to-amber-500 text-sm font-bold hover:brightness-105 disabled:opacity-70",
+              compact ? "h-11 shrink-0 px-4 text-stone-950" : "rounded-2xl px-8 py-6 uppercase tracking-wider text-white shadow-lg shadow-orange-200 hover:from-orange-600 hover:to-amber-600 hover:scale-105 active:scale-95",
+            )}
+          >
+            {status === 'loading' ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                Subscribing...
+              </>
+            ) : status === 'success' ? (
+              <>
+                <CheckCircle className="h-4 w-4 mr-2" />
+                Subscribed!
+              </>
+            ) : (
+              'Subscribe'
+            )}
+          </Button>
         </div>
 
         {shouldShowNewsletterConsent(email) ? (

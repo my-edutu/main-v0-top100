@@ -87,7 +87,9 @@ describe("Project100 group choice", () => {
       order: vi.fn().mockReturnThis(),
       limit: vi.fn().mockResolvedValue({ data: [{ profiles: { full_name: "Ada Okafor" } }], error: null }),
     };
-    const from = vi.fn().mockReturnValue(query);
+    const contact = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({data:{whatsapp_url:"https://chat.whatsapp.com/testinvite123"},error:null}) };
+    const from = vi.fn((table:string) => table === "project100_group_contacts" ? contact : query);
     const db = {
       from,
       rpc: async () => ({
@@ -102,7 +104,10 @@ describe("Project100 group choice", () => {
 
     expect((await loadImpact(db, "member", ghana)).memberNames).toBeUndefined();
     expect(from).not.toHaveBeenCalled();
-    expect((await loadImpact(db, "member", lagos)).memberNames).toEqual(["Ada Okafor"]);
+    const ownGroup = await loadImpact(db, "member", lagos);
+    expect(ownGroup.memberNames).toEqual(["Ada Okafor"]);
+    expect(ownGroup.communityWhatsapp).toBe("https://chat.whatsapp.com/testinvite123");
+    expect(contact.eq).toHaveBeenCalledWith("group_id",lagos);
     expect(query.select).toHaveBeenCalledWith("profiles!inner(full_name)");
     expect(query.eq.mock.calls).toEqual([
       ["group_id", lagos],

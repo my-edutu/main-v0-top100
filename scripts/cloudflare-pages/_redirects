@@ -19,3 +19,4 @@
 /interviews/* https://top100afl.com/interviews/:splat 302
 /reports/* https://top100afl.com/reports/:splat 302
 /legal/* https://top100afl.com/legal/:splat 302
+/apply https://top100afl.com/apply 302

@@ -39,7 +39,7 @@ beforeEach(() => {
   mocks.insert.mockReturnValue({ select: () => ({ single: async () => ({ data: { expires_at: "2026-12-16" } }) }) });
 });
 
-it.each([false, true])("creates a single-use invitation for an eligible participant (guest=%s)", async guest => {
+it.each([false, true])("creates a reusable invitation for an eligible participant (guest=%s)", async guest => {
   if (guest) {
     mocks.rpc.mockResolvedValueOnce({ data: { id: actor } }).mockResolvedValueOnce({ data: true });
     mocks.profile.mockResolvedValue({ data: { id: actor, role: "guest", membership_status: "pending" } });
@@ -50,7 +50,7 @@ it.each([false, true])("creates a single-use invitation for an eligible particip
   const { code } = await result.json();
   expect(isProject100Token(code)).toBe(true);
   expect(mocks.insert).toHaveBeenCalledWith({
-    created_by: actor, label: "Member invitation", max_uses: 1, token_hash: project100TokenHash(code),
+    created_by: actor, label: "Member invitation", token_hash: project100TokenHash(code),
   });
 });
 

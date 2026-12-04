@@ -7,6 +7,7 @@ type EventCard = Pick<HomepageEvent, "id" | "title" | "country" | "tags" | "prog
   venue: string
   date: string
   when: string
+  completed?: boolean
   action?: { href: string; label: string }
 }
 
@@ -15,6 +16,7 @@ type ArchiveEntry = {
   title: string
   day: string
   reported?: boolean
+  completed?: boolean
   time?: string
   summary: string
   city?: string
@@ -22,36 +24,42 @@ type ArchiveEntry = {
   program: string
   tags: string[]
   cover: string
-  source: string
+  source?: string
 }
 
 const summit = "Africa Future Leaders Summit"
 const scholarship = "Project100 Scholarship"
 const education = "SDG 4 · Quality education"
 const linkedIn = "https://www.linkedin.com/posts/"
+export const summit2026Title = "Africa Future Leaders Summit 2026"
 const archive: ArchiveEntry[] = [
+  {
+    id: "africa-future-leaders-summit-2026", title: summit2026Title, day: "2026-11-30", completed: true,
+    summary: "The 2026 Africa Future Leaders Summit took place in Lagos, Nigeria.",
+    city: "Lagos", country: "Nigeria", program: summit, tags: ["Leadership", "Networking", "Innovation"], cover: "/afl-2026-brand-mark.png",
+  },
   {
     id: "afls-2025-virtual-opening", title: "Africa Future Leaders Summit 2025 opening session", day: "2025-08-08",
     summary: "Top100 and One Young World West and Central Africa announced the opening of the virtual summit on Zoom.",
-    country: "Africa-wide", program: summit, tags: ["Leadership"], cover: "/IMG_0673.jpg",
+    country: "Africa-wide", program: summit, tags: ["Leadership"], cover: "/programme/afls-2025/afls-2025-virtual-opening.webp",
     source: linkedIn + "top100africa_afls2025-top100africafutureleaders-leadershipmatters-activity-7352012956877881344-eB0D",
   },
   {
     id: "afls-2025-global-opportunities", title: "The Psychology of Winning Global Opportunities", day: "2025-08-15",
     summary: "Kaitochukwu Chukwudi spoke with summit participants about how to approach international opportunities.",
-    country: "Africa-wide", program: summit, tags: ["Career development"], cover: "/speakers/kaitochukwu chukwudi.jpeg",
+    country: "Africa-wide", program: summit, tags: ["Career development"], cover: "/programme/afls-2025/afls-2025-global-opportunities.webp",
     source: linkedIn + "top100africa_top100africafutureleaders-globalopportunities-activity-7362443207240040449-ydLr",
   },
   {
     id: "afls-2025-scholarships", title: "Mastering Scholarships and Fellowships", day: "2025-08-15",
     summary: "A virtual summit session with Samuel Olarewaju on finding scholarships and fellowships and preparing applications.",
-    country: "Africa-wide", program: summit, tags: ["Scholarships", education], cover: "/speakers/samuel olanrewaju.jpeg",
+    country: "Africa-wide", program: summit, tags: ["Scholarships", education], cover: "/programme/afls-2025/afls-2025-scholarships.webp",
     source: linkedIn + "top100africa_top100africafutureleaders2025-activity-7362036640023744512-fTQT",
   },
   {
     id: "afls-2025-global-recognition", title: "From Frustration to Global Recognition", day: "2025-08-17", time: "19:00–20:30 WAT",
     summary: "Top100 announced Damilola Babatunde as the keynote speaker for this session on leadership and peacebuilding.",
-    country: "Africa-wide", program: summit, tags: ["Leadership", "Peacebuilding"], cover: "/speakers/damilola babatunde.jpeg",
+    country: "Africa-wide", program: summit, tags: ["Leadership", "Peacebuilding"], cover: "/programme/afls-2025/afls-2025-global-recognition.webp",
     source: linkedIn + "top100africa_top100afl25-activity-7358923446715674625-ZEfp",
   },
   {
@@ -75,7 +83,7 @@ const archive: ArchiveEntry[] = [
   {
     id: "empowher-2026-onboarding", title: "EmpowHER onboarding for women in STEM", day: "2026-05-11", reported: true,
     summary: "SWIS Africa welcomed 44 Nigerian women to EmpowHER, a STEM programme delivered in partnership with Top100.",
-    city: "Nigeria", country: "Nigeria", program: "EmpowHER", tags: ["STEM", "SDG 5 · Gender equality"], cover: "/images/empowher-showcase.jpg",
+    city: "Nigeria", country: "Nigeria", program: "EmpowHER", tags: ["STEM", "SDG 5 · Gender equality"], cover: "/logos/swis-africa.png",
     source: linkedIn + "top100africa_swis-africa-launches-national-programme-to-activity-7459504042835210240-YFEY",
   },
   {
@@ -98,9 +106,10 @@ function archiveCard(entry: ArchiveEntry): EventCard {
   const place = [...new Set([entry.city || "Online", entry.country])].join(" · ")
   return {
     id: entry.id, title: entry.title, tags: entry.tags, country: entry.country, programme_label: entry.program,
-    featured_image_url: entry.cover, summary: entry.summary, place, venue: place, date,
+    featured_image_url: entry.cover, summary: entry.summary, place, venue: place, date: entry.completed ? "Held " + date : date,
+    completed: entry.completed,
     when: [date, entry.time].filter(Boolean).join(", "),
-    action: { href: entry.source, label: entry.source.startsWith("/") ? "Read the session report" : "View on LinkedIn" },
+    action: entry.source ? { href: entry.source, label: entry.source.startsWith("/") ? "Read the session report" : "View on LinkedIn" } : undefined,
   }
 }
 

@@ -673,7 +673,7 @@ function AdminEventsPageContent() {
             Review schedules and control publishing, visibility, and featured placement.
           </CardDescription>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="p-0 sm:p-0">
           {loading ? (
             <div className="flex min-h-64 flex-col items-center justify-center space-y-4 p-8 text-zinc-500">
               <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
@@ -769,7 +769,7 @@ function AdminEventsPageContent() {
                     header: 'Visibility',
                     cell: (event) => (
                       <Badge variant="outline" className="border-white/10 text-zinc-400">
-                        {event.visibility}
+                        {event.visibility === "awardee_only" ? "Awardees only" : event.visibility}
                       </Badge>
                     ),
                   },
@@ -843,7 +843,7 @@ function AdminEventsPageContent() {
                         <Badge variant="outline" className={event.status === "published" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-zinc-200 bg-zinc-50 text-zinc-600"}>
                           {event.status}
                         </Badge>
-                        <Badge variant="outline" className="border-zinc-200 bg-white text-zinc-600">{event.visibility}</Badge>
+                        <Badge variant="outline" className="border-zinc-200 bg-white text-zinc-600">{event.visibility === "awardee_only" ? "Awardees only" : event.visibility}</Badge>
                       </div>
                     </div>
 

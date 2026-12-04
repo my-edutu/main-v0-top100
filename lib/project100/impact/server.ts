@@ -133,7 +133,7 @@ export async function loadImpact(
     }),
   );
   if (!admin && groupId && view.membership?.group_id === groupId) {
-    const { data: peers, error: peersError } = await db
+    const [peersResult, contact] = await Promise.all([db
       .from("project100_support_memberships")
       .select("profiles!inner(full_name)")
       .eq("group_id", groupId)
@@ -141,8 +141,11 @@ export async function loadImpact(
       .eq("profiles.is_public", true)
       .eq("profiles.membership_status", "approved")
       .order("member_id")
-      .limit(100);
+      .limit(100), db.from("project100_group_contacts").select("whatsapp_url").eq("group_id",groupId).maybeSingle()]);
+    const { data: peers, error: peersError } = peersResult;
     checkDB(peersError);
+    checkDB(contact.error);
+    view.communityWhatsapp = contact.data?.whatsapp_url ?? null;
     view.memberNames = (
       (peers ?? []) as unknown as { profiles: { full_name: string | null } }[]
     ).flatMap(({ profiles }) => {

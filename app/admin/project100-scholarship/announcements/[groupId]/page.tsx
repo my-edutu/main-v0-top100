@@ -12,7 +12,7 @@ export default async function Project100AdminAnnouncements({ params }: {
   if (!announcementGroup.safeParse(groupId).success) notFound()
   return (
     <div className="p100 p100-admin space-y-5">
-      <PageHeader title="Community announcements" backHref="/admin/project100-scholarship" backLabel="Back to Project100" />
+      <PageHeader title="Community announcements" backHref={`/admin/project100-scholarship/communities/${groupId}`} backLabel="Back to community" />
       <Project100AnnouncementComposer key={groupId} groupId={groupId} showGroupName />
     </div>
   )

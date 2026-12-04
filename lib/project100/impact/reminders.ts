@@ -68,3 +68,21 @@ export function buildCommunityAnnouncement(input: {
   </div>`
   return { subject: input.subject, text, html }
 }
+
+export function buildCommunityWelcome(input: {
+  recipientName: string; groupId: string; groupName: string; siteUrl: string
+}): CommunityReminderMessage {
+  const url = new URL('/dashboard/me/project100-scholarship/groups/' + encodeURIComponent(input.groupId) + '/community', input.siteUrl).href
+  const subject = 'Welcome to ' + input.groupName.replace(/[\r\n]+/g, ' ')
+  const paragraphs = [
+    'Hi ' + (input.recipientName.trim().split(/\s+/)[0] || 'there') + ',',
+    'You’re now part of ' + input.groupName + ' on Project100.',
+    'Start with one person in your local community who needs help getting to school. Ask the family or school what would help most. You can sponsor school fees, buy books or contribute with your team.',
+    'Invite someone to join you. You can also post about the work on your impact profile. Ask permission before sharing a story and keep children’s names, photos and school details private.',
+  ]
+  return {
+    subject,
+    text: [...paragraphs, 'Open your community: ' + url].join('\n\n'),
+    html: paragraphs.map(line => '<p>' + escapeHtml(line) + '</p>').join('') + '<p><a href="' + escapeHtml(url) + '">Open your community</a></p>',
+  }
+}

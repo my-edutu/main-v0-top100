@@ -77,6 +77,7 @@ const fixtures = vi.hoisted(() => {
       awardee("Ngozi", false),
       { ...awardee("Musa", false), avatar_url: "https://supabase.top100afl.com/storage/v1/object/public/awardees/musa.webp" },
       awardee("Lebo", false),
+      { ...awardee("Private", true), is_public: false },
     ],
     posts: [post(1), post(2), post(3), post(4)],
   }
@@ -108,13 +109,11 @@ describe("Impact hub", () => {
     expect(metadata.alternates).toEqual({ canonical: `${SITE_URL}/impacts` })
   })
 
-  it("selects only leaders with public portraits and bounds every editorial feed", async () => {
+  it("includes all public awardees, with or without portraits, and bounds the editorial feeds", async () => {
     const data = await getImpactPageData()
 
-    expect(data.featuredAwardees.map(({ slug }) => slug)).toEqual([
-      "kwame",
-      "thandi",
-      "musa",
+    expect(data.spotlightAwardees.map(({ slug }) => slug)).toEqual([
+      "kwame", "zuri", "amina", "thandi", "ngozi", "musa", "lebo",
     ])
     expect(data.stories.map(({ slug }) => slug)).toEqual([
       "impact-story-1",
@@ -195,13 +194,13 @@ describe("Impact hub", () => {
     expect(markup).toMatch(/<video[^>]*muted=""[^>]*playsInline=""/i)
     expect(markup).not.toContain('src="/impact-hero.mp4"')
 
-    expect(markup).not.toContain('href="/awardees/amina"')
-    expect(markup).not.toContain('href="/awardees/zuri"')
+    expect(markup).not.toContain('href="/awardees/private"')
+    expect(markup).toContain('href="/awardees/zuri"')
 
     for (const { slug } of getFeaturedSpeakers()) {
       expect(markup).toContain(`href="/hall-of-fame/${slug}"`)
     }
-    for (const { slug, name } of data.featuredAwardees) {
+    for (const { slug, name } of data.spotlightAwardees) {
       expect(markup).toContain(`href="/awardees/${slug}"`)
       expect(markup).toContain(name)
     }
@@ -241,7 +240,7 @@ describe("Impact hub", () => {
     expect(markup).toContain('aria-label="Awardee portraits"')
     expect(markup).toContain("Faces of impact")
     expect(markup.indexOf('id="leaders"')).toBeLessThan(markup.indexOf('id="case-studies"'))
-    expect(markup).toContain('href="/awardees"')
+    expect(markup).toContain('href="/awardees?year=all"')
   })
 
   it("renders controlled empty states when awardees and stories are unavailable", async () => {
@@ -253,7 +252,7 @@ describe("Impact hub", () => {
 
       expect(markup).toContain("Awardee spotlights are currently unavailable.")
       expect(markup).toContain("No impact stories are published yet.")
-      expect(markup).toContain('href="/awardees"')
+      expect(markup).toContain('href="/awardees?year=all"')
       expect(markup).toContain('href="/blog"')
     } finally {
       fixtures.awardees.push(...savedAwardees)

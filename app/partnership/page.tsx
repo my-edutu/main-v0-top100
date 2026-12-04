@@ -1,9 +1,9 @@
 import Image from "@/components/safe-image"
 import type { Metadata } from "next"
-import { ArrowRight, Globe2, Quote } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 
+import ImpactBackgroundVideo from "@/app/components/ImpactBackgroundVideo"
 import { Button } from "@/components/ui/button"
-import LogoMarquee from "./LogoMarquee"
 
 import { ogMetadata } from "@/lib/og"
 import { pageOg } from "@/lib/og-pages"
@@ -42,37 +42,6 @@ const corePartners = [
     description:
       "Co-creating learning ecosystems with UNESCO to nurture problem-solvers tackling humanity's biggest challenges.",
   },
-]
-
-// Institutions our speakers, mentors, and awardees are affiliated with — directly or
-// indirectly. `logo` points to a brand mark in /public/logos; null falls back to an icon.
-const affiliatedInstitutions = [
-  { name: "World Bank", logo: "/logos/world-bank.png" },
-  { name: "Mastercard", logo: "/logos/mastercard.png" },
-  { name: "Nigeria LNG", logo: "/logos/nigeria-lng.jpg" },
-  { name: "TotalEnergies", logo: "/logos/totalenergies.png" },
-  { name: "UNESCO", logo: null },
-  { name: "African Development Bank", logo: "/logos/african-development-bank.png" },
-  { name: "African Union", logo: "/logos/african-union.png" },
-  { name: "United Nations", logo: "/logos/united-nations.png" },
-  { name: "Google", logo: "/logos/google.png" },
-  { name: "Microsoft", logo: "/logos/microsoft.png" },
-  { name: "Mastercard Foundation", logo: "/logos/mastercard-foundation.png" },
-  { name: "Bill & Melinda Gates Foundation", logo: "/logos/gates-foundation.png" },
-  { name: "UNICEF", logo: "/logos/unicef.png" },
-  { name: "World Health Organization", logo: "/logos/who.png" },
-  { name: "Andela", logo: "/logos/andela.png" },
-  { name: "Flutterwave", logo: "/logos/flutterwave.png" },
-  { name: "Paystack", logo: "/logos/paystack.png" },
-  { name: "MTN", logo: "/logos/mtn.png" },
-  { name: "Dangote Group", logo: "/logos/dangote.png" },
-  { name: "Access Bank", logo: "/logos/access-bank.png" },
-  { name: "GTBank", logo: "/logos/gtbank.png" },
-  { name: "KPMG", logo: "/logos/kpmg.png" },
-  { name: "Deloitte", logo: "/logos/deloitte.png" },
-  { name: "Shell", logo: "/logos/shell.png" },
-  { name: "Interswitch", logo: "/logos/interswitch.png" },
-  { name: "Jumia", logo: "/logos/jumia.png" },
 ]
 
 // Quotes gathered from partners at previous events.
@@ -117,50 +86,30 @@ export default function PartnershipPage() {
   return (
     <div className="bg-[linear-gradient(180deg,#ffffff_0%,#fffaf4_46%,#f7f3ec_100%)]">
       {/* ============================ HERO ============================ */}
-      <section className="px-3 pt-4 sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
-        <div className="container">
-          <div className="relative mx-auto overflow-hidden rounded-[24px] bg-[#05060f] sm:rounded-[32px]">
-            {/* Layered light-fan backdrop */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  "conic-gradient(from 200deg at 50% 118%, transparent 0deg, rgba(99,102,241,0.28) 20deg, transparent 32deg, rgba(168,85,247,0.3) 46deg, transparent 60deg, rgba(249,115,22,0.28) 74deg, transparent 88deg, rgba(168,85,247,0.24) 104deg, transparent 120deg, rgba(99,102,241,0.26) 138deg, transparent 160deg)",
-              }}
-            />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  "radial-gradient(120% 90% at 50% 120%, rgba(147,51,234,0.35) 0%, rgba(5,6,15,0) 55%), radial-gradient(90% 70% at 50% -10%, rgba(15,23,42,0.6) 0%, rgba(5,6,15,0) 60%)",
-              }}
-            />
-
-            <div className="relative z-10 flex min-h-0 flex-col items-center justify-center px-5 py-12 text-center sm:min-h-[500px] sm:px-8 sm:py-16 lg:min-h-[560px]">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.42em] text-[rgba(255,255,255,0.6)]">
-                Partnerships
-              </p>
-              <h1 className="mt-5 max-w-4xl text-balance text-[2.25rem] font-semibold leading-[1.06] tracking-tight text-[#fff] drop-shadow-[0_2px_20px_rgba(0,0,0,0.4)] sm:mt-6 sm:text-6xl sm:leading-tight lg:text-7xl">
-                Partner with Top100 on a shared mission.
-              </h1>
-              <p className="mt-5 max-w-2xl text-lg leading-7 text-[rgba(255,255,255,0.72)] sm:mt-6 sm:leading-8">
-                We identify, empower, and celebrate Africa&apos;s youth leaders. Bring your
-                brand, resources, or platform alongside an international network of young African leaders.
-              </p>
-              <div className="mt-7 sm:mt-9">
-                <Button
-                  asChild
-                  className="h-14 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-8 text-base text-[#fff] shadow-none hover:opacity-95"
-                >
-                  <a href={PARTNERSHIP_CONTACT_URL}>
-                    Contact us
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </a>
-                </Button>
-              </div>
-            </div>
+      <section className="relative isolate overflow-hidden bg-[#05060f]">
+        <ImpactBackgroundVideo showPlaybackControl={false} />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-black/65" />
+        <div className="relative flex min-h-0 flex-col items-center justify-center px-5 py-14 text-center sm:min-h-[500px] sm:px-8 sm:py-16 lg:min-h-[560px]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.42em] text-orange-100">
+            Partnerships
+          </p>
+          <h1 className="mt-5 max-w-4xl text-balance text-[2.25rem] font-semibold leading-[1.06] tracking-tight text-[#fff] drop-shadow-[0_2px_20px_rgba(0,0,0,0.4)] sm:mt-6 sm:text-6xl sm:leading-tight lg:text-7xl">
+            Partner with Top100 on a shared mission.
+          </h1>
+          <p className="mt-5 max-w-2xl text-lg leading-7 text-stone-100 sm:mt-6 sm:leading-8">
+            We identify, empower, and celebrate Africa&apos;s youth leaders. Bring your
+            brand, resources, or platform alongside an international network of young African leaders.
+          </p>
+          <div className="mt-7 sm:mt-9">
+            <Button
+              asChild
+              className="h-14 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-8 text-base text-[#fff] shadow-none hover:opacity-95"
+            >
+              <a href={PARTNERSHIP_CONTACT_URL}>
+                Contact us
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </a>
+            </Button>
           </div>
         </div>
       </section>
@@ -206,61 +155,40 @@ export default function PartnershipPage() {
         </div>
       </section>
 
-      {/* ======= AFFILIATED INSTITUTIONS (full-bleed logo wall) ======= */}
-      <section className="border-y border-orange-100 bg-[#faf6ef] py-12 sm:py-16">
-        <div className="container px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.34em] text-orange-700">
-              Global reach
-            </p>
-            <h2 className="mt-3 flex items-center justify-center gap-2.5 text-balance text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
-              <Globe2 className="h-7 w-7 shrink-0 text-orange-500 sm:h-8 sm:w-8" aria-hidden />
-              Our speakers are affiliated worldwide.
-            </h2>
-            <p className="mt-3 text-base leading-7 text-slate-600">
-              The voices on our stages come from more than 25 organizations shaping business,
-              policy, and innovation across the globe.
-            </p>
-          </div>
-        </div>
-
-        {/* Full-width marquee — intentionally outside the container */}
-        <div className="mt-9 space-y-3">
-          <LogoMarquee items={affiliatedInstitutions.slice(0, 13)} offset={0} />
-          <LogoMarquee items={affiliatedInstitutions.slice(13)} offset={2} />
-        </div>
-      </section>
-
       {/* ==================== PARTNER QUOTES ==================== */}
-      <section className="px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <div className="container space-y-8">
+      <section className="py-8 sm:py-12">
+        <div className="container space-y-4">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-[10px] font-semibold uppercase tracking-[0.34em] text-orange-700">
               In their words
             </p>
-            <h2 className="mt-3 text-balance text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
-              What our partners say after working with us.
+            <h2 id="partner-quotes-title" className="mt-2 text-balance text-2xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
+              What our partners say
             </h2>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div
+            role="region"
+            aria-labelledby="partner-quotes-title"
+            tabIndex={0}
+            className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 focus-visible:outline-2 focus-visible:outline-orange-700"
+          >
             {partnerQuotes.map((item) => (
               <figure
                 key={item.name}
-                className="flex flex-col rounded-[28px] border border-orange-100 bg-white p-7"
+                className="flex w-[85%] flex-none snap-start flex-col rounded-2xl border border-orange-100 bg-white p-4 sm:w-[46%] lg:w-[calc((100%-1.5rem)/3)]"
               >
-                <Quote className="h-8 w-8 text-orange-400" aria-hidden />
-                <blockquote className="mt-4 flex-1 text-[0.98rem] leading-8 text-slate-700">
+                <blockquote className="flex-1 text-sm leading-6 text-slate-700">
                   &ldquo;{item.quote}&rdquo;
                 </blockquote>
-                <figcaption className="mt-6 flex items-center gap-4 border-t border-orange-100 pt-5">
-                  <div className="flex h-12 w-16 shrink-0 items-center justify-center">
+                <figcaption className="mt-3 flex items-center gap-3 border-t border-orange-100 pt-3">
+                  <div className="flex h-8 w-11 shrink-0 items-center justify-center">
                     <Image
                       src={item.logo}
                       alt={item.alt}
                       width={72}
                       height={48}
-                      className="h-10 w-auto object-contain"
+                      className="max-h-8 w-auto max-w-full object-contain"
                     />
                   </div>
                   <div>
@@ -312,44 +240,40 @@ export default function PartnershipPage() {
       </section>
 
       {/* ==================== BOTTOM CTA ==================== */}
-      <section className="px-4 pb-16 sm:px-6 sm:pb-20 lg:px-8">
-        <div className="container">
-          <div className="relative overflow-hidden rounded-[32px] bg-[#05060f] px-6 py-14 text-center sm:px-10 sm:py-16">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  "radial-gradient(90% 120% at 50% -10%, rgba(249,115,22,0.28) 0%, rgba(5,6,15,0) 55%), radial-gradient(80% 120% at 50% 120%, rgba(147,51,234,0.28) 0%, rgba(5,6,15,0) 55%)",
-              }}
-            />
-            <div className="relative z-10 mx-auto max-w-2xl">
-              <h2 className="text-balance text-3xl font-semibold tracking-tight text-[#fff] sm:text-4xl lg:text-5xl">
-                Ready to build something lasting with us?
-              </h2>
-              <p className="mt-4 text-base leading-8 text-[rgba(255,255,255,0.72)] sm:text-lg">
-                Tell us how you&apos;d like to partner — sponsorship, mentorship, opportunities,
-                or platform. We&apos;ll take it from there.
-              </p>
-              <div className="mt-8 flex flex-wrap justify-center gap-3">
-                <Button
-                  asChild
-                  className="h-14 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-8 text-base text-[#fff] shadow-none hover:opacity-95"
-                >
-                  <a href={PARTNERSHIP_CONTACT_URL}>
-                    Contact us
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </a>
-                </Button>
-                <Button
-                  asChild
-                  variant="outline"
-                  className="h-14 rounded-full border-[rgba(255,255,255,0.25)] bg-[rgba(255,255,255,0.05)] px-8 text-base text-[#fff] hover:bg-[rgba(255,255,255,0.1)] hover:text-[#fff]"
-                >
-                  <a href={PARTNERSHIP_CONTACT_URL}>Email the team</a>
-                </Button>
-              </div>
-            </div>
+      <section className="relative overflow-hidden bg-[#05060f] px-6 py-14 text-center sm:px-10 sm:py-16">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(90% 120% at 50% -10%, rgba(249,115,22,0.28) 0%, rgba(5,6,15,0) 55%), radial-gradient(80% 120% at 50% 120%, rgba(147,51,234,0.28) 0%, rgba(5,6,15,0) 55%)",
+          }}
+        />
+        <div className="relative z-10 mx-auto max-w-2xl">
+          <h2 className="text-balance text-3xl font-semibold tracking-tight text-[#fff] sm:text-4xl lg:text-5xl">
+            Ready to build something lasting with us?
+          </h2>
+          <p className="mt-4 text-base leading-8 text-[rgba(255,255,255,0.72)] sm:text-lg">
+            Tell us how you&apos;d like to partner — sponsorship, mentorship, opportunities,
+            or platform. We&apos;ll take it from there.
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Button
+              asChild
+              className="h-14 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-8 text-base text-[#fff] shadow-none hover:opacity-95"
+            >
+              <a href={PARTNERSHIP_CONTACT_URL}>
+                Contact us
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </a>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              className="h-14 rounded-full border-[rgba(255,255,255,0.25)] bg-[rgba(255,255,255,0.05)] px-8 text-base text-[#fff] hover:bg-[rgba(255,255,255,0.1)] hover:text-[#fff]"
+            >
+              <a href={PARTNERSHIP_CONTACT_URL}>Email the team</a>
+            </Button>
           </div>
         </div>
       </section>

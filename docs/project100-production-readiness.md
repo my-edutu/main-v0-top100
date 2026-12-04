@@ -16,7 +16,7 @@ Reviewed 2 December 2026. Hold the public invitation and real-money launch. The 
 
 ## Participation and money checks
 
-- An admin issues or revokes an invitation. A new guest must verify their email and claim an available place before the invitation expires. Competing claims for the last place admitted one guest. Replaying the same verification link failed.
+- An admin issues or revokes an invitation. A reusable referral admits guests who verify their own email before the referral expires or is revoked. Database tests admitted 251 distinct guests on one link and rejected a replayed email verification.
 - The guest receives a separate, private Project100 identity. Account revocation blocked subsequent authenticated access and ballot participation. Ordinary group members can stand and vote in their own group. Only the elected leader can set its initial goal.
 - Candidate records and downloadable receipts are scoped to the submitting or paying member. Group-only updates require matching membership. A contribution receipt requires confirmed payment. Certificates follow separate service and campaign rules.
 - Local database tests exercised a referred guest’s donation, a retried reservation, duplicate settlement, a refund followed by a late success, and totals for other people and groups. Spending uses a group lock and available funds in the requested currency.

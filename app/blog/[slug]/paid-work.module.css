@@ -1,0 +1,12 @@
+.article { display: grid; gap: clamp(1.25rem, 4vw, 3rem); border-top: 4px solid #e85c19; padding-top: clamp(1.25rem, 4vw, 3rem); }
+.intro { align-self: center; }
+.label { margin-bottom: .85rem; color: #98410d; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.intro h1 { font-size: clamp(2.35rem, 5.3vw, 4.5rem); line-height: 1.02; letter-spacing: -.055em; }
+.deck { max-width: 45ch; margin: 1rem 0; color: #464640; font-size: 1.1rem; line-height: 1.5; }
+.cover { position: relative; overflow: hidden; aspect-ratio: 4 / 3; }
+.body { width: min(100%, 66ch); margin: 0 auto; grid-column: 1 / -1; }
+.body h2 { margin-top: 2rem; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 600; line-height: 1.16; color: #26251f; }
+@media (min-width: 800px) {
+  .article { grid-template-columns: 1.1fr 1fr; }
+  .cover { align-self: stretch; aspect-ratio: auto; min-height: 22rem; }
+}

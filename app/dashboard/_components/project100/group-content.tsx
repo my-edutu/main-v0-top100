@@ -7,7 +7,7 @@ import type { ImpactGroup, ImpactView } from "@/lib/project100/impact/types";
 import { impactRequest } from "./shared";
 import { UpdateComposer } from "./update-composer";
 
-type GroupPanel = "plan" | "supporters" | "updates";
+type GroupPanel = "plan" | "projects" | "deliveries" | "supporters" | "updates";
 
 export function GroupContent({
   view,
@@ -76,7 +76,7 @@ export function GroupContent({
         className="p100-tab-content"
         tabIndex={panel ? undefined : 0}
       >
-        {tab === "plan" && (
+        {(tab === "plan" || tab === "projects") && (
           <>
             {!panel && <div className="p100-section-intro">
               <div>
@@ -114,6 +114,10 @@ export function GroupContent({
                 </article>
               ))
             )}
+          </>
+        )}
+        {(tab === "plan" || tab === "deliveries") && (
+          <>
             <div className="p100-section-intro">
               <div>
                 <h3>{t("Delivery record")}</h3>

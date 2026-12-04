@@ -87,8 +87,8 @@ export function MemberInvite({ preview }: { preview?: boolean }) {
       <a className="p100-back" href={`mailto:?subject=${encodeURIComponent(t("Project100 Scholarship"))}&body=${encodeURIComponent(manual)}`}>{t("Share by email")}</a>
     </>}
     {invite && <>
-      <small>{t("One guest · Expires {date}", { date: date(invite.expiresAt) })}</small>
-      <button className="p100-back" disabled={busy} onClick={() => { setInvite(null); setManual(""); setFeedback("Copy or share to invite another person."); }}>
+      <small>{t("Unlimited guests · Expires {date}", { date: date(invite.expiresAt) })}</small>
+      <button className="p100-back" disabled={busy} onClick={() => { setInvite(null); setManual(""); setFeedback("Copy or share to create another link."); }}>
         {t("Create another invite")}
       </button>
     </>}

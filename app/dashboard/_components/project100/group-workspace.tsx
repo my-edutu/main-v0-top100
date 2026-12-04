@@ -19,6 +19,8 @@ import { Project100CommunityTools } from "./community-tools";
 import { ContributionForm } from "./contribution-form";
 import { CommunityActivity, CommunityFunding, CommunityJoinWelcome, CommunityPeople, CommunityShortcut } from "./group-community";
 import { MyImpactProfile } from "./my-impact-profile";
+import { CommunityOutreach } from "./community-outreach";
+import { WithdrawalPanel } from "./withdrawals";
 import { MemberInvite } from "./member-invite";
 import { GroupContent } from "./group-content";
 import { Project100JourneyPhotos } from "./journey-photos";
@@ -104,6 +106,7 @@ export function Project100GroupWorkspace({ screen, group, view, memberId, reload
     );
     return (
       <div className="p100-overview">
+        {isOwnGroup && group.active && <CommunityOutreach key={memberId+group.id} memberId={memberId} groupId={group.id} groupPath={groupPath} groupName={location} />}
         {landmark ? (
           <header className="p100-landmark-card">
             <div className="p100-landmark-hero" data-landmark={landmark.key}>
@@ -207,6 +210,7 @@ export function Project100GroupWorkspace({ screen, group, view, memberId, reload
           <h2 id="p100-confirmed-contributions">{t("Confirmed contributions")}</h2>
           <GroupContent view={view} group={group} panel="supporters" reload={reload} />
         </section>
+        {!view.checkoutPreview && <WithdrawalPanel key={group.id} groupId={group.id} />}
         <HomeCard href={`${groupPath}/history`} title={t("Your contribution history")}
           summary={t("View your receipts and private records.")} />
       </>
@@ -225,6 +229,8 @@ export function Project100GroupWorkspace({ screen, group, view, memberId, reload
       <div className="p100-community-overview">
         {isOwnGroup && (
           <>
+            {!showJoinWelcome && group.active && <CommunityOutreach key={memberId+group.id} memberId={memberId} groupId={group.id} groupPath={groupPath} groupName={location} />}
+            {view.communityWhatsapp && <a className="p100-secondary" href={view.communityWhatsapp} target="_blank" rel="noreferrer">{t("Join the community WhatsApp group")}</a>}
             {showJoinWelcome && <CommunityJoinWelcome groupPath={groupPath} location={location} />}
             <CommunityPeople group={group} groupPath={groupPath} names={view.memberNames ?? []} overview />
           </>

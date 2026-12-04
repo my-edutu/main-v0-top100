@@ -5,8 +5,8 @@ import { rejectCrossOriginMutation } from "@/lib/security/same-origin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { newProject100Token, project100PrivateHeaders, project100TokenHash } from "@/lib/project100/guest-server";
 
-const fields = "id,label,created_at,expires_at,max_uses,use_count,revoked_at";
-const createReferral = z.strictObject({ label: z.string().trim().min(1).max(100), maxUses: z.number().int().min(1).max(250) });
+const fields = "id,label,created_at,expires_at,use_count,revoked_at";
+const createReferral = z.object({ label: z.string().trim().min(1).max(100) });
 const revokeAccess = z.union([
   z.strictObject({ id: z.uuid() }),
   z.strictObject({ guestEmail: z.string().trim().toLowerCase().email().max(254) }),
@@ -27,10 +27,10 @@ export async function POST(request: NextRequest) {
   const auth = await requireAdmin(request);
   if ("error" in auth) return auth.error;
   const parsed = createReferral.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return respond({ message: "Enter a label and a usage limit from 1 to 250." }, 400);
+  if (!parsed.success) return respond({ message: "Enter a link label of up to 100 characters." }, 400);
   const code = newProject100Token();
   const { data, error } = await createAdminClient().from("project100_referral_codes").insert({
-    label: parsed.data.label, max_uses: parsed.data.maxUses, token_hash: project100TokenHash(code), created_by: auth.user.id,
+    label: parsed.data.label, token_hash: project100TokenHash(code), created_by: auth.user.id,
   }).select(fields).single();
   return error ? respond({ message: "Could not create the referral link. Try again." }, 503) : respond({ referral: data, code }, 201);
 }

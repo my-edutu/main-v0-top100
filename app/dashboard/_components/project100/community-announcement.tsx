@@ -11,7 +11,7 @@ import { impactRequest } from './shared'
 type Overview = { audience: AnnouncementAudience; history: AnnouncementHistory[] }
 type Announcement = ReturnType<typeof announcementInput.parse>
 
-export function Project100AnnouncementComposer({ groupId, showGroupName = false }: { groupId: string; showGroupName?: boolean }) {
+export function Project100AnnouncementComposer({ groupId, showGroupName = false, initialSubject, initialMessage }: { groupId: string; showGroupName?: boolean; initialSubject?: string; initialMessage?: string }) {
   const { t, date, language, number } = useProject100Locale();
 
   function formatCounts(counts: AnnouncementResult, preview = false) {
@@ -102,8 +102,8 @@ export function Project100AnnouncementComposer({ groupId, showGroupName = false 
       <h2 id="p100-compose-heading">{t("Write an announcement")}</h2>
       {showGroupName && audience && <p className="p100-muted">{audience.groupName}</p>}
       <form ref={form} className="p100-announcement-form" hidden={step !== null} onSubmit={review}>
-        <label>{t("Subject")}<input name="subject" required maxLength={120} disabled={busy} /></label>
-        <label>{t("Message")}<textarea name="message" required maxLength={2000} rows={5} disabled={busy} /></label>
+        <label>{t("Subject")}<input defaultValue={initialSubject} name="subject" required maxLength={120} disabled={busy} /></label>
+        <label>{t("Message")}<textarea defaultValue={initialMessage} name="message" required maxLength={2000} rows={5} disabled={busy} /></label>
         <fieldset className="p100-reminder-channels">
           <legend>{t("Delivery channels")}</legend>
           <label className="p100-checkbox">
