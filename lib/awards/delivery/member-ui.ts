@@ -22,6 +22,36 @@ export function canResumeDelivery(delivery: Pick<DeliveryOrderView, 'status'> | 
   return delivery?.status === 'open'
 }
 
+const LOCKED_DELIVERY_STATUSES: DeliveryOrderView['status'][] = [
+  'creating', 'open', 'paid', 'booking', 'dispatched', 'needs_review',
+]
+
+/** A quote handoff must never replace an order whose payment or shipment is active. */
+export function isLockedDelivery(delivery: Pick<DeliveryOrderView, 'status'> | null) {
+  return Boolean(delivery && LOCKED_DELIVERY_STATUSES.includes(delivery.status))
+}
+
+/**
+ * A preview handoff represents a fresh member intent. While an old row is
+ * still editable, require that intent to be quoted before exposing its pay
+ * action. The member can explicitly choose the old quote in the page UI.
+ */
+export function shouldRequireFreshDeliveryQuote(
+  delivery: Pick<DeliveryOrderView, 'status' | 'expiresAt'> | null,
+  hasHandoffDraft: boolean,
+  now = Date.now(),
+) {
+  return Boolean(hasHandoffDraft && delivery && canEditDelivery(delivery, now))
+}
+
+/** Legacy combined-payment delivery is terminal for this member-facing flow. */
+export function shouldDiscardDeliveryHandoff(
+  delivery: Pick<DeliveryOrderView, 'status'> | null,
+  hasIncludedDelivery: boolean,
+) {
+  return isLockedDelivery(delivery) || (hasIncludedDelivery && !delivery)
+}
+
 function nullableText(value: unknown, maxLength: number) {
   if (typeof value !== 'string') return null
   const result = value.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, maxLength)

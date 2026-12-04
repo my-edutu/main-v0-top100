@@ -23,6 +23,22 @@ const headers = { host: 'localhost:3025', cookie: `${DEV_DASHBOARD_COOKIE}=${DEV
 const destination = { addressLine1: '12 Test Street', state: 'Lagos', city: 'Ikeja', country: 'Nigeria' }
 
 describe('local delivery price preview', () => {
+  it('lets a paid demo awardee review and reopen a delivery quote after continuing from the estimate', async () => {
+    const store = createDemoDashboardStore()
+    const call = (body?: object) => handleDemoMemberRequest(new NextRequest('http://localhost:3025/api/member/award/delivery', {
+      method: body ? 'POST' : 'GET', headers, ...(body ? { body: JSON.stringify(body) } : {}),
+    }), ['award', 'delivery'], store, 'development')
+    const details = { ...destination, recipientName: 'Demo recipient', phone: '+2348031234567' }
+    expect((await call(details)).ok).toBe(false)
+    store.awardPayment.status = 'paid'
+    expect(await (await call()).json()).toMatchObject({ delivery: null, checkoutInAppUnavailable: true })
+    const response = await call(details)
+    expect(response.status).toBe(200)
+    const { delivery } = await response.json()
+    expect(delivery).toMatchObject({ ...details, status: 'quoted', amountMinor: 950000, waybill: null })
+    expect(await (await call()).json()).toMatchObject({ delivery })
+    expect(live.quote).not.toHaveBeenCalled()
+  })
   it('uses the live member delivery price when enabled locally, with no sample fallback or order mutation', async () => {
     vi.stubEnv('DEV_DASHBOARD_LIVE_DELIVERY_QUOTES', 'true')
     const store = createDemoDashboardStore()

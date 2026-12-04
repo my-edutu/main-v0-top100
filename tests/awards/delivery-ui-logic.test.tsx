@@ -15,6 +15,8 @@ import {
   parseIncludedDelivery,
   shouldReconcileDeliveryReturn,
   shouldShowIncludedDelivery,
+  shouldDiscardDeliveryHandoff,
+  shouldRequireFreshDeliveryQuote,
 } from '@/lib/awards/delivery/member-ui'
 import { deliveryRecoveryWaybill, deliveryReviewReason } from '@/lib/awards/delivery/admin-ui'
 import { DeliveryCostChecker } from '@/app/dashboard/_components/delivery-cost-checker'
@@ -28,6 +30,17 @@ function delivery(status: 'quoted' | 'open' | 'paid' | 'booking' | 'needs_review
 }
 
 describe('separate award delivery UI rules', () => {
+  it('re-quotes a changed destination while protecting active payments and existing shipments', () => {
+    expect(shouldRequireFreshDeliveryQuote(delivery('quoted'), true, now)).toBe(true)
+    expect(shouldRequireFreshDeliveryQuote(delivery('expired'), true, now)).toBe(true)
+    expect(shouldRequireFreshDeliveryQuote(delivery('quoted'), false, now)).toBe(false)
+    for (const status of ['open', 'creating', 'paid', 'booking', 'dispatched', 'needs_review'] as const) {
+      const order = { status, expiresAt: '2026-11-01T13:00:00.000Z' }
+      expect(shouldDiscardDeliveryHandoff(order, false)).toBe(true)
+      expect(shouldRequireFreshDeliveryQuote(order, true, now)).toBe(false)
+    }
+    expect(shouldDiscardDeliveryHandoff(null, true)).toBe(true)
+  })
   it('offers a manual request for destinations abroad and keeps Nigerian quotes available', () => {
     const international = renderToStaticMarkup(<DeliveryCostChecker
       initialDraft={{ country: 'Kenya' }}

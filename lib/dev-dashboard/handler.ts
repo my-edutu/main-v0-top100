@@ -10,7 +10,7 @@ import { isProject100Language } from '@/lib/project100/locale'
 import { androidCheckoutRejection, isAndroidPlayRequest } from '@/lib/play-distribution'
 import { memberAssistanceAction } from '@/lib/awards/delivery/assistance'
 import { deliveryContactSchema } from '@/lib/awards/delivery/schema'
-import { deliveryPreviewSchema } from '@/lib/awards/delivery-preview'
+import { deliveryPreviewSchema, type DeliveryPreviewQuote } from '@/lib/awards/delivery-preview'
 import { getLiveDeliveryPreview, getLiveDeliveryCentres } from '@/lib/awards/delivery-preview-server'
 import { checkRateLimit, createRateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { deliveryLocationQuery } from '@/lib/awards/delivery-locations'
@@ -595,28 +595,45 @@ async function routeAward(request: NextRequest, path: string[], store: DemoDashb
       return json({ message: 'City suggestions are unavailable. Enter your city manually.' }, 503)
     }
   }
-  if (path[1] === 'delivery-quote' && path.length === 2 && request.method === 'POST') {
-    const { contact, ...address } = await readBody(request) ?? {}
-    const recipient = deliveryContactSchema.optional().safeParse(contact)
+  const saveQuote = path.length === 2 && path[1] === 'delivery'
+  if (saveQuote && request.method === 'GET') return json({ delivery: store.deliveryQuote ?? null, checkoutInAppUnavailable: true })
+  if ((saveQuote || (path.length === 2 && path[1] === 'delivery-quote')) && request.method === 'POST') {
+    if (saveQuote && store.awardPayment.status !== 'paid') return json({ message: 'Confirm your award payment before arranging delivery.' }, 409)
+    const payload = await readBody(request) ?? {}
+    const { contact, ...previewAddress } = payload
+    const { recipientName, phone, ...orderAddress } = payload
+    const recipient = saveQuote ? deliveryContactSchema.safeParse({ recipientName, phone }) : deliveryContactSchema.optional().safeParse(contact)
     if (!recipient.success) return json({ message: 'Check the recipient and phone.' }, 400)
-    const parsed = deliveryPreviewSchema.safeParse(address)
+    const parsed = deliveryPreviewSchema.safeParse(saveQuote ? orderAddress : previewAddress)
     if (!parsed.success) return json({ message: parsed.error.issues[0]?.message ?? 'Check your delivery details.' }, 400)
     const details = parsed.data
+    if (saveQuote && details.countryCode !== 'NG') return json({ message: 'Submit an international delivery request.' }, 400)
+    let quote: DeliveryPreviewQuote
     if (process.env.DEV_DASHBOARD_LIVE_DELIVERY_QUOTES === 'true') {
       const rate = await checkRateLimit({ ...RATE_LIMITS.QUERY, identifier: 'dev-dashboard:live-delivery' })
       if (!rate.success) return createRateLimitResponse(rate, 'Too many quote requests. Please wait a moment.')
       const result = await getLiveDeliveryPreview(details, recipient.data && { ...recipient.data, email: store.profile.email })
-      return result.ok ? json({ quote: result.quote }) : json({ message: result.message, code: result.code }, result.status)
+      if (!result.ok) return json({ message: result.message, code: result.code }, result.status)
+      quote = result.quote
+    } else {
+      if (details.deliveryMode === 'service_centre' && details.serviceCentreId !== 9001)
+        return json({ message: 'Choose the sample GIG centre for this preview.' }, 400)
+      quote = {
+        amountMinor: details.countryCode !== 'NG' ? 9_200_000 : details.deliveryMode === 'home' ? DEMO_HOME_DELIVERY_PRICE_KOBO : 700_000,
+        currency: 'NGN', deliveryMode: details.deliveryMode, sample: true,
+        ...(details.countryCode !== 'NG' ? { international: true } : {}),
+        destination: details.deliveryMode === 'service_centre' ? `Sample GIG collection centre, ${details.state}` : [details.addressLine1, details.city, details.state, details.country].filter(Boolean).join(', '),
+      }
     }
-    if (details.deliveryMode === 'service_centre' && details.serviceCentreId !== 9001)
-      return json({ message: 'Choose the sample GIG centre for this preview.' }, 400)
-    // Deterministic, explicitly labelled demo data. No provider or order mutation.
-    return json({ quote: {
-      amountMinor: details.countryCode !== 'NG' ? 9_200_000 : details.deliveryMode === 'home' ? DEMO_HOME_DELIVERY_PRICE_KOBO : 700_000,
-      currency: 'NGN', deliveryMode: details.deliveryMode, sample: true,
-      ...(details.countryCode !== 'NG' ? { international: true } : {}),
-      destination: [details.addressLine1, details.city, details.state, details.country].filter(Boolean).join(', '),
-    } })
+    if (!saveQuote || !recipient.data) return json({ quote })
+    store.deliveryQuote = {
+      ...details, ...recipient.data, id: crypto.randomUUID(), status: 'quoted',
+      country: details.country, currency: quote.currency, amountMinor: quote.amountMinor,
+      destination: quote.destination ?? '', courierName: quote.sample ? 'Sample delivery quote' : quote.courierName,
+      deliveryEta: quote.deliveryEta, expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+      waybill: null, paidAt: null, trackingUrl: null,
+    }
+    return json({ delivery: store.deliveryQuote, quote })
   }
   if (path[1] === 'service-centres' && path.length === 2 && request.method === 'GET') {
     const params = requestUrl(request).searchParams

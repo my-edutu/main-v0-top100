@@ -10,6 +10,7 @@ import { festivalDispatchSchema, festivalRsvpSchema, type FestivalDispatch, type
 import { INTERNATIONAL_DISPATCH_PATH, internationalDispatchCountry, internationalDispatchSchema } from '@/lib/festival/international-dispatch'
 import { IWO_DISPATCH_PATH, IWO_DISPATCH_TYPE } from '@/lib/festival/iwo-dispatch'
 import { DeliveryCostChecker, type DeliveryQuoteDraft } from '../_components/delivery-cost-checker'
+import { ContinueToAwardDelivery } from '../_components/continue-to-award-delivery'
 import { DeliveryCountry } from '../_components/delivery-country'
 import { RouteSection } from '../_components/route-section'
 import { useDashboardMember } from '../_providers/dashboard-member'
@@ -161,7 +162,7 @@ export function FestivalResponseForm({ mode, initialCountry }: { mode: 'rsvp' | 
               if (quote && !quote.international) {
                 return (
                   <div className="space-y-1.5">
-                    <Link href="/dashboard/me/award/delivery" className="font-medium underline underline-offset-4">Continue to award delivery</Link>
+                    <ContinueToAwardDelivery draft={draft} />
                     <p className="text-xs leading-5 text-emerald-950">You can arrange delivery once your award payment is confirmed.</p>
                   </div>
                 )

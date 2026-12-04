@@ -9,6 +9,7 @@ import type { DeliveryMode } from '@/lib/courier/types'
 import { deliveryCountry, type DeliveryPreviewQuote } from '@/lib/awards/delivery-preview'
 import { isIwoDelivery } from '@/lib/festival/iwo-dispatch'
 import { DeliveryAssistance } from './delivery-assistance'
+import { ContinueToAwardDelivery } from './continue-to-award-delivery'
 import { DeliveryPinPicker, distanceKm, type DeliveryPin } from './delivery-pin'
 import { DeliveryCountry } from './delivery-country'
 import { DeliveryCityInput } from './delivery-city-input'
@@ -45,6 +46,11 @@ export type DeliveryQuoteDraft = {
   state: string
   postalCode: string
   serviceCentreId?: number
+  serviceCentre?: ServiceCentre
+  provider?: 'shipbubble'
+  pin?: DeliveryPin
+  recipientName?: string
+  phone?: string
 }
 
 type DeliveryQuoteFields =
@@ -98,7 +104,7 @@ export function DeliveryCostChecker({
   title?: string
   description?: string
   /** Restore a previously saved destination when the member edits a quote. */
-  initialDraft?: Partial<DeliveryQuoteDraft> & { serviceCentre?: ServiceCentre }
+  initialDraft?: Partial<DeliveryQuoteDraft>
 }) {
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>(initialDraft?.deliveryMode ?? 'home')
   const [country, setCountry] = useState(initialDraft?.country ?? 'Nigeria')
@@ -115,10 +121,9 @@ export function DeliveryCostChecker({
   const [centreError, setCentreError] = useState('')
   const [quote, setQuote] = useState<DeliveryPreviewQuote | null>(null)
   const [assisted, setAssisted] = useState(false)
-  const [alternate, setAlternate] = useState(false)
-  const [contactName, setContactName] = useState(recipientName ?? '')
-  const [contactPhone, setContactPhone] = useState('')
-  const [locationPin, setLocationPin] = useState<{ key: string; point: DeliveryPin } | null>(null)
+  const [alternate, setAlternate] = useState(initialDraft?.provider === 'shipbubble')
+  const [contactName, setContactName] = useState(initialDraft?.recipientName ?? recipientName ?? '')
+  const [contactPhone, setContactPhone] = useState(initialDraft?.phone ?? '')
   const [carrierUnavailable, setCarrierUnavailable] = useState(false)
   const [manualIwo, setManualIwo] = useState(false)
   const [error, setError] = useState('')
@@ -126,7 +131,9 @@ export function DeliveryCostChecker({
   const [locationData, setLocationData] = useState<{ countryCode: string; options: DeliveryLocationOptions } | null>(null)
   const [locationError, setLocationError] = useState<{ countryCode: string; message: string } | null>(null)
   const busy = useRef(false)
-  const quoteRef = useRef<HTMLDivElement>(null)
+  const quoteRef = useRef<HTMLHeadingElement>(null)
+  const formTitleRef = useRef<HTMLHeadingElement>(null)
+  const editingQuote = useRef(false)
   const selectedCountry = nigeriaOnly ? 'Nigeria' : country
   const countryCode = deliveryCountry(selectedCountry)?.code ?? 'NG'
   const domestic = countryCode === 'NG'
@@ -137,15 +144,19 @@ export function DeliveryCostChecker({
   const regions = domestic ? nigeriaStates.map(item => ({ name: item.name, code: item.code })) : options?.regions ?? []
   const selectedRegion = regions.find(region => region.name === state)
   const quoteUnavailable = !domestic && !!options?.quoteCountries && !options.quoteCountries.includes(countryCode)
-  const draft: DeliveryQuoteDraft = {
-    deliveryMode, country: selectedCountry, countryCode, provinceCode, addressLine1, addressLine2, city, state, postalCode,
-    ...(deliveryMode === 'service_centre' ? { serviceCentreId: Number(serviceCentreId) } : {}),
-  }
-
   const pinKey = JSON.stringify([deliveryMode, countryCode, state, city, addressLine1, addressLine2, postalCode])
+  const [locationPin, setLocationPin] = useState<{ key: string; point: DeliveryPin } | null>(() =>
+    initialDraft?.pin ? { key: pinKey, point: initialDraft.pin } : null)
   const pin = locationPin?.key === pinKey ? locationPin.point : null
   const allowAlternate = domestic && deliveryMode === 'home' && options?.alternateDoorstep
   const preview = quoteEndpoint === '/api/member/award/delivery-quote'
+  const selectedCentre = centres.find(centre => String(centre.id) === serviceCentreId)
+  const draft: DeliveryQuoteDraft = {
+    deliveryMode, country: selectedCountry, countryCode, provinceCode, addressLine1, addressLine2, city, state, postalCode,
+    ...(deliveryMode === 'service_centre' && selectedCentre ? { serviceCentreId: selectedCentre.id, serviceCentre: selectedCentre } : {}),
+    ...(deliveryMode === 'home' && pin ? { pin } : {}),
+    ...(allowAlternate && alternate ? { provider: 'shipbubble', recipientName: contactName, phone: contactPhone } : {}),
+  }
   const orderedCentres = centres.map(centre => ({ centre, km: pin ? distanceKm(pin, centre.latitude, centre.longitude) : Infinity }))
   if (pin) orderedCentres.sort((a, b) => a.km - b.km)
   const changePin = (point: DeliveryPin | null) => {
@@ -164,12 +175,11 @@ export function DeliveryCostChecker({
   }, [countryCode, manualInternational])
 
   useEffect(() => {
-    if (!quote) return
-    quoteRef.current?.focus({ preventScroll: true })
-    quoteRef.current?.scrollIntoView({
-      block: 'center',
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-    })
+    const heading = quote ? quoteRef.current : editingQuote.current ? formTitleRef.current : null
+    if (!heading) return
+    editingQuote.current = false
+    heading.focus({ preventScroll: true })
+    heading.scrollIntoView({ block: 'start', behavior: 'instant' })
   }, [quote])
 
   function resetCentres() {
@@ -260,7 +270,6 @@ export function DeliveryCostChecker({
   }
 
   const fieldClass = 'min-h-12 w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 text-base text-[#171412] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
-  const selectedCentre = centres.find((centre) => String(centre.id) === serviceCentreId)
   const actionClass = 'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#ffdf45] px-5 text-sm font-medium text-[#171412] transition hover:bg-[#ffd62b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto'
   const secondaryActionClass = 'inline-flex min-h-11 items-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2 text-left text-sm font-medium text-stone-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 disabled:opacity-50'
   const noCentres = centresLoaded && !centreError && centres.length === 0
@@ -274,6 +283,30 @@ export function DeliveryCostChecker({
     return <DeliveryAssistance draft={draft} recipientName={String(fields?.recipientName || recipientName || contactName)} phone={String(fields?.phone || contactPhone)} onBack={() => setAssisted(false)} />
   }
   if (manualIwo) return <IwoDispatchRequest address={[addressLine1, addressLine2].filter(Boolean).join(', ')} postalCode={postalCode} onBack={() => setManualIwo(false)} />
+
+  if (quote) {
+    return (
+      <section className="delivery-cost-checker max-w-xl space-y-6 py-2">
+        <header>
+          <h2 ref={quoteRef} tabIndex={-1} className="scroll-mt-24 text-2xl font-semibold tracking-tight">Delivery estimate</h2>
+        </header>
+        <div className="space-y-4 rounded-2xl bg-emerald-50 p-5 text-emerald-950">
+          <div>
+            <p className="text-sm font-medium">{quote.sample ? 'Sample delivery estimate' : quote.international ? 'International delivery estimate' : (quote.courierName || 'GIG') + ' delivery quote'}</p>
+            <p className="mt-1 text-4xl font-semibold tabular-nums tracking-tight">{quote.international && <span className="text-base">From </span>}{money(quote.amountMinor, quote.currency)}</p>
+          </div>
+          <dl className="space-y-3 text-sm">
+            <div><dt className="text-emerald-800">Delivery method</dt><dd className="font-medium">{quote.deliveryMode === 'home' ? 'Home delivery' : 'Collection from a GIG centre'}</dd></div>
+            {(quote.destination || selectedCentre) && <div><dt className="text-emerald-800">Destination</dt><dd className="break-words font-medium">{quote.destination || selectedCentre?.name}</dd></div>}
+            {quote.deliveryEta && <div><dt className="text-emerald-800">Estimated arrival</dt><dd>{quote.deliveryEta}</dd></div>}
+          </dl>
+        </div>
+        {quote.international && <p className="text-sm text-stone-600">The final shipping price depends on packaging.</p>}
+        {renderQuoteNextStep ? renderQuoteNextStep(draft, quote) : preview && domestic ? <ContinueToAwardDelivery draft={draft} /> : null}
+        <button type="button" className="block min-h-11 text-sm font-medium underline underline-offset-4" onClick={() => { editingQuote.current = true; setQuote(null) }}>Edit delivery details</button>
+      </section>
+    )
+  }
 
   return (
     <section className="delivery-cost-checker min-w-0 max-w-2xl space-y-6">
@@ -302,7 +335,7 @@ export function DeliveryCostChecker({
           )}
           <div className="min-w-0">
             <p className="text-xs font-medium uppercase tracking-[0.16em] text-orange-700">{eyebrow}</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#171412] sm:text-3xl">{title}</h2>
+            <h2 ref={formTitleRef} tabIndex={-1} className="mt-2 scroll-mt-24 text-2xl font-semibold tracking-tight text-[#171412] sm:text-3xl">{title}</h2>
             <p className="delivery-cost-description">
               {description}
             </p>
@@ -487,16 +520,6 @@ export function DeliveryCostChecker({
         </form>
         {domestic && <button type="button" disabled={loading || centresLoading} className={secondaryActionClass + ' mt-4'} onClick={() => setAssisted(true)}>Ask Top100 to arrange delivery or view my request</button>}
       </div>
-
-      {quote ? <div ref={quoteRef} tabIndex={-1} role="status" aria-label="Delivery estimate" className="delivery-cost-result rounded-[22px] border border-emerald-200 bg-emerald-50 p-5 sm:p-7">
-        <p className="text-sm font-medium text-emerald-900">{quote.sample ? 'Sample delivery estimate · Local preview' : quote.international ? 'International delivery estimate' : quote.courierName ? quote.courierName + ' delivery quote' : 'Live GIG delivery quote'}</p>
-        <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-[#171412]">{quote.international && <span className="text-base font-normal">From </span>}{money(quote.amountMinor, quote.currency)}</p>
-        <p className="mt-2 text-sm text-emerald-950">{quote.international ? 'International home delivery' : quote.deliveryMode === 'home' ? 'Home delivery' : 'Collection from a GIG centre'}</p>
-        {quote.deliveryEta && <p className="mt-2 text-sm">Estimated delivery · {quote.deliveryEta}</p>}
-        {quote.destination ? <p className="mt-3 break-words text-sm leading-6 text-emerald-950">Quoted to: {quote.destination}</p> : null}
-        <p className="mt-3 text-xs leading-5 text-emerald-900">{quote.sample ? 'This sample price demonstrates the flow. It is not a live carrier rate.' : quote.international ? 'Lowest available carrier quote for your physical award. Final packaging can change the price.' : 'This is the current shipping price for your physical award.'} No payment has been taken.</p>
-        {renderQuoteNextStep && <div className="mt-4">{renderQuoteNextStep(draft, quote)}</div>}
-      </div> : null}
     </section>
   )
 }

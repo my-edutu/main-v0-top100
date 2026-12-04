@@ -2,6 +2,7 @@
 
 import Image from '@/components/safe-image'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import dynamic from 'next/dynamic'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   ArrowUpRight,
@@ -23,16 +24,27 @@ import type { LiveCalendarEvent } from '@/lib/events/live-calendar'
 import { AFL_2026_CALENDAR } from '@/lib/events/afl-2026-calendar'
 import { DashboardCard } from './dashboard-card'
 import FloatingAwardLink from '@/app/components/floating-award-link'
-import { DashboardFeaturedPromotions } from './dashboard-featured-promotions'
 import { selectUpcomingInvitations } from '../_lib/home-priority'
 import { useDashboardMember } from '../_providers/dashboard-member'
 import { dashboardCelebrationStorageKey } from '@/lib/dashboard/celebration'
-import { AwardeeOnboardingJourney } from './awardee-onboarding-journey'
 import { DashboardCelebration } from './dashboard-celebration'
 import { AflCalendarAnnouncement } from './afl-calendar-announcement'
 import { AwardHomeCards } from './award-letter-cards'
 import { Project100LaunchCard } from './project100-launch-card'
-import { HomeOpportunities } from './home-opportunities'
+import { DeferredDashboardSection } from './deferred-dashboard-section'
+
+const DeferredAwardeeOnboardingJourney = dynamic(
+  () => import('./awardee-onboarding-journey').then(module => module.AwardeeOnboardingJourney),
+  { ssr: false },
+)
+const DeferredDashboardFeaturedPromotions = dynamic(
+  () => import('./dashboard-featured-promotions').then(module => module.DashboardFeaturedPromotions),
+  { ssr: false },
+)
+const DeferredHomeOpportunities = dynamic(
+  () => import('./home-opportunities').then(module => module.HomeOpportunities),
+  { ssr: false },
+)
 
 const INTERVIEW_FORM_URL = '/dashboard/me/interview'
 const shortcutDescriptions: Record<string, string> = {
@@ -46,6 +58,19 @@ const shortcutDescriptions: Record<string, string> = {
   'Contact Top100': 'Chat with the Top100 team on WhatsApp',
   'Partner with us': 'Explore working together',
   'Delivery cost': 'Check GIG pricing before paying',
+}
+
+function HomeSectionFallback({ label, className = '' }: { label: string; className?: string }) {
+  return (
+    <section role="status" aria-label={label} aria-busy="true" className={`min-w-0 rounded-[22px] border border-[#E7DDCF] bg-white p-5 sm:p-7 ${className}`}>
+      <span className="sr-only">{label}</span>
+      <div aria-hidden="true" className="space-y-3 motion-safe:animate-pulse">
+        <div className="h-3 w-32 rounded bg-[#F3EEE8]" />
+        <div className="h-7 w-56 max-w-full rounded bg-[#F3EEE8]" />
+        <div className="h-3 w-4/5 max-w-full rounded bg-[#F8F5F1]" />
+      </div>
+    </section>
+  )
 }
 
 export function DashboardHome({ futureProgrammes }: { futureProgrammes: ReactNode }) {
@@ -219,14 +244,22 @@ export function DashboardHome({ futureProgrammes }: { futureProgrammes: ReactNod
       <AflCalendarAnnouncement memberId={member.id} dashboardLoginCount={member.dashboardLoginCount ?? 0} />
       <Project100LaunchCard />
       <AwardHomeCards />
-      <AwardeeOnboardingJourney name={member.name} />
+      {/* The journey can legitimately be empty once all onboarding work is complete. */}
+      <DeferredDashboardSection>
+        <DeferredAwardeeOnboardingJourney name={member.name} />
+      </DeferredDashboardSection>
       {loadError && <p role="status" className="hub-status rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm leading-5 text-neutral-700">Some events couldn’t load. We’ll retry automatically; you can also open Events directly.</p>}
 
       {futureProgrammes}
 
-      <DashboardFeaturedPromotions home />
+      <DeferredDashboardSection fallback={<HomeSectionFallback label="Loading featured links" className="min-h-[132px]" />}>
+        <DeferredDashboardFeaturedPromotions home />
+      </DeferredDashboardSection>
 
-      <HomeOpportunities />
+      {/* An empty opportunities feed is a valid state; do not reserve a fake rail for it. */}
+      <DeferredDashboardSection>
+        <DeferredHomeOpportunities />
+      </DeferredDashboardSection>
 
       <section className="hub-shortcuts" aria-labelledby="shortcuts-title">
         <div className="mb-3 flex items-center justify-between gap-3">

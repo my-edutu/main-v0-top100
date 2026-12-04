@@ -68,6 +68,7 @@ export type DemoInboxMessage = {
 }
 
 export type DemoDashboardStore = {
+  deliveryQuote?: import('@/lib/awards/delivery/types').DeliveryOrderView
   deliveryAssistance?: import('@/lib/awards/delivery/assistance').Assistance
   project100ImpactBio?: string;
   project100ProfileKey?: string;

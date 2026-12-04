@@ -16,9 +16,10 @@ import {
 } from 'lucide-react'
 
 import { AwardRouteLoading } from '../../../awards-section'
-import { paymentIsConfirmed } from '../../../award-payment-view'
+import { awardPaymentScreen, paymentIsConfirmed } from '../../../award-payment-view'
 import { useDashboardMember } from '../../../_providers/dashboard-member'
-import { DeliveryCostChecker } from '../../../_components/delivery-cost-checker'
+import { clearAwardDeliveryDraft, readAwardDeliveryDraft } from '../../../_components/continue-to-award-delivery'
+import { DeliveryCostChecker, type DeliveryQuoteDraft } from '../../../_components/delivery-cost-checker'
 import { DeliveryPhone } from '../../../_components/delivery-phone'
 import type { AwardPaymentView } from '@/lib/awards/payment'
 import type { DeliveryPreviewQuote } from '@/lib/awards/delivery-preview'
@@ -39,6 +40,8 @@ import {
   formatDeliveryAmount,
   isHostedCheckoutUrl,
   parseIncludedDelivery,
+  shouldDiscardDeliveryHandoff,
+  shouldRequireFreshDeliveryQuote,
   shouldReconcileDeliveryReturn,
   shouldShowIncludedDelivery,
 } from '@/lib/awards/delivery/member-ui'
@@ -162,6 +165,38 @@ function SavedDeliveryDetails({ delivery }: { delivery: DeliveryOrderView }) {
   )
 }
 
+function DeliveryDraftSummary({ draft }: { draft: DeliveryQuoteDraft }) {
+  const destination = draft.deliveryMode === 'service_centre' && draft.serviceCentre?.address
+    ? draft.serviceCentre.address
+    : [draft.addressLine1, draft.addressLine2, draft.city, draft.state, draft.postalCode, draft.country]
+      .filter(Boolean)
+      .join(', ')
+  return (
+    <div className="mt-5 rounded-xl border border-stone-200 bg-stone-50 p-4">
+      <p className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">Details from your quote</p>
+      <p className="mt-2 break-words text-sm leading-6 text-[#171412]">{destination || 'Your delivery destination'}</p>
+      <p className="mt-1 text-sm text-stone-600">{draft.deliveryMode === 'service_centre' ? 'GIG centre collection' : 'Home delivery'}</p>
+    </div>
+  )
+}
+
+function AwardPaymentRequired({ payment, draft }: { payment: AwardPaymentView; draft: DeliveryQuoteDraft | null }) {
+  const paymentPending = awardPaymentScreen(payment, 'none') === 'confirming'
+  return (
+    <section aria-labelledby="delivery-payment-required-title" className="max-w-3xl rounded-[18px] border border-amber-200 bg-white p-5 sm:p-8">
+      <p className="text-xs font-medium uppercase tracking-[0.16em] text-orange-700">Physical award</p>
+      <h1 id="delivery-payment-required-title" className="mt-2 text-2xl font-semibold tracking-tight text-[#171412] sm:text-3xl">Complete your award fee before arranging delivery</h1>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-[#625B52]">{paymentPending ? 'Your award payment is still being confirmed. Check its status before starting another checkout.' : 'Your delivery destination is ready, but delivery can only be saved and paid after your physical award fee is confirmed.'}</p>
+      {draft ? <DeliveryDraftSummary draft={draft} /> : null}
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <Link href="/dashboard/me/award/payment" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#ffdf45] px-5 text-sm font-semibold text-[#171412] transition hover:bg-[#ffd62b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2">{paymentPending ? 'Check award payment status' : 'Continue to award payment'}</Link>
+        <Link href="/dashboard/me/award" className="inline-flex min-h-11 items-center px-3 text-sm font-medium text-orange-800 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600">Review award options</Link>
+      </div>
+      <p className="mt-5 text-xs leading-5 text-stone-500">{paymentPending ? 'We will only unlock delivery after the award payment is confirmed. Do not start another award checkout while confirmation is pending.' : 'After payment is confirmed, return to this page to review the destination and open secure delivery checkout. No delivery payment is taken here.'}</p>
+    </section>
+  )
+}
+
 function DeliveryStatusPanel({
   delivery,
   now,
@@ -170,6 +205,8 @@ function DeliveryStatusPanel({
   checkoutInAppUnavailable,
   checking,
   onEdit,
+  onUseSavedQuote,
+  requireFreshQuote = false,
 }: {
   delivery: DeliveryOrderView
   now: number
@@ -178,6 +215,8 @@ function DeliveryStatusPanel({
   checkoutInAppUnavailable: boolean
   checking: boolean
   onEdit: () => void
+  onUseSavedQuote?: () => void
+  requireFreshQuote?: boolean
 }) {
   // Only a still-quoted row can expire by its quote timestamp. Once payment
   // is open/paid/booking/dispatched, that timestamp must not relabel the
@@ -187,6 +226,7 @@ function DeliveryStatusPanel({
   const canEdit = canEditDelivery(delivery, now)
   const canPay = canPayDelivery(delivery, now)
   const canResume = canResumeDelivery(delivery)
+  const showPaymentAction = !requireFreshQuote && (canPay || canResume)
   const status = delivery.status
   const tracking = trackingPresentation(delivery, expired)
 
@@ -212,14 +252,15 @@ function DeliveryStatusPanel({
           <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-[#171412]">{formatDeliveryAmount(delivery.amountMinor, delivery.currency)}</p>
           {status === 'quoted' || status === 'expired' ? <QuoteExpiry delivery={delivery} now={now} /> : null}
         </div>
-        {!checkoutInAppUnavailable && (canPay || canResume) ? <button type="button" onClick={onPay} disabled={checking} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#ffdf45] px-5 text-sm font-medium text-[#171412] transition hover:bg-[#ffd62b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
+        {!checkoutInAppUnavailable && showPaymentAction ? <button type="button" onClick={onPay} disabled={checking} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#ffdf45] px-5 text-sm font-medium text-[#171412] transition hover:bg-[#ffd62b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
           {checking ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ExternalLink className="h-4 w-4" aria-hidden="true" />}
           {checking ? 'Opening secure payment…' : canResume ? 'Continue delivery payment' : 'Pay delivery fee'}
         </button> : null}
       </div> : null}
 
-      {checkoutInAppUnavailable && (canPay || canResume) ? <p className="mt-4 text-sm text-stone-600">Delivery checkout is unavailable in this app.</p> : null}
-      {!checkoutInAppUnavailable && status === 'quoted' && !expired ? <p className="mt-4 rounded-xl bg-stone-50 px-4 py-3 text-sm leading-6 text-stone-700">Review the saved destination below, then pay the delivery fee when you are ready.</p> : null}
+      {checkoutInAppUnavailable && showPaymentAction ? <p className="mt-4 text-sm text-stone-600">Delivery checkout is unavailable in this app.</p> : null}
+      {!checkoutInAppUnavailable && status === 'quoted' && !expired && !requireFreshQuote ? <p className="mt-4 rounded-xl bg-stone-50 px-4 py-3 text-sm leading-6 text-stone-700">Review the saved destination below, then pay the delivery fee when you are ready.</p> : null}
+      {requireFreshQuote && status === 'quoted' ? <p className="mt-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm leading-6 text-sky-950">You brought a newer delivery estimate from the previous step. Request a fresh quote below before paying, or choose the saved quote if you want to keep this destination.</p> : null}
       {status === 'expired' || (status === 'quoted' && quoteExpired) ? <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">This quote is kept for your records but cannot be paid. Requesting a new quote will create a fresh delivery price.</p> : null}
       {(status === 'creating' || status === 'open') && delivery.paymentMode === 'external_link' && !checkoutInAppUnavailable ? <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm leading-6 text-amber-950"><p className="font-medium">Your delivery payment is checked automatically.</p><p className="mt-1">Pay the exact quoted amount using your Top100 account email. Allow up to five minutes, then refresh your status. If it remains unconfirmed, contact <a href="mailto:info@top100afl.com?subject=Delivery%20payment%20verification" className="font-medium underline underline-offset-4">Top100 support</a> with your Bachs transaction reference and delivery ID <span className="font-medium">{delivery.id}</span>. Please do not pay again while confirmation is pending.</p></div> : null}
       {(status === 'creating' || status === 'open') && (delivery.paymentMode !== 'external_link' || checkoutInAppUnavailable) ? <div className="mt-5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-4 text-sm leading-6 text-sky-950"><p className="font-medium">Your delivery payment is still being verified.</p><p className="mt-1">We will only continue once the payment provider confirms this exact delivery order. You can check again below.</p></div> : null}
@@ -234,6 +275,7 @@ function DeliveryStatusPanel({
           {checking ? 'Checking status…' : status === 'dispatched' ? 'Refresh tracking' : 'Check payment status'}
         </button> : null}
         {canEdit ? <button type="button" onClick={onEdit} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-orange-800 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600">{status === 'expired' || expired ? 'Get a new quote' : 'Edit quote'}</button> : null}
+        {requireFreshQuote && status === 'quoted' && !expired && onUseSavedQuote ? <button type="button" onClick={onUseSavedQuote} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-stone-700 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600">Use saved quote</button> : null}
       </div>
     </section>
   )
@@ -255,22 +297,29 @@ export default function AwardDeliveryPage() {
   const [checkoutInAppUnavailable, setCheckoutInAppUnavailable] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   const [ready, setReady] = useState(false)
+  const [handoffDraft, setHandoffDraft] = useState<DeliveryQuoteDraft | null>(null)
   const returnHandled = useRef(false)
   const reconciling = useRef(false)
 
-  const loadDelivery = useCallback(async () => {
+  const loadDelivery = useCallback(async (draft: DeliveryQuoteDraft | null = null) => {
     const response = await fetch('/api/member/award/delivery', { cache: 'no-store' })
     const body = await response.json().catch(() => ({}))
     if (!response.ok) throw new Error(readMessage(body, 'Could not load your delivery order.'))
     const nextDelivery = (body as DeliveryResponse).delivery ?? null
     setDelivery(nextDelivery)
     setCheckoutInAppUnavailable((body as DeliveryResponse).checkoutInAppUnavailable === true)
-    setIncludedDelivery(parseIncludedDelivery((body as DeliveryResponse).includedDelivery))
-    if (nextDelivery) {
-      setRecipientName(nextDelivery.recipientName)
-      setPhone(nextDelivery.phone)
+    const included = parseIncludedDelivery((body as DeliveryResponse).includedDelivery)
+    setIncludedDelivery(included)
+    if (shouldDiscardDeliveryHandoff(nextDelivery, Boolean(included))) {
+      clearAwardDeliveryDraft(member.id)
+      setHandoffDraft(null)
+      draft = null
     }
-  }, [])
+    if (nextDelivery) {
+      setRecipientName(draft?.recipientName || nextDelivery.recipientName)
+      setPhone(draft?.phone || nextDelivery.phone)
+    }
+  }, [member.id])
 
   const reconcileDelivery = useCallback(async (fromReturn = false) => {
     if (reconciling.current) return
@@ -317,24 +366,24 @@ export default function AwardDeliveryPage() {
   const loadPage = useCallback(async () => {
     setLoading(true)
     setError('')
+    const restoredDraft = readAwardDeliveryDraft(member.id)
+    setHandoffDraft(restoredDraft)
+    if (restoredDraft?.recipientName) setRecipientName(restoredDraft.recipientName)
+    if (restoredDraft?.phone) setPhone(restoredDraft.phone)
     try {
       const response = await fetch('/api/member/award/payment', { cache: 'no-store' })
       const body = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(readMessage(body, 'Could not verify your award payment.'))
       const awardPayment = body as AwardPaymentView
-      if (!paymentIsConfirmed(awardPayment)) {
-        router.replace('/dashboard/me/award?intro=continued')
-        return
-      }
       setPayment(awardPayment)
-      await loadDelivery()
+      await loadDelivery(restoredDraft)
       setReady(true)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load your delivery details.')
     } finally {
       setLoading(false)
     }
-  }, [loadDelivery, router])
+  }, [loadDelivery, member.id])
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void loadPage() }, 0)
@@ -361,6 +410,8 @@ export default function AwardDeliveryPage() {
     if (nextDelivery && typeof nextDelivery === 'object') {
       setError('')
       setDelivery(nextDelivery as DeliveryOrderView)
+      clearAwardDeliveryDraft(member.id)
+      setHandoffDraft(null)
       setFormOpen(false)
       setNow(Date.now())
     }
@@ -419,10 +470,31 @@ export default function AwardDeliveryPage() {
     )
   }
 
-  if (!payment || !paymentIsConfirmed(payment)) return <AwardRouteLoading label="Verifying your award payment" />
+  if (!payment) return <AwardRouteLoading label="Verifying your award payment" />
+
+  const awardPaymentConfirmed = paymentIsConfirmed(payment)
+  const deliveryStateWins = shouldDiscardDeliveryHandoff(delivery, Boolean(includedDelivery))
+  if (!awardPaymentConfirmed && !deliveryStateWins) return <AwardPaymentRequired payment={payment} draft={handoffDraft} />
 
   const showIncludedDelivery = shouldShowIncludedDelivery(includedDelivery, delivery)
-  const showForm = !showIncludedDelivery && (!delivery || Boolean(delivery && canEditDelivery(delivery, now) && (formOpen || delivery.status === 'expired' || (delivery.status === 'quoted' && deliveryExpired))))
+  const freshQuote = shouldRequireFreshDeliveryQuote(delivery, Boolean(handoffDraft), now)
+  const showForm = !showIncludedDelivery && (!delivery || Boolean(delivery && canEditDelivery(delivery, now) && (freshQuote || formOpen || delivery.status === 'expired' || (delivery.status === 'quoted' && deliveryExpired))))
+  const formDraft = handoffDraft ?? (delivery ? {
+    deliveryMode: delivery.deliveryMode,
+    country: delivery.country,
+    countryCode: 'NG',
+    addressLine1: delivery.addressLine1,
+    addressLine2: delivery.addressLine2,
+    city: delivery.city,
+    state: delivery.state,
+    postalCode: delivery.postalCode,
+    serviceCentreId: delivery.serviceCentreId,
+    serviceCentre: delivery.deliveryMode === 'service_centre' && delivery.serviceCentreId ? {
+      id: delivery.serviceCentreId,
+      name: delivery.destination || 'Saved GIG collection centre',
+      address: delivery.destination || '',
+    } : undefined,
+  } satisfies Partial<DeliveryQuoteDraft> : undefined)
 
   return (
     <section className="min-w-0 max-w-3xl space-y-5 pb-8">
@@ -432,14 +504,14 @@ export default function AwardDeliveryPage() {
       <header className="space-y-2">
         <p className="text-xs font-medium uppercase tracking-[0.16em] text-orange-700">Physical award</p>
         <h1 className="text-3xl font-semibold tracking-tight text-[#171412] sm:text-4xl">Arrange delivery</h1>
-        <p className="max-w-2xl text-sm leading-6 text-[#625B52] sm:text-base">Your award fee is confirmed. Delivery is priced and paid separately, so you can review the destination before opening secure payment.</p>
+        <p className="max-w-2xl text-sm leading-6 text-[#625B52] sm:text-base">{awardPaymentConfirmed ? 'Your award fee is confirmed. Delivery is priced and paid separately, so you can review the destination before opening secure payment.' : 'Your delivery payment or shipment is already active. We will keep showing its server-confirmed status here.'}</p>
       </header>
 
       {error ? <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-900"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><p>{error}</p></div> : null}
 
-      <DeliveryFeeSummary payment={payment} delivery={delivery} deliveryAlreadyIncluded={showIncludedDelivery} />
+      <DeliveryFeeSummary payment={payment} delivery={freshQuote ? null : delivery} deliveryAlreadyIncluded={showIncludedDelivery} />
 
-      {delivery ? <DeliveryStatusPanel delivery={delivery} checkoutInAppUnavailable={checkoutInAppUnavailable} now={now} checking={checking || checkoutBusy} onPay={() => void startCheckout()} onCheck={() => void (delivery.status === 'dispatched' && delivery.waybill ? refreshDeliveryTracking() : reconcileDelivery())} onEdit={() => setFormOpen(true)} /> : null}
+      {delivery && !showForm ? <DeliveryStatusPanel delivery={delivery} checkoutInAppUnavailable={checkoutInAppUnavailable} now={now} checking={checking || checkoutBusy} onPay={() => void startCheckout()} onCheck={() => void (delivery.status === 'dispatched' && delivery.waybill ? refreshDeliveryTracking() : reconcileDelivery())} onEdit={() => setFormOpen(true)} /> : null}
 
       {showIncludedDelivery && includedDelivery ? <IncludedDeliveryPanel delivery={includedDelivery} /> : null}
 
@@ -460,22 +532,7 @@ export default function AwardDeliveryPage() {
         quoteDisclaimer="This saves your destination and delivery quote. No payment is taken and delivery is not booked until you confirm the separate delivery charge."
         backHref="/dashboard/me/award/complete"
         backLabel="Back to your awards"
-        initialDraft={delivery ? {
-          deliveryMode: delivery.deliveryMode,
-          country: delivery.country,
-          countryCode: 'NG',
-          addressLine1: delivery.addressLine1,
-          addressLine2: delivery.addressLine2,
-          city: delivery.city,
-          state: delivery.state,
-          postalCode: delivery.postalCode,
-          serviceCentreId: delivery.serviceCentreId,
-          serviceCentre: delivery.deliveryMode === 'service_centre' && delivery.serviceCentreId ? {
-            id: delivery.serviceCentreId,
-            name: delivery.destination || 'Saved GIG collection centre',
-            address: delivery.destination || '',
-          } : undefined,
-        } : undefined}
+        initialDraft={formDraft ?? undefined}
         additionalFields={<div className="space-y-5">
           <div className="space-y-2">
             <label htmlFor="delivery-recipient-name" className="text-sm font-medium text-[#292521]">Recipient name</label>
@@ -486,7 +543,13 @@ export default function AwardDeliveryPage() {
         </div>}
       /> : null}
 
-      {delivery && showForm && delivery.status === 'quoted' && !deliveryExpired ? <button type="button" onClick={() => setFormOpen(false)} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-stone-700 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600">Keep saved quote</button> : null}
+      {delivery && showForm && delivery.status === 'quoted' && !deliveryExpired ? <button type="button" onClick={() => {
+        clearAwardDeliveryDraft(member.id)
+        setHandoffDraft(null)
+        setRecipientName(delivery.recipientName)
+        setPhone(delivery.phone)
+        setFormOpen(false)
+      }} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-stone-700 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600">Keep saved quote</button> : null}
       <p className="flex items-start gap-2 text-xs leading-5 text-stone-500"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />Payment confirmation and booking are checked by Top100 before your delivery is dispatched.</p>
     </section>
   )

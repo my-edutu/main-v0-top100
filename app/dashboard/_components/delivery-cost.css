@@ -36,8 +36,6 @@
 .delivery-cost-international span { display: block; margin-top: 4px; font-size: 13px; line-height: 1.5; }
 .awardee-dashboard .delivery-cost-checker button { border-radius: 10px; }
 .awardee-dashboard .delivery-cost-checker .delivery-manual-quote { border-radius: 10px; }
-.delivery-cost-result { scroll-margin-block: 90px 110px; }
-.delivery-cost-result:focus-visible { outline: 2px solid #23603e; outline-offset: 4px; }
 .delivery-coverage { font-size: 13px; line-height: 1.6; color: #625b52; }
 .delivery-coverage > p { margin-bottom: 12px; padding: 12px; border-radius: 10px; background: #fffbeb; color: #765300; }
 .delivery-coverage a { text-decoration: underline; text-underline-offset: 3px; }
