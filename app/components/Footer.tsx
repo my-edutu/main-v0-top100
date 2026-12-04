@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Twitter, Instagram, Linkedin } from "lucide-react"
 import AfricaFutureLeadersLogo from "./AfricaFutureLeadersLogo"
+import NewsletterForm from "./NewsletterForm"
 
 export default function Footer() {
   const pathname = usePathname()
@@ -12,6 +13,24 @@ export default function Footer() {
   return (
     <footer className="mt-8 md:mt-12 border-t border-gray-200 bg-white py-6 md:py-12 text-gray-600">
       <div className="container mx-auto px-4">
+        <section
+          id={isHomePage ? "contact" : undefined}
+          aria-labelledby="footer-newsletter-title"
+          className="mb-8 grid scroll-mt-24 items-start gap-5 border-b border-gray-200 pb-8 md:mb-12 md:grid-cols-2 md:gap-12"
+        >
+          <div>
+            <h2 id="footer-newsletter-title" className="text-2xl font-semibold text-gray-900">Stay in the loop</h2>
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-gray-600">
+              Get monthly highlights on awardees, opportunities, and events delivered straight to your inbox.
+            </p>
+          </div>
+          <div className="space-y-3">
+            <NewsletterForm />
+            <p className="text-xs leading-relaxed text-gray-500">
+              We respect your inbox. Expect one email per month with curated highlights and opportunities.
+            </p>
+          </div>
+        </section>
         <div className="flex flex-col md:flex-row justify-between items-start gap-6 md:gap-12 mb-6 md:mb-12">
           <div className="flex flex-col items-start text-left">
             <Link href="/" aria-label="Africa Future Leaders home" className="mb-3 md:mb-6">
@@ -35,7 +54,10 @@ export default function Footer() {
             <div>
               <h3 className="text-xs font-bold uppercase tracking-widest text-gray-900 mb-3 md:mb-5">Company</h3>
               <ul className="space-y-2 md:space-y-3 text-sm">
+                <li><Link href="/careers" className="hover:text-orange-500 transition">Careers</Link></li>
+                <li><Link href="/what-we-do" className="hover:text-orange-500 transition">What We Do</Link></li>
                 <li><Link href="/africa-future-leaders" className="hover:text-orange-500 transition">About</Link></li>
+                <li><Link href="/faq" className="hover:text-orange-500 transition">FAQs</Link></li>
                 <li><Link href="/contact" className="hover:text-orange-500 transition">Contact</Link></li>
                 <li><Link href="/partnership" className="hover:text-orange-500 transition">Partner</Link></li>
                 <li><Link href="/legal" className="hover:text-orange-500 transition">Legal</Link></li>

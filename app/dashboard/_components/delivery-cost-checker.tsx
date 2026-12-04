@@ -58,6 +58,7 @@ function money(amountMinor: number, currency: string) {
 }
 
 export function DeliveryCostChecker({
+  standalone = false,
   recipientName,
   backHref,
   backLabel = 'Back to dashboard',
@@ -74,6 +75,7 @@ export function DeliveryCostChecker({
   description = 'Delivery within Nigeria or abroad, priced separately from your award fee.',
   initialDraft,
 }: {
+  standalone?: boolean
   recipientName?: string
   backHref?: string
   backLabel?: string
@@ -279,11 +281,25 @@ export function DeliveryCostChecker({
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />{backLabel}
       </Link> : null}
 
-      <div className="rounded-[22px] border border-stone-200 bg-white p-5 sm:p-8">
+      <div className={standalone ? 'py-2' : 'rounded-[22px] border border-stone-200 bg-white p-5 sm:p-8'}>
         <div className="flex items-start gap-4">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px] bg-orange-100 text-orange-700">
-            <Truck className="h-6 w-6" aria-hidden="true" />
-          </span>
+          {standalone ? (
+            <svg className="h-12 w-12 shrink-0" viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false">
+              <rect width="48" height="48" rx="14" fill="#FFF1E0" />
+              <g stroke="#873B19" strokeWidth="1.5" strokeLinejoin="round">
+                <path d="m24 8 15 8-15 8-15-8Z" fill="#FFD89E" />
+                <path d="m9 16 15 8v16L9 32Z" fill="#FFB96F" />
+                <path d="m24 24 15-8v16l-15 8Z" fill="#F29650" />
+              </g>
+              <path d="m15 13 5-2.7 15 8-5 2.7Z" fill="#A74720" />
+              <path d="m30 21 5-2.7v6.5l-2.5-.7-2.5 3Z" fill="#A74720" />
+              <path d="m16.5 23 1.5 3.1 2.7 1.2-2 1.3.6 3-2.8-2.4-2.3.4.5-2.5-2-2.7 2.7.8Z" fill="#813719" />
+            </svg>
+          ) : (
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px] bg-orange-100 text-orange-700">
+              <Truck className="h-6 w-6" aria-hidden="true" />
+            </span>
+          )}
           <div className="min-w-0">
             <p className="text-xs font-medium uppercase tracking-[0.16em] text-orange-700">{eyebrow}</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#171412] sm:text-3xl">{title}</h2>

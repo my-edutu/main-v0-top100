@@ -130,9 +130,10 @@ export const PAGE_OG: Record<string, OgCard> = {
     hero: "/IMG_0679.jpg",
   },
   "/initiatives": {
-    eyebrow: "Initiatives",
-    title: "Our Initiatives — Scholarships, Summits & Opportunities",
-    hero: "/IMG_0679.jpg",
+    eyebrow: "Top100 Africa Future Leaders",
+    title: "Our Programs",
+    subtitle: "Community scholarships, leadership gatherings, and conversations with Top100 awardees.",
+    hero: "/IMG_0673.jpg",
   },
   "/initiatives/opportunities": {
     eyebrow: "Opportunities",

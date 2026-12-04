@@ -1,0 +1,74 @@
+.page {
+  --ink: #171c21;
+  --line: #dfe3e5;
+  background: #fff;
+  color: var(--ink);
+}
+.hero { background: #f7f9fa; }
+.heroInner, .directory { width: min(84%, 74rem); margin-inline: auto; }
+.heroInner {
+  display: grid; grid-template-columns: 1fr 1.03fr;
+  align-items: end; gap: clamp(2rem, 5vw, 5rem);
+  padding-block: clamp(3.5rem, 7vw, 6.5rem);
+}
+.intro h1, .group h2, .contact h2 { font-weight: 600; letter-spacing: -.045em; line-height: 1.12; }
+.intro h1 { font-size: clamp(2.65rem, 4.15vw, 4.1rem);  }
+.intro h1 span { display: block; }
+.intro h1::after, .group::before {
+  content: ""; display: block; width: 8rem; height: .38rem; background: #f37029;
+  clip-path: polygon(0 20%, 9% 4%, 24% 26%, 40% 16%, 46% 25%, 58% 4%, 75% 18%, 100% 6%, 100% 88%, 88% 78%, 70% 99%, 58% 78%, 42% 96%, 19% 80%, 0 96%);
+}
+.intro h1::after { margin-top: 1.4rem; }
+.share { margin-top: clamp(1.8rem, 4vw, 3rem); display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.share button, .topicSelect select {
+  cursor: pointer; border: 1px solid #cdd4d6; border-radius: .45rem;
+  background: transparent; color: var(--ink); min-height: 2.85rem;
+}
+.share button { display: inline-flex; align-items: center; gap: .6rem; padding: .55rem 1.15rem; }
+.share button:hover, .topicSelect select:hover { background: #eef1f2; }
+.share [role=status] { font-size: .9rem; }
+.share input { border: 1px solid var(--line); padding: .4rem; max-width: 100%; }
+.photo { position: relative; aspect-ratio: 4 / 3; box-shadow: clamp(.55rem, 1.4vw, 1rem) clamp(.55rem, 1.4vw, 1rem) 0 #fac632; }
+.photo img { object-fit: cover; object-position: center 45%; }
+.directory { padding-block: clamp(3rem, 7vw, 6rem); }
+.group { margin-bottom: clamp(3rem, 6vw, 5.5rem); }
+.group::before { height: .26rem; margin-bottom: 1.2rem; }
+.groupHeader { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.65rem; }
+.group h2, .contact h2 { font-size: clamp(1.65rem, 2.8vw, 2.5rem); }
+.group h2, .item { scroll-margin-top: 7.5rem; }
+.topicSelect { position: relative; flex-shrink: 0; }
+.topicSelect select { appearance: none; width: 9.2rem; padding: .6rem 2rem .6rem .75rem; font-size: .95rem; }
+.topicSelect svg { pointer-events: none; position: absolute; right: .7rem; top: 50%; transform: translateY(-50%); }
+.columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(2rem, 5vw, 4rem); }
+.item { border-top: 1px solid var(--line); }
+.item:last-child { border-bottom: 1px solid var(--line); }
+.item summary {
+  display: flex; align-items: center; gap: clamp(1rem, 2vw, 1.5rem);
+  min-height: 5.9rem; padding: 1.15rem 0; list-style: none; cursor: pointer;
+  font-size: clamp(1rem, 1.5vw, 1.18rem); line-height: 1.4; font-weight: 600;
+}
+.item summary::-webkit-details-marker { display: none; }
+.toggle {
+  width: 2.85rem; height: 2.85rem; flex: 0 0 2.85rem; display: grid; place-items: center;
+  border: 1px solid var(--line); border-radius: .4rem; color: #54605f; box-shadow: 0 1px 2px #1b292714;
+}
+.item[open] .toggle, .item summary:hover .toggle { background: #fff5e9; border-color: #e0b58f; color: #93440f; }
+.item[open] .toggle svg path:last-child { display: none; }
+.answer { padding: 0 0 1.55rem clamp(3.85rem, 6vw, 4.35rem); line-height: 1.58; color: #3c4749; }
+.resource, .permalink, .contact a { display: flex; width: fit-content; align-items: center; gap: .45rem; margin-top: .75rem; text-decoration: underline; text-underline-offset: .2em; }
+.resource, .contact a { font-weight: 600; color: #8c4219; }
+.permalink { color: #505f65; font-size: .85rem; }
+.contact { padding-top: 2rem; border-top: 1px solid var(--line); }
+.page :is(summary, button, a, select, input):focus-visible { outline: 3px solid #b35a22; outline-offset: 3px; }
+@media (max-width: 700px) {
+  .heroInner, .directory { width: calc(100% - 3rem); }
+  .heroInner, .columns { grid-template-columns: 1fr; }
+  .heroInner { padding-block: 2.8rem; gap: 2rem; }
+  .photo { margin-right: .55rem; }
+  .columns { gap: 0; }
+  .columns > div + div:not(:empty) { margin-top: -1px; }
+  .groupHeader { align-items: start; flex-direction: column; }
+  .item summary { min-height: 4.8rem; }
+  .answer { padding-left: 0; }
+  .group h2, .item { scroll-margin-top: 5.5rem; }
+}

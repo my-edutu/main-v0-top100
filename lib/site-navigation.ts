@@ -1,6 +1,8 @@
 export const PRIMARY_NAV_ITEMS = [
   { label: "Home", href: "/" },
+  { label: "What We Do", href: "/what-we-do" },
   { label: "Impact", href: "/impacts" },
-  { label: "Hall of Fame", href: "/hall-of-fame" },
+  { label: "Programs", href: "/initiatives" },
   { label: "Awardees", href: "/awardees" },
+  { label: "Events", href: "/events" },
 ] as const

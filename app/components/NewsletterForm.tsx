@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Loader2, CheckCircle, AlertCircle, Mail } from 'lucide-react'
@@ -11,6 +11,7 @@ export function shouldShowNewsletterConsent(email: string) {
 }
 
 export default function NewsletterForm() {
+  const consentId = useId()
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [message, setMessage] = useState('')
@@ -99,7 +100,7 @@ export default function NewsletterForm() {
         {shouldShowNewsletterConsent(email) ? (
           <div className="animate-in fade-in slide-in-from-top-1 duration-200">
             <LegalConsent
-              id="newsletter-legal-consent"
+              id={consentId}
               extra="I consent to receiving the newsletter until I unsubscribe."
             />
           </div>

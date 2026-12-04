@@ -1,0 +1,61 @@
+.page { color: #262a24; background: #fff; padding-bottom: clamp(3rem,7vw,6rem); }
+.wrap { width: min(100% - clamp(2.5rem,10vw,9rem),72rem); margin-inline: auto; }
+.page a:focus-visible, .page summary:focus-visible { outline: 3px solid #aa480f; outline-offset: 4px; }
+.back, .jump a, .pagination a, .people a, .field a, .support a { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
+.back { margin-block: .65rem; color: #494d45; }
+.hero { background: #f5f5ef; }
+.heroGrid { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(2rem,7vw,7rem); align-items: center; padding-block: clamp(2.5rem,5vw,5rem); }
+.hero h1 { font-size: clamp(2.8rem,6vw,5.4rem); letter-spacing: -.05em; line-height: 1.04; font-weight: 600; overflow-wrap: anywhere; }
+.hero h1::after { display: block; content: ""; width: 4.7rem; height: .3rem; margin-block: 1.15rem; background: #e76b22; }
+.kicker, .stories time { color: #625849; font-size: .92rem; font-weight: 550; }
+.kicker { margin-bottom: .7rem; }
+.lead { max-width: 34ch; color: #565950; font-size: clamp(1.1rem,1.8vw,1.45rem); line-height: 1.45; }
+.jump, .pagination { display:flex; flex-wrap:wrap; column-gap:1.3rem; margin-top: .85rem; }
+.heroPhoto { min-width: 0; }
+.heroPhoto > div { position: relative; aspect-ratio: 1.52; box-shadow: .65rem .65rem #f2bd49; }
+.heroPhoto img { object-fit: cover; }
+.heroPhoto figcaption { color: #59584e; margin-top: 1.2rem; font-size: .82rem; line-height: 1.5; }
+.heroPhoto a, .block > p a { text-decoration: underline; }
+.block { padding-block: clamp(2.25rem,4.7vw,4.5rem); border-bottom: 1px solid #dcdcd2; scroll-margin-top: 7rem; }
+.page h2 { font-weight: 600; font-size: clamp(1.75rem,3vw,2.85rem); letter-spacing: -.035em; line-height: 1.14; margin-bottom: 1.2rem; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(10.8rem,100%),1fr)); gap: 1.3rem; }
+.stats > div { display: flex; flex-direction: column-reverse; gap: .35rem; border-left: 3px solid #edbb72; padding-left: 1rem; justify-content: flex-end; }
+.stats dd { font-size: clamp(1.75rem,3vw,2.65rem); line-height: 1.2; font-weight: 600; }
+.stats dt, .block p { color: #51564d; line-height: 1.55; }
+.people, .stories { list-style: none; padding:0; }
+.people { display: grid; grid-template-columns:repeat(auto-fit,minmax(min(19rem,100%),1fr)); gap:1.6rem; }
+.people li { display:flex; align-items:flex-start; gap:1rem; overflow-wrap:anywhere; }
+.avatar { object-fit:cover; width:4rem; height:4rem; border-radius:50%; }
+.page h3 { font-size:clamp(1.22rem,2.1vw,1.6rem); line-height:1.25; font-weight:600; margin-bottom:.45rem; }
+.people summary { cursor:pointer; padding-block:.7rem; }
+.field { display:grid; grid-template-columns: .85fr 1fr; gap:clamp(1.2rem,4vw,4rem); align-items:center; background:#faf7ef; padding:clamp(1rem,2vw,2rem); margin-bottom:1.5rem; }
+.field img { width:100%; aspect-ratio:1.55; object-fit:cover; }
+.stories li { padding-block:1.1rem; border-top:1px solid #e1dfd6; }
+.stories p { white-space:pre-line; overflow-wrap:anywhere; max-width:65ch; }
+.stories img { margin-top:1rem; max-height:25rem; width:auto; max-width:100%; object-fit:contain; }
+.support {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  margin-top: clamp(2rem, 5vw, 4rem);
+  background: #20372f;
+  color: #fff;
+  border-radius: .8rem;
+  overflow: hidden;
+  scroll-margin-top: 7rem;
+}
+.supportCopy { padding: clamp(1.65rem, 4.7vw, 4.25rem); align-self: center; }
+.support h2 { color: #fff; max-width: 18ch; margin-bottom: .75rem; }
+.support p { color: #e0e8dd; line-height: 1.5; max-width: 36ch; font-size: 1.08rem; }
+.support .funding { padding: .7rem 1.05rem; margin-top: 1.45rem; border-radius: .35rem; color: #262519; background: #ffd06a; text-decoration: none; }
+.funding:hover { background: #ffe29f; }
+.memberLinks { display: flex; column-gap: 1.35rem; flex-wrap: wrap; margin-top: .45rem; }
+.memberLinks a { color: #f6f6ed; font-size: .95rem; }
+.support a:focus-visible { outline-color: #fff; }
+.supportPhoto { margin: 0; position: relative; min-height: 16rem; }
+.supportPhoto img { object-fit: cover; object-position: 50% 46%; }
+.supportPhoto figcaption { position: absolute; bottom: .75rem; left: .75rem; max-width: calc(100% - 1.5rem); background: #18231bef; color: white; padding: .25rem .6rem; font-size: .78rem; }
+@media(max-width:720px) {
+  .heroGrid, .field, .support { grid-template-columns: 1fr; }
+  .heroGrid { gap: 1.3rem; }
+  .supportPhoto { grid-row: 1; min-height: 0; aspect-ratio: 2.35; }
+}

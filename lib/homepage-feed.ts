@@ -27,6 +27,7 @@ export interface HomepageEvent {
   is_featured: boolean
   capacity: number | null
   tags: string[]
+  programme_label?: string | null
   status: string
   visibility: string
   created_at: string | null
@@ -131,6 +132,7 @@ const loadStaticHomepageEvents = (): HomepageEvent[] => {
   return [
     {
       id: "africa-future-leaders-summit-2026",
+      programme_label: "Africa Future Leaders Summit",
       title: "Africa Future Leaders Summit 2026",
       subtitle: "Shaping the Future of African Leadership",
       summary: "Join us for an immersive leadership summit connecting awardees, partners, and mentors across the continent.",
@@ -157,6 +159,7 @@ const loadStaticHomepageEvents = (): HomepageEvent[] => {
     },
     {
       id: "talk100-live-innovation-in-african-tech",
+      programme_label: "Talk100 Live",
       title: "Talk100 Live: Innovation in African Tech",
       subtitle: "Monthly Conversation Series",
       summary: "A virtual conversation with innovators and policymakers shaping Africa's digital future.",
@@ -183,6 +186,7 @@ const loadStaticHomepageEvents = (): HomepageEvent[] => {
     },
     {
       id: "project100-scholarship-info-session",
+      programme_label: "Project100 Scholarship",
       title: "Project100 Scholarship Info Session",
       subtitle: "Learn About Scholarship Opportunities",
       summary: "Learn about scholarship opportunities, eligibility criteria, and the application process.",
@@ -241,6 +245,7 @@ const mapHomepageEvent = (record: Record<string, unknown>): HomepageEvent => {
           ? Math.trunc(Number(record.capacity))
           : null,
     tags: normalizeTags(record.tags),
+    programme_label: normalizeText(record.programme_label),
     status: normalizeText(record.status) ?? "published",
     visibility: normalizeText(record.visibility) ?? "public",
     created_at: normalizeText(record.created_at ?? record.createdAt),
@@ -292,7 +297,7 @@ export const getHomepageEvents = unstable_cache(
       return loadStaticHomepageEvents()
     }
   },
-  ["homepage-events"],
+  ["homepage-events-with-programme"],
   { revalidate: 300, tags: ["homepage-feed", "events"] },
 )
 

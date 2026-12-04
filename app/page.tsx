@@ -17,7 +17,6 @@ import ImpactSection from "./components/ImpactSection"
 import ImpactSeriesSection from "./components/ImpactSeriesSection"
 import PartnershipHeroSection from "./components/PartnershipHeroSection"
 import InitiativeCards from "@/components/InitiativeCards"
-import NewsletterForm from "./components/NewsletterForm"
 import FAQSection from "./components/FAQSection"
 import EventsHubSection from "./components/EventsHubSection"
 import RotatingVisionSection from "./components/RotatingVisionSection"
@@ -168,25 +167,6 @@ export default async function HomePage() {
 
 
         <FAQSection />
-
-        <section id="contact" className="py-6">
-          <div className="container">
-            <div className="rounded-[32px] border border-border/60 p-6 sm:p-8 lg:p-10">
-              <div className="space-y-6 sm:space-y-7">
-                <div className="space-y-2">
-                  <h2 className="text-2xl sm:text-3xl font-semibold font-sans">Stay in the loop</h2>
-                  <p className="text-sm sm:text-base md:text-lg text-slate-900 font-sans leading-relaxed tracking-wide">
-                    Get monthly highlights on awardees, opportunities, and events delivered straight to your inbox.
-                  </p>
-                </div>
-                <NewsletterForm />
-                <p className="text-xs sm:text-sm text-slate-900 font-sans leading-relaxed tracking-wide">
-                  We respect your inbox. Expect one email per month with curated highlights and opportunities.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
       </div>
     </div>
   )

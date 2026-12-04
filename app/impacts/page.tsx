@@ -30,43 +30,30 @@ export const metadata: Metadata = {
   ...ogMetadata(impactCard, { url: "/impacts" }),
 }
 
-const storySurfaces = [
-  "border-[#f1e4bd] bg-[#fff8e5]",
-  "border-[#dcebdd] bg-[#f1f8ef]",
-  "border-[#f3dfd4] bg-[#fff2ea]",
-] as const
+
 
 export default async function ImpactPage() {
   const { featuredAwardees, stories, moments } = await getImpactPageData()
 
   return (
-    <main className="overflow-hidden bg-[#fffaf2] text-slate-950">
-      <section className="relative isolate overflow-hidden bg-[#0b1220] py-14 text-white sm:py-20">
-        <ImpactBackgroundVideo />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(11,18,32,0.78)_0%,rgba(11,18,32,0.64)_50%,rgba(11,18,32,0.86)_100%)] md:bg-[linear-gradient(90deg,rgba(11,18,32,0.94)_0%,rgba(11,18,32,0.76)_48%,rgba(11,18,32,0.32)_100%)]" />
-        <div className="container relative">
-          <div className="max-w-3xl py-4 lg:py-12">
-            <p className="text-xs font-bold uppercase tracking-[0.28em] text-[#ffb77e]">
-              {impactCard.eyebrow}
-            </p>
-            <h1 className="mt-5 max-w-3xl text-balance text-4xl font-semibold leading-[1.02] tracking-[-0.04em] !text-white sm:text-6xl lg:text-7xl">
-              {impactCard.title}
-            </h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-[#e2e8f0] sm:text-lg sm:leading-8">
-              {IMPACT_HERO.description}
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="#leaders"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-orange-700 px-6 py-3 font-semibold text-[#fff] transition hover:bg-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-4"
-              >
-                Explore leaders <ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </Link>
-            </div>
+    <div className="bg-white text-slate-950">
+      <section className="bg-[#faf7f0]">
+        <div className="container grid items-center gap-8 py-10 md:grid-cols-2 lg:gap-16 lg:py-16">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-widest text-orange-800">Our impact</p>
+            <h1 className="mt-4 max-w-[15ch] text-balance text-5xl font-semibold leading-none tracking-tight lg:text-7xl">{impactCard.title}</h1>
+            <p className="mt-5 max-w-lg text-lg leading-relaxed text-stone-700">{IMPACT_HERO.description}</p>
+            <Link href="#leaders" className="mt-5 inline-flex min-h-11 items-center gap-2 border-b-2 border-orange-700 font-semibold">
+              Meet the leaders <ArrowRight aria-hidden="true" size={18} />
+            </Link>
+          </div>
+          <div className="relative isolate aspect-video overflow-hidden bg-stone-900 md:aspect-[4/3]">
+            <ImpactBackgroundVideo />
           </div>
         </div>
       </section>
 
+      <ImpactAwardeeSpotlight awardees={featuredAwardees} />
       <ImpactEvidence />
       <ImpactSeriesSection light />
 
@@ -103,25 +90,6 @@ export default async function ImpactPage() {
         <HallOfFamePreview speakers={getFeaturedSpeakers()} />
       </div>
 
-      <section id="leaders" className="container scroll-mt-24 py-12 sm:py-24">
-        <div className="grid gap-4 sm:gap-8 lg:grid-cols-[0.7fr_1.3fr] lg:items-end">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.24em] text-orange-700">
-              Awardee spotlight
-            </p>
-            <h2 className="mt-4 text-balance text-3xl font-semibold tracking-tight sm:text-5xl">
-              The work has names and faces.
-            </h2>
-          </div>
-          <p className="max-w-2xl text-base leading-7 text-slate-600 lg:justify-self-end sm:text-lg sm:leading-8">
-            Across disciplines and borders, these leaders are building programmes, businesses,
-            and ideas that move their communities forward.
-          </p>
-        </div>
-
-        <ImpactAwardeeSpotlight awardees={featuredAwardees} />
-      </section>
-
       <section className="border-y border-orange-100 bg-[#fff] py-16 sm:py-24">
         <div className="container">
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
@@ -147,7 +115,7 @@ export default async function ImpactPage() {
                   <Link
                     key={post.id}
                     href={`/blog/${post.slug}`}
-                    className={`group block overflow-hidden rounded-[1.5rem] border transition hover:border-orange-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-4 ${storySurfaces[index]}`}
+                    className="group block border-b border-stone-300 pb-5 focus-visible:outline-orange-700"
                   >
                     <article>
                       <div className="relative aspect-[16/10] overflow-hidden bg-orange-100">
@@ -160,10 +128,7 @@ export default async function ImpactPage() {
                           className="h-full w-full transition duration-500 group-hover:scale-[1.03]"
                         />
                       </div>
-                      <div className="p-5 sm:p-6">
-                        <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-700">
-                          Story {String(index + 1).padStart(2, "0")}
-                        </p>
+                      <div className="pt-3">
                         <h3 className="mt-3 text-balance text-xl font-semibold leading-7 transition group-hover:text-orange-700 sm:text-2xl">
                           {post.title}
                         </h3>
@@ -209,6 +174,6 @@ export default async function ImpactPage() {
 
         <PhotoSlideshow photos={moments} label="Event photos" className="mx-auto mt-8 max-w-4xl sm:mt-12" />
       </section>
-    </main>
+    </div>
   )
 }

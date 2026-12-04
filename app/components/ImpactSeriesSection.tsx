@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight, Play } from "lucide-react"
 import Image from "@/components/safe-image"
 import Link from "next/link"
 import { useState } from "react"
+import { impactSeriesRecordings } from "@/lib/interviews/impact-series"
 
 type ImpactSeriesSectionProps = {
   stacked?: boolean
@@ -17,29 +18,10 @@ type ImpactSeriesSectionProps = {
   }[]
 }
 
-const defaultVideos = [
-  {
-    title: "The Uncomfortable Truth About Winning Elite Scholarships | Success Ndubuisi Okafor",
-    image: "https://i.ytimg.com/vi/41hmjQYnL5U/hqdefault.jpg",
-    href: "https://youtu.be/41hmjQYnL5U?si=IaKY6caqZ9-suDfF",
-    author: "Success Ndubuisi Okafor",
-    awardeeHref: "/awardees/ndubuisi-success-ifeanyichukwu",
-  },
-  {
-    title: "From Self-Leadership to Societal Impact | Goodness Ajamu",
-    image: "https://i.ytimg.com/vi/qQPn5qTg9TU/hqdefault.jpg",
-    href: "https://youtu.be/qQPn5qTg9TU?si=BhTFur0ZtafCxoUX",
-    author: "Goodness Ajamu",
-    awardeeHref: "/awardees/goodness-ajamu",
-  },
-  {
-    title: "How to Build a Roadmap for Career Success | Lilian Onofiok",
-    image: "https://i.ytimg.com/vi/EWz_ooX-x7s/hqdefault.jpg",
-    href: "https://youtu.be/EWz_ooX-x7s?si=cBwoB_VeHqu14WRU",
-    author: "Lilian Onofiok",
-    awardeeHref: "/awardees/onofiok-lillian-okpo",
-  },
-] as const
+const defaultVideos = impactSeriesRecordings.map(video => ({
+  ...video,
+  title: `${video.title} | ${video.author}`,
+}))
 
 export default function ImpactSeriesSection({ videos = defaultVideos, stacked = false, light = false }: ImpactSeriesSectionProps) {
   const [activeVideo, setActiveVideo] = useState<string | null>(null)

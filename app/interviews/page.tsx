@@ -1,5 +1,8 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
+import { ArrowUpRight } from 'lucide-react'
+import { impactSeriesRecordings } from '@/lib/interviews/impact-series'
+import VideoFacade from './_components/VideoFacade'
 
 import { getPublishedInterviews } from '@/lib/interviews/queries'
 import { pickFeatured, toCardView } from '@/lib/interviews/mappers'
@@ -36,15 +39,15 @@ export default async function InterviewsPage() {
   const cards = rows.map(toCardView)
   const upNext = cards.filter((card) => card.id !== featured?.id).slice(0, 3)
 
+  const publishedVideoIds = new Set(cards.map(card => card.videoId))
+  const recordings = impactSeriesRecordings.filter(recording => !publishedVideoIds.has(recording.id))
+  const firstVideo = cards.find(card => card.format === 'video' && card.videoId)
+  const watchHref = featured?.videoId ? '#watch' : recordings.length ? '#recordings' : firstVideo ? `/interviews/${firstVideo.slug}` : null
+
   return (
     <main className="bg-white">
       <div className="container space-y-20 py-10 sm:py-14">
-        <InterviewsHero />
-        <nav aria-label="Explore Top100" className="flex flex-wrap gap-4 text-sm font-medium text-orange-800">
-          <Link href="/awardees?year=all" className="underline">Awardee directory</Link>
-          <Link href="/blog" className="underline">Articles and stories</Link>
-        </nav>
-
+        <InterviewsHero watchHref={watchHref} />
 
         {featured ? (
           <div className="space-y-12">
@@ -65,12 +68,36 @@ export default async function InterviewsPage() {
           </div>
         ) : null}
 
-        <section>
-          {cards.length > 0 ? (
-            <h2 className="mb-8 text-2xl font-bold text-slate-900">All interviews</h2>
-          ) : null}
-          <InterviewGrid interviews={cards} />
-        </section>
+        {recordings.length > 0 && (
+          <section id="recordings" aria-labelledby="recordings-title" className="scroll-mt-24">
+            <h2 id="recordings-title" className="text-3xl font-semibold tracking-tight text-slate-900">Recorded interviews</h2>
+            <div className="mt-6 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+              {recordings.map(recording => (
+                <article key={recording.id}>
+                  <VideoFacade videoId={recording.id} title={recording.title} thumbnailUrl={recording.image} />
+                  <p className="mt-4 text-sm font-semibold text-orange-800">{recording.author}</p>
+                  <h3 className="mt-1 text-xl font-semibold leading-tight text-slate-900">{recording.title}</h3>
+                  <a className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium underline underline-offset-4"
+                    href={recording.href} aria-label={`Watch ${recording.title} on YouTube`}>
+                    Watch on YouTube <ArrowUpRight size={15} aria-hidden="true" />
+                  </a>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {cards.length > 0 && (
+          <section>
+            <h2 className="mb-8 text-2xl font-bold text-slate-900">Published interviews</h2>
+            <InterviewGrid interviews={cards} />
+          </section>
+        )}
+
+        <nav aria-label="Explore Top100" className="flex flex-wrap gap-4 text-sm font-medium text-orange-800">
+          <Link href="/awardees?year=all" className="underline">Awardee directory</Link>
+          <Link href="/blog" className="underline">Articles and stories</Link>
+        </nav>
 
         <EligibilityBands />
 

@@ -22,7 +22,7 @@ const french: Readonly<Record<string, string>> = {
   "Couldn’t save your bio. Try again.": "Impossible d’enregistrer votre bio. Réessayez.",
   "Visible to anyone with your shared profile link.": "Visible par toute personne disposant du lien de votre profil.",
   "Anyone with your link can see your name, profile photo, bio, community goal and stories shared publicly.": "Toute personne disposant du lien peut voir votre nom, votre photo de profil, votre bio, l’objectif de votre communauté et les récits publics.",
-  "I have permission to publish this story and any photo on public community impact profiles.": "J’ai l’autorisation de publier ce récit et les photos associées sur les profils d’impact publics de la communauté.",
+  "I have permission to publish this story and any photo on public impact profiles and the Project100 community reports page.": "J’ai l’autorisation de publier ce récit et les photos associées sur les profils d’impact publics et la page des rapports communautaires de Project100.",
   "Create shareable link": "Créer un lien de partage",
   "Public profile link": "Lien du profil public",
   "View public profile": "Voir le profil public",

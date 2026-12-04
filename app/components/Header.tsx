@@ -23,6 +23,7 @@ import {
 import { PRIMARY_NAV_ITEMS } from "@/lib/site-navigation"
 import { cn } from "@/lib/utils"
 import AfricaFutureLeadersLogo from "./AfricaFutureLeadersLogo"
+import styles from "./site-header.module.css"
 
 type NavItem = {
   label: string
@@ -32,7 +33,6 @@ type NavItem = {
 type NavGroup = {
   label: string
   items: NavItem[]
-  tone?: "default" | "cta"
 }
 
 const summitItems: NavItem[] = [
@@ -47,25 +47,6 @@ const summitItems: NavItem[] = [
   {
     label: "2026 Summit",
     href: "/afl2026",
-  },
-  {
-    label: "All Initiatives",
-    href: "/initiatives",
-  },
-]
-
-const eventItems: NavItem[] = [
-  {
-    label: "Events Hub",
-    href: "/events",
-  },
-  {
-    label: "Talk100 Live",
-    href: "/initiatives/talk100-live",
-  },
-  {
-    label: "Opportunities Hub",
-    href: "/initiatives/opportunities",
   },
 ]
 
@@ -103,6 +84,14 @@ const partnerItems: NavItem[] = [
   },
 ]
 
+const utilityLinks: NavItem[] = [
+  { label: "Careers", href: "/careers" },
+  { label: "About Top100", href: "/africa-future-leaders" },
+  { label: "News", href: "/blog" },
+  { label: "FAQs", href: "/faq" },
+  { label: "Sign in", href: "/login" },
+]
+
 const isActivePath = (pathname: string, href: string) => {
   if (href === "/") {
     return pathname === "/"
@@ -121,12 +110,7 @@ function DesktopLink({ label, href, pathname }: { label: string; href: string; p
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={cn(
-        "inline-flex items-center rounded-full px-3.5 py-2 text-sm font-medium tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-orange-500",
-        active
-          ? "bg-white/18 text-white"
-          : "text-white/90 hover:bg-white/12 hover:text-white",
-      )}
+      className={styles.navItem}
     >
       {label}
     </Link>
@@ -147,12 +131,8 @@ function DesktopDropdown({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className={cn(
-            "group inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-orange-500",
-            active
-              ? "bg-white/18 text-white"
-              : "text-white/90 hover:bg-white/12 hover:text-white",
-          )}
+          className={cn("group", styles.navItem)}
+          data-active={active || undefined}
         >
           {group.label}
           <ChevronDown
@@ -247,40 +227,37 @@ function MobileAccordionGroup({
   )
 }
 
+const navGroups: NavGroup[] = [
+  { label: "Summit", items: summitItems },
+  { label: "Magazine", items: magazineItems },
+  { label: "Partner", items: partnerItems },
+]
+
 export default function Header() {
   const [isSheetOpen, setIsSheetOpen] = useState(false)
   const pathname = usePathname()
 
   const closeSheet = () => setIsSheetOpen(false)
 
-  const desktopGroups: NavGroup[] = [
-    { label: "Summit", items: summitItems },
-    { label: "Events", items: eventItems },
-    { label: "Magazine", items: magazineItems },
-    { label: "Partner", items: partnerItems, tone: "cta" },
-  ]
-
-  const mobileGroups: NavGroup[] = [
-    { label: "Summit", items: summitItems },
-    { label: "Events", items: eventItems },
-    { label: "Magazine", items: magazineItems },
-    { label: "Partner", items: partnerItems },
-  ]
-
   return (
-    <header className="site-header sticky inset-x-0 top-0 z-50 border-b border-orange-200/50 bg-[linear-gradient(90deg,#f97316_0%,#fb923c_52%,#f59e0b_100%)] text-white shadow-[0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl">
-      <div className="absolute inset-x-0 top-0 h-[2px] bg-white/20" />
-      <div className="container grid h-[4.5rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+    <header className={styles.header}>
+      <nav aria-label="Utility navigation" className={styles.utility}>
+        {utilityLinks.map(item => (
+          <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined}>{item.label}</Link>
+        ))}
+      </nav>
+      <div className={styles.bar}>
         <div className="flex min-w-0 items-center">
           <Link href="/" aria-label="Africa Future Leaders home" className="flex min-h-12 shrink-0 items-center">
             <AfricaFutureLeadersLogo />
           </Link>
 
-          <nav className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex">
+          <nav aria-label="Primary navigation" className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex">
             {PRIMARY_NAV_ITEMS.map((item) => (
               <DesktopLink key={item.href} {...item} pathname={pathname} />
             ))}
-            {desktopGroups.map((group) => (
+
+            {navGroups.map((group) => (
               <DesktopDropdown key={group.label} group={group} pathname={pathname} />
             ))}
           </nav>
@@ -293,19 +270,19 @@ export default function Header() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="rounded-2xl border border-white/20 bg-white/15 text-white shadow-none hover:bg-white/20"
+                  className={styles.menuButton}
                   aria-label="Open site navigation"
                 >
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-[320px] border-orange-100 bg-white p-0 sm:w-[380px]">
+              <SheetContent side="right" className="w-[min(100%,380px)] border-slate-200 bg-white p-0 text-slate-950">
                 <SheetTitle className="sr-only">Site Navigation</SheetTitle>
                 <SheetDescription className="sr-only">
                   Browse the Top100 Africa Future Leaders website sections.
                 </SheetDescription>
                 <div className="flex h-full flex-col">
-                  <div className="border-b border-orange-100 bg-gradient-to-r from-orange-50 to-white px-5 py-5">
+                  <div className="border-b border-slate-200 bg-white px-5 py-5">
                     <AfricaFutureLeadersLogo />
                   </div>
 
@@ -315,8 +292,11 @@ export default function Header() {
                         <MobileLink key={item.href} {...item} pathname={pathname} onNavigate={closeSheet} />
                       ))}
 
+                      {utilityLinks.map(item => (
+                        <MobileLink key={item.href} {...item} pathname={pathname} onNavigate={closeSheet} />
+                      ))}
                       <Accordion type="multiple" className="w-full">
-                        {mobileGroups.map((group) => (
+                        {navGroups.map((group) => (
                           <MobileAccordionGroup
                             key={group.label}
                             group={group}

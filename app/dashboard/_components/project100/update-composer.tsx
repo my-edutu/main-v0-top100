@@ -98,7 +98,7 @@ export function UpdateComposer({
 
   const publicOption = <label className="p100-checkbox">
     <input type="checkbox" checked={publicStory} disabled={busy} onChange={event => setPublicStory(event.target.checked)} />
-    {t("I have permission to publish this story and any photo on public community impact profiles.")}
+    {t("I have permission to publish this story and any photo on public impact profiles and the Project100 community reports page.")}
   </label>;
 
   if (photoOnly) return (

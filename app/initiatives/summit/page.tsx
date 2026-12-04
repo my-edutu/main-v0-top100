@@ -1,5 +1,6 @@
 "use client"
 
+import { summitFaqs } from "@/lib/faq/directory"
 import Image from "@/components/safe-image"
 import Link from "next/link"
 import { useEffect, useState } from "react"
@@ -226,49 +227,6 @@ const impactMetrics = [
   { label: "Countries Represented", value: "28" },
   { label: "Partner Organisations", value: "85+" },
   { label: "Investor Meetings Hosted", value: "320+" },
-]
-
-const faqs = [
-  {
-    question: "Who can attend the Africa Future Leaders Summit 2025?",
-    answer:
-      "Attendance is open to Top100 awardees, alumni, invited student leaders, ecosystem partners, investors, and organisations aligned with the summit themes.",
-  },
-  {
-    question: "Is the summit hybrid?",
-    answer:
-      "Yes. We combine an in-person experience in Lagos with an immersive digital platform for remote collaborators and global guests.",
-  },
-  {
-    question: "How are showcase teams selected?",
-    answer:
-      "Applications are reviewed on innovation, impact, and scalability. Shortlisted teams receive mentor support and storytelling coaching ahead of the event.",
-  },
-  {
-    question: "Are travel scholarships available?",
-    answer:
-      "Limited travel and accommodation grants are provided to awardees and community partners based on demonstrated need and programme alignment.",
-  },
-  {
-    question: "Can my organisation host a session?",
-    answer:
-      "Absolutely. Partners can co-create labs, fireside chats, or meetups that align with summit tracks. Share your brief via the partner inquiry form.",
-  },
-  {
-    question: "What is the registration deadline?",
-    answer:
-      "Priority registration closes eight weeks before the summit. Late submissions are reviewed on a rolling basis subject to capacity.",
-  },
-  {
-    question: "Will sessions be recorded?",
-    answer:
-      "Keynotes and select panels will be recorded and shared with registered participants post-event. Some roundtables remain off-the-record.",
-  },
-  {
-    question: "How can I volunteer?",
-    answer:
-      "Volunteers support programme production, community hospitality, and media storytelling. Complete the volunteer interest form to get started.",
-  },
 ]
 
 export default function FutureLeadersSummitPage() {
@@ -572,7 +530,7 @@ export default function FutureLeadersSummitPage() {
 
           {isFaqExpanded && (
             <Accordion type="single" collapsible className="space-y-4 pt-4">
-              {faqs.map((faq, index) => (
+              {summitFaqs.map((faq, index) => (
                 <AccordionItem
                   key={faq.question}
                   value={`faq-${index}`}

@@ -13,9 +13,9 @@ export default async function HomeFeaturedAwardeesSection() {
       slug: entry.slug ?? entry.awardee_id ?? entry.name,
       name: entry.name,
       avatar_url: resolveSupabasePortrait(entry.avatar_url),
-      headline: entry.headline ?? entry.tagline ?? entry.field_of_study ?? entry.current_school ?? null,
     }))
     .filter((entry) => entry.avatar_url !== null)
+    .slice(0, 32)
 
-  return <HomeFeaturedAwardees awardees={spotlight} />
+  return <HomeFeaturedAwardees awardees={spotlight} cohortSize={currentLeaders.length} />
 }

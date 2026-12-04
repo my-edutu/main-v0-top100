@@ -538,10 +538,8 @@ html.light a.awardee-linkedin-button {
 }
 
 .leader-marquee {
-  overflow: hidden;
+  overflow-x: auto;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent);
 }
 
 .leader-marquee::-webkit-scrollbar {
@@ -559,6 +557,7 @@ html.light a.awardee-linkedin-button {
   animation-name: leader-marquee-right;
 }
 
+[data-paused="true"] > .leader-marquee .leader-marquee-track,
 .leader-marquee:focus-within .leader-marquee-track {
   animation-play-state: paused;
 }
@@ -595,6 +594,10 @@ html.light a.awardee-linkedin-button {
   .leader-marquee-track {
     animation: none !important;
     will-change: auto;
+  }
+
+  .leader-marquee-group[aria-hidden="true"] {
+    display: none;
   }
 }
 

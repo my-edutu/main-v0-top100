@@ -1,0 +1,42 @@
+.page { background: #fff; color: #211f1a; padding-bottom: clamp(3rem, 7vw, 7rem); }
+.intro { padding: clamp(3rem, 6.2vw, 6.4rem) 1.25rem clamp(2.5rem, 5vw, 5rem); text-align: center; }
+.intro h1 { font-size: clamp(2.75rem, 4.4vw, 4.8rem); font-weight: 650; letter-spacing: -.045em; line-height: 1.07; }
+.intro h1::after { content: ""; width: 4.8rem; height: .34rem; display: block; margin: 1.2rem auto; background: #ef7227; border-radius: 60% 25% 50% 15%; transform: rotate(-1deg); }
+.intro p { margin: 0 auto; max-width: 59ch; color: #56534e; font-size: clamp(1.15rem, 2.15vw, 1.73rem); font-weight: 500; line-height: 1.42; text-wrap: balance; }
+.montage { position: relative; max-width: 100rem; margin-inline: auto; aspect-ratio: 2.55; isolation: isolate; }
+.montage::before, .montage::after { content: ""; position: absolute; z-index: -1; }
+.montage::before { left: 0; top: 42%; width: 16%; height: 48%; background: #f38136; }
+.montage::after { right: 0; top: 11%; width: 20%; height: 55%; background: #f6c742; }
+.montage > div { position: absolute; }
+.montage img, .storyImage img { object-fit: cover; }
+.conversation { left: 5%; top: 51%; width: 17%; height: 44%; }
+.award { left: 24%; top: 0; width: 32%; height: 65%; box-shadow: .6rem .65rem #64bca7; }
+.portrait { left: 59.5%; top: 9%; width: 12%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; }
+.outreach { left: 39%; top: 70%; width: 32%; height: 30%; }
+.outreach img { object-position: 50% 52%; }
+.people { right: 4%; top: 32%; width: 23%; height: 60%; }
+.areas, .story { width: min(calc(100% - clamp(2.5rem, 8vw, 8rem)), 71rem); margin-inline: auto; }
+.areas { padding-block: clamp(3rem, 7vw, 6.5rem); }
+.sectionHead { display: flex; justify-content: space-between; align-items: center; gap: .5rem 2rem; flex-wrap: wrap; margin-bottom: 1.55rem; }
+.page h2 { font-size: clamp(2.1rem, 3.8vw, 3.65rem); letter-spacing: -.045em; line-height: 1.07; font-weight: 600; }
+.page a { display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; width: fit-content; font-weight: 600; text-decoration: underline; text-underline-offset: .27em; }
+.page a:hover { color: #a04413; }
+.page a:focus-visible { outline: 3px solid #ab4e12; outline-offset: 3px; }
+.areaGrid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(1.4rem,3vw,3rem); }
+.areaGrid article { display: flex; flex-direction: column; align-items: flex-start; border-top: 2px solid #e1d9ce; padding-top: 1.45rem; }
+.areaGrid h3 { font-size: clamp(1.4rem,2.1vw,1.87rem); line-height: 1.15; letter-spacing: -.035em; font-weight: 600; }
+.areaGrid p, .storyCopy p { line-height: 1.55; color: #57544f; margin: .8rem 0 1rem; }
+.areaGrid a { margin-top: auto; }
+.story { display: grid; grid-template-columns: 1fr 1fr; background: #fbf1dc; }
+.storyImage { position: relative; min-height: 14rem; }
+.storyCopy { align-self: center; padding: clamp(1.6rem,4.5vw,4rem); }
+@media (max-width:700px) {
+  .montage { aspect-ratio: 1.9; }
+  .award { left: 8%; width: 51%; height: 56%; box-shadow: .3rem .35rem #64bca7; }
+  .portrait { left: 65%; top: 3%; width: 19%; }
+  .people { right: 3%; top: 44%; width: 35%; height: 50%; }
+  .conversation { left: 3%; top: 62%; width: 22%; height: 31%; }
+  .outreach { left: 28%; top: 64%; width: 31%; height: 36%; }
+  .areaGrid, .story { grid-template-columns: minmax(0,1fr); }
+  .storyImage { min-height: 0; aspect-ratio: 16 / 9; }
+}

@@ -1,0 +1,76 @@
+.page {
+  --ink: #172720;
+  --green: #133a30;
+  --orange: #eb702a;
+  color: var(--ink);
+  background: #fff;
+}
+.hero { background: #f8f8f4; }
+.heroInner, .sectionInner {
+  width: min(84%, 74rem);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(2rem, 7vw, 8rem);
+}
+.heroInner { align-items: center; padding-block: clamp(3.1rem, 6vw, 6rem); }
+.intro h1, .sectionInner h2, .roleList h4 { margin: 0; letter-spacing: -.045em; line-height: 1.08; font-weight: 600; }
+.intro h1 { color: var(--ink); font-size: clamp(3rem, 5.4vw, 5rem); }
+.intro h1::after { content: ""; display: block; width: 5rem; height: .35rem; background: var(--orange); margin: 1.35rem 0; }
+.intro > p { max-width: 27rem; font-size: clamp(1.25rem, 2vw, 1.7rem); line-height: 1.45; color: #46554e; text-wrap: pretty; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin-top: 2rem; }
+.actions a, .actions button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .65rem;
+  min-height: 2.9rem; padding: .62rem 1rem; border-radius: .3rem; font-weight: 600;
+}
+.actions a { color: white; background: var(--green); }
+.actions a:hover { background: #215344; }
+.actions button { color: var(--ink); border: 1px solid #b9c3bb; cursor: pointer; }
+.actions button:hover { background: #ecf0e9; }
+.actions [role="status"] { flex-basis: 100%; font-size: .9rem; }
+.actions [role="status"]:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+.actions input { width: min(100%, 23rem); border: 1px solid #adb9b1; padding: .5rem; }
+.collage {
+  position: relative; isolation: isolate; justify-self: end; width: min(100%, 30rem);
+  aspect-ratio: .94; display: grid; grid-template-columns: 1fr 1fr;
+  grid-template-rows: 5fr 1fr 5fr; gap: clamp(.5rem, 1.2vw, 1.15rem);
+}
+.collage::before {
+  content: ""; z-index: -1; position: absolute; right: -.8rem; bottom: -.8rem;
+  width: 47%; height: 49%; background: var(--orange);
+}
+.collage > div { position: relative; overflow: hidden; }
+.collage img { object-fit: cover; }
+.school { grid-area: 1 / 1 / 3 / 2; }
+.school img { object-position: 68% center; }
+.conversation { grid-area: 1 / 2 / 2 / 3; margin-top: 1.8rem; }
+.gathering { grid-area: 3 / 1 / 4 / 2; margin-bottom: 1.6rem; }
+.classroom { grid-area: 2 / 2 / 4 / 3; }
+.why, .roles { padding-block: clamp(3.5rem, 7.5vw, 7rem); }
+.why { background: var(--green); color: white; }
+.sectionInner h2 { font-size: clamp(2.1rem, 3.9vw, 3.5rem); }
+.why p, .roleIntro p, .roleList p { line-height: 1.6; }
+.why p { color: #e0eae4; font-size: 1.13rem; }
+.why a, .roleList a { display: inline-flex; align-items: center; gap: .6rem; margin-top: 1rem; font-weight: 600; text-decoration: underline; text-underline-offset: .3rem; }
+.why a:hover { color: #ffd4ab; }
+.roles { scroll-margin-top: 6rem; }
+.roleIntro h3, .roleList h3 { font-size: 1.15rem; font-weight: 600; }
+.roleIntro h3 { margin: 2rem 0 .5rem; }
+.roleIntro p, .roleList p { color: #526158; max-width: 32rem; }
+.roleList ul { list-style: none; padding: 0; margin: 1rem 0 0; }
+.roleList li { border-top: 1px solid #d7dfd9; padding: 1.5rem 0; }
+.roleList li:last-child { padding-bottom: 0; }
+.roleList h4 { font-size: 1.55rem; margin-bottom: .5rem; }
+.roleList a { color: #834019; }
+.roleList a:hover { color: var(--ink); }
+.page :is(a,button,input):focus-visible { outline: 3px solid #cb6327; outline-offset: 4px; }
+@media (max-width: 700px) {
+  .heroInner, .sectionInner { width: calc(100% - 3rem); grid-template-columns: 1fr; gap: 2rem; }
+  .heroInner { padding-block: 2.6rem; }
+  .collage { width: min(calc(100% - .65rem), 25rem); justify-self: center; aspect-ratio: 1.25; }
+  .conversation { margin-top: 1rem; }
+  .gathering { margin-bottom: .9rem; }
+  .collage::before { right: -.55rem; bottom: -.55rem; }
+  .why, .roles { padding-block: 3rem; }
+  .roleIntro h3 { margin-top: 1.5rem; }
+}

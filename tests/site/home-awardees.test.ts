@@ -25,12 +25,14 @@ const awardees = [
 
 describe("Homepage awardee spotlight", () => {
   it("renders the 2026 leader marquee with compact profile links", () => {
-    const markup = renderToStaticMarkup(createElement(HomeFeaturedAwardees, { awardees }))
+    const leaders = [...awardees, { ...awardees[0], slug: "another-leader", name: "Another Leader" }]
+    const markup = renderToStaticMarkup(createElement(HomeFeaturedAwardees, { awardees: leaders, cohortSize: 1300 }))
 
-    expect(markup).toContain('aria-label="Leader row 1 of 3"')
+    expect(markup).toContain('aria-label="Leader row 1 of 2"')
+    expect(markup).toContain('aria-label="Leader row 2 of 2"')
     expect(markup).toContain('class="leader-marquee-track')
-    expect(markup).toContain("bg-slate-950")
-    expect(markup).toContain("text-slate-50")
+    expect(markup).toContain("1,300")
+    expect(markup).toContain("Public profiles in the 2026 cohort")
     expect(markup).toContain("Abdul-Raqeeb Temiloluwa Solotan")
     expect(markup).toContain("aria-label=\"View Abdul-Raqeeb Temiloluwa Solotan&#x27;s profile\"")
     expect(markup).not.toContain("Nigeria")

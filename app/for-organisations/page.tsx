@@ -1,3 +1,4 @@
+import { employerFaqs } from "@/lib/faq/directory"
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -34,13 +35,6 @@ const steps = [
   { title: 'Share the job', text: 'Tell us what the person will do, what skills they need, where they’ll work and what you’ll pay.' },
   { title: 'We check the details', text: 'We read your request and look for members whose skills fit the job.' },
   { title: 'Meet people who say yes', text: 'Each member decides if they want to meet you. If they say yes, we put you in touch.' },
-]
-
-const questions = [
-  { title: 'What can I share with Top100?', text: 'Share a job, paid internship, scholarship or project. Tell us who can apply, where it takes place and what it pays or covers.' },
-  { title: 'Can I ask to meet someone I found?', text: 'Yes. If you see “Request an introduction” on their profile, tell us why you’d like to meet them. They can say yes or no.' },
-  { title: 'Does Top100 check what’s on each profile?', text: 'Members write about their own skills and work. If we’ve checked a detail, we say so on the profile. You decide who to hire.' },
-  { title: 'Will Top100 always find someone for me?', text: 'We can put you in touch when there’s a good fit and the member says yes. We may turn down requests we can’t check or that ask people for money or private details they don’t need to share.' },
 ]
 
 export default async function OrganisationsPage() {
@@ -154,10 +148,10 @@ export default async function OrganisationsPage() {
       <section className={`${styles.container} ${styles.faq}`} aria-labelledby="faq-title">
         <div><p className={styles.eyebrow}><span /> Common questions</p><h2 id="faq-title">What employers ask us.</h2></div>
         <div className={styles.questions}>
-          {questions.map(({ title, text }) => (
-            <details key={title}>
-              <summary>{title}<Plus size={19} aria-hidden="true" /></summary>
-              <p>{text}</p>
+          {employerFaqs.map(({ question, answer }) => (
+            <details key={question}>
+              <summary>{question}<Plus size={19} aria-hidden="true" /></summary>
+              <p>{answer}</p>
             </details>
           ))}
         </div>

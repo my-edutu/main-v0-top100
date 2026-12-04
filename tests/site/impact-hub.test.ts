@@ -236,19 +236,12 @@ describe("Impact hub", () => {
     expect(markup).not.toContain("Meet the people moving Africa forward.")
   })
 
-  it("shuffles spotlight cards without mutating or losing awardees", async () => {
-    const spotlightModule = await import("@/app/impacts/ImpactAwardeeSpotlight").catch(() => null)
-
-    expect(spotlightModule).not.toBeNull()
-    if (!spotlightModule) return
-
-    const original = fixtures.awardees.slice(0, 6)
-    const originalSlugs = original.map(({ slug }) => slug)
-    const shuffled = spotlightModule.shuffleSpotlightAwardees(original, () => 0.25)
-
-    expect(original.map(({ slug }) => slug)).toEqual(originalSlugs)
-    expect(shuffled.map(({ slug }) => slug)).not.toEqual(originalSlugs)
-    expect(shuffled.map(({ slug }) => slug).sort()).toEqual([...originalSlugs].sort())
+  it("introduces the public portraits before the impact reports and links to the full directory", async () => {
+    const markup = renderToStaticMarkup(await ImpactPage())
+    expect(markup).toContain('aria-label="Awardee portraits"')
+    expect(markup).toContain("Faces of impact")
+    expect(markup.indexOf('id="leaders"')).toBeLessThan(markup.indexOf('id="case-studies"'))
+    expect(markup).toContain('href="/awardees"')
   })
 
   it("renders controlled empty states when awardees and stories are unavailable", async () => {

@@ -1,6 +1,5 @@
-'use client'
-
-import { useState } from 'react'
+import Link from 'next/link'
+import { faqGroups } from '@/lib/faq/directory'
 import { Button } from '@/components/ui/button'
 import {
   Accordion,
@@ -9,62 +8,8 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 
-type FAQ = {
-  question: string
-  answer: string
-}
-
-const faqs: FAQ[] = [
-  {
-    question: "What is Top100 Africa Future Leaders?",
-    answer:
-      "Top100 Africa Future Leaders is a continental initiative dedicated to identifying, celebrating, and empowering Africa's brightest young leaders. We spotlight exceptional students and youth driving innovation, leadership, and social impact across Africa.",
-  },
-  {
-    question: "What is the mission of Top100?",
-    answer:
-      "Our mission is to build a generation of purpose-driven African leaders by providing access to opportunities, mentorship, and exposure through our leadership network, empowerment summits, and digital platforms.",
-  },
-  {
-    question: "Who founded Top100 Africa Future Leaders?",
-    answer:
-      "Top100 was founded by Nwosu Paul Light, a youth leader and innovator passionate about education, leadership, and technology in Africa. He envisions a connected ecosystem that discovers and empowers young Africans shaping the continent's future.",
-  },
-  {
-    question: "Is Top100 a registered organization?",
-    answer:
-      "Yes, they are registered under the Elevate Youth Leaders Initiative Lagos, and are eligible for international, national partnership and collaborations.",
-  },
-  {
-    question: "What is the Africa Future Leaders Summit?",
-    answer:
-      "The Africa Future Leaders Empowerment Summit is our flagship annual event that brings together young leaders, innovators, and changemakers across Africa for two days of virtual and physical sessions. The summit features keynote speakers, leadership panels, skill workshops, and networking sessions — all themed around 'Empowering Africa's Future Leaders.'",
-  },
-  {
-    question: "Who are the speakers at the Summit?",
-    answer:
-      "Each year, we invite a diverse lineup of speakers — from global youth advocates to successful entrepreneurs and scholarship recipients — who inspire participants with real-life stories and actionable insights. (Speaker list is updated yearly on our website.)",
-  },
-  {
-    question: "What is the Top100 Leadership Network?",
-    answer:
-      "The Top100 Leadership Network is our alumni and partnership community that connects past Top100 awardees, student leaders, and emerging professionals for peer mentorship, collaborations, and exclusive access to leadership resources.",
-  },
-  {
-    question: "What is the Project100 Scholarship Initiative?",
-    answer:
-      "Project100 brings local groups together to help out-of-school children return to class. Anyone can join a community, contribute, or refer a child for school support with consent.",
-  },
-  {
-    question: "Who can apply to be part of Top100 Africa Future Leaders?",
-    answer:
-      "Applications are open to graduates, and young professionals between 18–35 years old across Africa who have demonstrated leadership, innovation, or social impact in their communities, schools, or workplaces.",
-  },
-]
-
 export default function FAQSection() {
-  const [showAll, setShowAll] = useState(false)
-  const displayedFaqs = showAll ? faqs : faqs.slice(0, 4)
+  const displayedFaqs = faqGroups[0].items.slice(0, 4)
 
   return (
     <section id="faq" className="py-8">
@@ -92,17 +37,11 @@ export default function FAQSection() {
           ))}
         </Accordion>
 
-        {faqs.length > 4 && (
-          <div className="flex justify-center pt-4">
-            <Button
-              onClick={() => setShowAll(!showAll)}
-              variant="outline"
-              className="bg-white hover:bg-gray-50 text-black border-2 border-gray-200 hover:border-gray-300 shadow-sm"
-            >
-              {showAll ? 'Show Less' : 'More FAQ'}
-            </Button>
-          </div>
-        )}
+        <div className="flex justify-center pt-4">
+          <Button asChild variant="outline" className="bg-white hover:bg-gray-50 text-black border-2 border-gray-200 hover:border-gray-300 shadow-sm">
+            <Link href="/faq">View all FAQs</Link>
+          </Button>
+        </div>
       </div>
     </section>
   )

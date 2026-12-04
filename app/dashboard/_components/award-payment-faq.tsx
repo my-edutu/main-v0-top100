@@ -1,34 +1,4 @@
-const questions = [
-  {
-    question: 'Does payment determine whether I receive the recognition?',
-    answer:
-      'No. Your Africa Future Leaders recognition has already been awarded. Payment on this page is only for receiving the physical award.',
-  },
-  {
-    question: 'What does the physical award fee cover?',
-    answer: 'It covers the physical Africa Future Leaders award only.',
-  },
-  {
-    question: 'How much is the physical award fee?',
-    answer:
-      'The payment screen shows the fee in each available currency before you continue to secure checkout.',
-  },
-  {
-    question: 'When is my payment confirmed?',
-    answer:
-      'Africa Future Leaders verifies completed payments with the payment provider. Your status updates when confirmation arrives. If it is still processing, return to this page later to check again.',
-  },
-  {
-    question: 'I cancelled or my payment failed. Can I try again?',
-    answer:
-      'If the attempt is marked cancelled or failed, you can start another checkout. If it is still processing or confirming, wait for an update or contact the team before trying again.',
-  },
-  {
-    question: 'How do I arrange delivery?',
-    answer:
-      'After completing the physical award fee, enter your Nigerian street address to see a live GIG shipping quote. You can then contact our team to arrange delivery.',
-  },
-]
+import { awardPaymentFaqs } from "@/lib/faq/directory"
 
 export function AwardPaymentFaq() {
   return (
@@ -46,7 +16,7 @@ export function AwardPaymentFaq() {
         Questions about your award
       </h2>
       <div className="mt-4 divide-y divide-[#39323B]">
-        {questions.map(({ question, answer }) => (
+        {awardPaymentFaqs.map(({ question, answer }) => (
           <details key={question} className="group py-4 first:pt-2 last:pb-1">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-left text-sm font-semibold text-[#F8F4F8] marker:hidden [&::-webkit-details-marker]:hidden">
               <span>{question}</span>

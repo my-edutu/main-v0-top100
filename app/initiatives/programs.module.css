@@ -1,0 +1,65 @@
+.page {
+  --ink: #20231f;
+  --muted: #515851;
+  --accent: #dc591c;
+  --gutter: clamp(1.25rem, 7.5vw, 7rem);
+  color: var(--ink);
+  background: white;
+}
+
+.page h1, .page h2 { font-weight: 650; letter-spacing: -.04em; line-height: 1.08; }
+.page h2 { font-size: clamp(2rem, 3.4vw, 3.25rem); }
+.page a:focus-visible { outline: 3px solid #aa450e; outline-offset: 4px; }
+
+.intro { padding-top: clamp(3rem, 6vw, 6rem); text-align: center; }
+.intro h1 { font-size: clamp(2.75rem, 5.7vw, 5.25rem); }
+.intro h1::after {
+  content: ""; display: block; width: 5.3rem; height: .32rem;
+  margin: 1.15rem auto; background: var(--accent); border-radius: 60% 25% 55% 15%;
+}
+.intro > p { max-width: 52ch; margin: 0 auto; padding-inline: 1rem; color: var(--muted); font-size: clamp(1.15rem, 2vw, 1.65rem); line-height: 1.45; text-wrap: balance; }
+.montage { position: relative; isolation: isolate; width: min(100%, 83rem); aspect-ratio: 3.8; margin: clamp(2rem, 4.4vw, 4rem) auto 0; }
+.montage > div { position: absolute; }
+.montage img, .photo img { object-fit: cover; }
+.school { width: 26%; height: 70%; left: 3.5%; bottom: 0; }
+.school::before { content: ""; position: absolute; z-index: -1; background: #f5bd3b; width: 60%; height: 90%; bottom: 12%; left: -12%; }
+.award { left: 31%; top: 0; width: 36%; height: 91%; box-shadow: .6rem .6rem #f3a16b; }
+.workshop { width: 23%; height: 79%; right: 7%; bottom: 0; border-top-left-radius: 50%; border-top-right-radius: 50%; overflow: hidden; }
+.approach { background: #f4f5ef; }
+.approachInner, .directory { max-width: 83rem; padding: clamp(2.8rem, 6.5vw, 6rem) var(--gutter); margin: auto; }
+.approachInner { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 9vw, 9rem); align-items: start; }
+.approach h2 { max-width: 13ch; }
+.approach p, .copy p { color: var(--muted); font-size: clamp(1.05rem, 1.6vw, 1.25rem); line-height: 1.55; }
+.features { max-width: 90rem; margin: auto; }
+.feature { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.photo { position: relative; min-height: clamp(19rem, 34vw, 32rem); background: #f2eee6; }
+.feature:nth-child(even) .photo { grid-column: 2; grid-row: 1; }
+.feature:nth-child(even) .copy { grid-column: 1; grid-row: 1; }
+.feature:last-child .photo { background: #fae3a1; }
+.feature:last-child .photo img { object-fit: contain; padding: clamp(1.5rem, 4vw, 4.5rem); }
+.copy { align-self: center; padding: clamp(2.5rem, 5vw, 5rem) clamp(2rem, 6.5vw, 7rem); }
+.copy p { margin: 1.1rem 0 1.65rem; }
+.action { display: inline-flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 46px; border: 1px solid var(--accent); border-radius: .35rem; padding: .65rem 1rem; font-weight: 600; }
+.action:hover { background: #fff3e8; }
+.more { background: #f7f5ef; }
+.directory { display: grid; grid-template-columns: .8fr 1.4fr; gap: 3rem; }
+.directory ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid #c5c6bd; }
+.directory li { border-bottom: 1px solid #c5c6bd; }
+.directory a { display: grid; position: relative; padding: 1.35rem 2.6rem 1.35rem 0; }
+.directory a span { font-size: clamp(1.2rem, 2vw, 1.6rem); font-weight: 600; }
+.directory a p { color: var(--muted); line-height: 1.45; margin-top: .3rem; }
+.directory a svg { position: absolute; right: .4rem; top: 1.65rem; color: #a24312; }
+.directory a:hover span { text-decoration: underline; text-underline-offset: .2em; }
+
+@media (max-width: 700px) {
+  .montage { aspect-ratio: 2.9; }
+  .school { left: 2%; width: 26%; height: 66%; }
+  .award { left: 30%; width: 44%; height: 88%; box-shadow: .3rem .3rem #f3a16b; }
+  .workshop { right: 1%; width: 22%; height: 66%; }
+  .approachInner, .feature, .directory { grid-template-columns: minmax(0, 1fr); }
+  .approachInner, .directory { gap: 1.2rem; }
+  .approach h2 { max-width: 20ch; }
+  .feature:nth-child(even) .photo, .feature:nth-child(even) .copy { grid-column: auto; grid-row: auto; }
+  .photo { min-height: 0; aspect-ratio: 1.6; }
+  .copy { padding: 2rem var(--gutter) 2.6rem; }
+}

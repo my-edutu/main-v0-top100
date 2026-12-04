@@ -1,3 +1,4 @@
+import { applicationFaqs } from "@/lib/faq/directory"
 import type { Metadata } from "next"
 import Image from "@/components/safe-image"
 import Link from "next/link"
@@ -23,29 +24,6 @@ export const metadata: Metadata = {
     "Explore the 2026 Africa Future Leaders Program, its benefits, and the path into the application and partnership flow.",
   ...ogMetadata(pageOg("/apply"), { url: "/apply" }),
 }
-
-const faqItems = [
-  {
-    question: "Who can apply for the 2026 awardee cohort?",
-    answer:
-      "The awardee route is designed for first-class graduates and emerging leaders already building measurable impact in their communities, campuses, or industries.",
-  },
-  {
-    question: "Can an organisation or brand partner with Top100?",
-    answer:
-      "Yes. Use the partnership route to share sponsorship goals, collaboration ideas, campaign concepts, or ecosystem support opportunities with the team.",
-  },
-  {
-    question: "How does the review process work?",
-    answer:
-      "Each submission is reviewed by the admin team, then routed to the right lead for follow-up, shortlisting, or the next conversation.",
-  },
-  {
-    question: "How will I know if my application has been received?",
-    answer:
-      "After you submit, your entry is stored in the review queue and the team follows up directly by email when there is a decision or next step.",
-  },
-]
 
 const APPLY_NEXT_STEP_VIDEO_URL =
   'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260418_115655_b4d9cd77-feed-43cd-a198-af78ebdf1f7a.mp4'
@@ -134,7 +112,7 @@ export default async function ApplyLandingPage() {
             </div>
 
             <Accordion type="single" collapsible className="mt-6">
-              {faqItems.map((item, index) => (
+              {applicationFaqs.map((item, index) => (
                 <AccordionItem key={item.question} value={`faq-${index}`} className="border-[#eadfce]">
                   <AccordionTrigger className="text-left text-base font-semibold text-slate-950 hover:no-underline">
                     {item.question}

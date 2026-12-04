@@ -1,167 +1,110 @@
-import Image from "@/components/safe-image";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import type { Metadata } from 'next';
-import { cn } from "@/lib/utils";
+import type { Metadata } from "next"
+import Image from "@/components/safe-image"
+import Link from "next/link"
+import { ArrowRight } from "lucide-react"
+import { ogMetadata } from "@/lib/og"
+import { pageOg } from "@/lib/og-pages"
+import styles from "./programs.module.css"
 
-import { ogMetadata } from '@/lib/og'
-import { pageOg } from '@/lib/og-pages'
+const introduction = "Top100 brings young African leaders together to learn from one another, share their work, and help children in their communities stay in school."
 
 export const metadata: Metadata = {
-  title: "Our Initiatives - Scholarships, Summits & Opportunities",
-  description: "Explore Top100 Africa Future Leaders initiatives: Project100 Scholarship, Future Leaders Summit, Talk100 Live, and the Opportunities Hub. Unlock mentorship, funding, and global opportunities for African youth leaders.",
-  keywords: [
-    "African scholarships",
-    "leadership summit Africa",
-    "Project100 scholarship",
-    "African youth opportunities",
-    "leadership development programs",
-    "African student funding",
-    "mentorship programs Africa",
-    "career opportunities Africa",
-    "youth empowerment initiatives"
-  ],
-  ...ogMetadata(pageOg('/initiatives'), { url: '/initiatives' }),
-};
+  title: "Our Programs",
+  description: introduction,
+  ...ogMetadata(pageOg("/initiatives"), { url: "/initiatives" }),
+}
 
-// Define the initiative type
-type Initiative = {
-  title: string;
-  description: string;
-  href: string;
-  badge: string;
-  image: string;
-  alt: string;
-  imagePosition?: string;
-  wide?: boolean;
-  tint: string;
-};
-
-// Define all initiatives with their corresponding color classes
-const initiatives: Initiative[] = [
+const featured = [
   {
     title: "Project100 Scholarship",
-    description: "Join a local group helping out-of-school children return to class.",
+    description: "Awardees work with local schools to find out what keeps children out of class. In Bayelsa, volunteers helped families pay school fees. In Lagos, they brought pens, pencils, and erasers to students on the morning their exams began.",
     href: "/initiatives/project100",
-    badge: "Funding",
-    image: "/project100-out-of-school-youth.png",
-    alt: "Young people gathered outside a community learning center",
-    imagePosition: "center center",
-    tint: "from-slate-950/80 via-slate-900/40 to-slate-950/15",
+    action: "Find a Project100 community",
+    image: "/project100/outreach/19-delta.webp",
+    alt: "A volunteer hands school supplies to a pupil in Delta State.",
+  },
+  {
+    title: "Africa Future Leaders Summit",
+    description: "At the summit, students and graduates meet people whose work they can learn from. Past sessions have covered how to apply for fellowships, build a career, and organise peacebuilding work in a community.",
+    href: "/initiatives/summit",
+    action: "Explore the summit",
+    image: "/impact-hero-poster.webp",
+    alt: "Participants listen to a speaker at an Africa Future Leaders gathering.",
   },
   {
     title: "Top100 Impact Series",
-    description: "Hear directly from Top100 awardees about the choices, challenges, and ideas shaping their work.",
+    description: "Awardees talk through the decisions behind their work. Hear Success Ndubuisi Okafor on winning scholarships, Goodness Ajamu on self-leadership, and Lilian Onofiok on planning a career.",
     href: "/impactseries",
-    badge: "Impact Series",
-    image: "/young-african-man-business-leader.jpg",
-    alt: "Young African leader featured in the Top100 Impact Series",
-    imagePosition: "center 18%",
-    tint: "from-violet-950/80 via-violet-900/35 to-slate-950/10",
+    action: "Watch the interviews",
+    image: "/reports/beyond-recognition/success-impact-series.webp",
+    alt: "Success Ndubuisi Okafor on the cover of his Impact Series scholarship interview.",
   },
-  {
-    title: "Africa Future Leaders Events",
-    description: "Explore summits, gatherings, and announcements connecting awardees, partners, and the wider community.",
-    href: "/events",
-    badge: "Events",
-    image: "/Africa Future leaders festival.png",
-    alt: "Africa Future Leaders event and festival artwork",
-    imagePosition: "center center",
-    tint: "from-amber-950/80 via-orange-900/35 to-slate-950/15",
-  },
-  {
-    title: "Opportunities Hub",
-    description: "Career opportunities, grants, and fellowships curated for young African leaders.",
-    href: "/initiatives/opportunities",
-    badge: "Opportunities",
-    image: "/magazine-cover-2025.jpg",
-    alt: "Top100 Africa Future Leaders 2025 magazine cover",
-    imagePosition: "center 20%",
-    tint: "from-emerald-950/80 via-teal-900/35 to-slate-950/10",
-  },
-  {
-    title: "African Future Leaders Magazine",
-    description: "Curated stories and insights from Africa's emerging leaders and changemakers.",
-    href: "/magazine/afl2025",
-    badge: "Editorial",
-    image: "/Africa Future leaders festival.png",
-    alt: "Africa Future Leaders festival and magazine artwork",
-    imagePosition: "center center",
-    wide: true,
-    tint: "from-rose-950/80 via-fuchsia-900/35 to-slate-950/10",
-  },
-];
+]
+
+const more = [
+  { title: "Opportunities Hub", description: "Find scholarships, grants, and fellowships through our partnership with Edutu.", href: "/initiatives/opportunities" },
+  { title: "Talk100 Live", description: "Follow our live conversations with awardees and young changemakers.", href: "/initiatives/talk100-live" },
+  { title: "Africa Future Leaders Events", description: "Browse virtual sessions, school visits, and community gatherings.", href: "/events" },
+  { title: "African Future Leaders Magazine", description: "Meet the leaders featured in the 2025 edition.", href: "/magazine/afl2025" },
+]
 
 export default function InitiativesPage() {
   return (
-    <div className="min-h-screen bg-[linear-gradient(180deg,#faf7f1_0%,#ffffff_44%,#f4efe6_100%)] py-12">
-      <div className="container">
-        <div className="max-w-4xl mx-auto mb-16 text-center">
-          <h1 className="text-4xl md:text-5xl font-bold mb-6">Our Initiatives</h1>
-          <p className="text-lg text-muted-foreground">
-            Each initiative unlocks mentorship, funding, and opportunities tailored for Africa&apos;s youth.
-          </p>
+    <article className={styles.page}>
+      <header className={styles.intro}>
+        <h1>Our Programs</h1>
+        <p>{introduction}</p>
+        <div className={styles.montage}>
+          <div className={styles.school}>
+            <Image src="/project100/outreach/17-delta.webp" alt="Pupils and volunteers outside a school in Delta State." fill sizes="28vw" />
+          </div>
+          <div className={styles.award}>
+            <Image src="/IMG_0673.jpg" alt="An awardee holds a framed award at a Top100 ceremony." fill sizes="(max-width: 700px) 46vw, 36vw" preload />
+          </div>
+          <div className={styles.workshop}>
+            <Image src="/IMG_0685.jpg" alt="Participants build a wooden tower together at a Top100 workshop." fill sizes="23vw" />
+          </div>
         </div>
+      </header>
 
-        <div className="mx-auto max-w-6xl space-y-6">
-          {initiatives.map((initiative, index) => {
-            const imageFirst = index % 2 === 0
-            return (
-            <Link
-              key={initiative.title}
-              href={initiative.href}
-              className={cn(
-                "group grid overflow-hidden rounded-[32px] border border-orange-100 bg-white shadow-[0_24px_70px_-42px_rgba(15,23,42,0.2)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_28px_85px_-40px_rgba(15,23,42,0.25)]",
-                "lg:grid-cols-[0.96fr_1.04fr]",
-              )}
-            >
-              <div className={cn("relative min-h-[280px] overflow-hidden bg-slate-950 lg:min-h-[320px]", imageFirst ? "lg:order-1" : "lg:order-2")}>
-                <Image
-                  src={initiative.image}
-                  alt={initiative.alt}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  className="object-cover transition duration-700 group-hover:scale-[1.04]"
-                  style={{ objectPosition: initiative.imagePosition ?? "center" }}
-                  priority={initiative.title === "Project100 Scholarship"}
-                />
-                <div className={`absolute inset-0 bg-gradient-to-br ${initiative.tint} opacity-55`} />
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.14),transparent_32%),linear-gradient(180deg,rgba(15,23,42,0.02),rgba(15,23,42,0.42)_42%,rgba(2,6,23,0.9)_100%)]" />
-                <div className="absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-black via-black/80 to-transparent" />
-              </div>
-
-              <div className={cn("flex min-h-[280px] flex-col justify-between gap-6 bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(250,246,238,0.96))] p-6 sm:p-8 lg:min-h-[320px] lg:p-10", imageFirst ? "lg:order-2" : "lg:order-1")}>
-                <div className="flex items-start justify-between gap-4">
-                  <span className="inline-flex rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.28em] text-orange-700">
-                    {initiative.badge}
-                  </span>
-                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-orange-100 bg-white text-orange-600 shadow-sm transition group-hover:bg-orange-50">
-                    <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-                  </span>
-                </div>
-
-                <div className="space-y-3">
-                  <h2 className="max-w-xl text-2xl font-semibold tracking-tight text-slate-950 sm:text-[2rem]">
-                    {initiative.title}
-                  </h2>
-                  <p className="max-w-xl text-sm leading-7 text-slate-600 sm:text-[0.98rem]">
-                    {initiative.description}
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-5">
-                  <span className="inline-flex items-center gap-2 text-sm font-semibold text-orange-700 underline decoration-orange-200 underline-offset-4">
-                    Learn more
-                    <ArrowRight className="h-4 w-4" />
-                  </span>
-                </div>
-              </div>
-            </Link>
-          )})}
+      <section className={styles.approach} aria-labelledby="approach-heading">
+        <div className={styles.approachInner}>
+          <h2 id="approach-heading">What happens after the award?</h2>
+          <p>Awardees lead school visits, share what they’ve learned in interviews, and meet peers at the summit. Local teachers, families, and volunteers help shape the work in each community.</p>
         </div>
+      </section>
 
-
+      <div className={styles.features}>
+        {featured.map(program => (
+          <section className={styles.feature} key={program.href} aria-label={program.title}>
+            <div className={styles.photo}>
+              <Image src={program.image} alt={program.alt} fill sizes="(max-width: 700px) 100vw, 50vw" />
+            </div>
+            <div className={styles.copy}>
+              <h2>{program.title}</h2>
+              <p>{program.description}</p>
+              <Link className={styles.action} href={program.href}>{program.action} <ArrowRight size={18} aria-hidden="true" /></Link>
+            </div>
+          </section>
+        ))}
       </div>
-    </div>
-  );
+
+      <section className={styles.more} aria-labelledby="more-heading">
+        <div className={styles.directory}>
+          <h2 id="more-heading">More to explore</h2>
+          <ul>
+            {more.map(program => (
+              <li key={program.href}>
+                <Link href={program.href}>
+                  <span>{program.title}</span>
+                  <p>{program.description}</p>
+                  <ArrowRight size={20} aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </article>
+  )
 }

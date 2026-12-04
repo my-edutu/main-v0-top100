@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react"
 import Image from "@/components/safe-image"
 import Link from "next/link"
-import { ArrowRight } from "lucide-react"
+import { ArrowRight, Pause, Play } from "lucide-react"
 
 import { resolveSupabasePortrait } from "@/lib/media/remote-image-source"
 
@@ -11,11 +11,11 @@ type SpotlightAwardee = {
   slug: string
   name: string
   avatar_url?: string | null
-  headline?: string | null
 }
 
 type Props = {
   awardees: SpotlightAwardee[]
+  cohortSize: number
 }
 
 const toSlug = (value: string) =>
@@ -26,7 +26,8 @@ const toSlug = (value: string) =>
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-")
 
-export default function HomeFeaturedAwardees({ awardees }: Props) {
+export default function HomeFeaturedAwardees({ awardees, cohortSize }: Props) {
+  const [paused, setPaused] = useState(false)
   const [imageErrors, setImageErrors] = useState<Set<string>>(new Set())
 
   const safeAwardees = useMemo(
@@ -40,44 +41,40 @@ export default function HomeFeaturedAwardees({ awardees }: Props) {
   )
 
   const rows = useMemo(
-    () => Array.from({ length: 3 }, (_, rowIndex) => safeAwardees.filter((_, index) => index % 3 === rowIndex)),
+    () => Array.from({ length: 2 }, (_, rowIndex) => safeAwardees.filter((_, index) => index % 2 === rowIndex)).filter(row => row.length),
     [safeAwardees],
   )
 
   return (
-    <section id="awardees" className="leader-spotlight-dark overflow-hidden bg-slate-950 py-12 text-slate-50 sm:py-16 lg:py-20">
+    <section id="awardees" aria-labelledby="home-awardees-heading" className="scroll-mt-24 bg-white py-10 text-stone-950 sm:py-16">
       <div className="container space-y-7 sm:space-y-9">
-        <div className="max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-[0.24em] text-orange-400">Africa Future Leaders · 2026</p>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
+        <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-t border-stone-300 pt-5">
+          <h2 id="home-awardees-heading" className="max-w-[18ch] text-balance text-4xl font-semibold leading-none tracking-tight sm:text-5xl lg:text-6xl">
             Meet our 2026 Africa Future Leaders
           </h2>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base sm:leading-7">
-            Meet the young leaders building a brighter future for communities across Africa.
-          </p>
-        </div>
+          {cohortSize > 0 && (
+            <p className="border-l-2 border-orange-600 pl-4">
+              <strong className="block text-3xl font-semibold leading-none tracking-tight sm:text-5xl">{cohortSize.toLocaleString("en-GB")}</strong>
+              <span className="mt-1 block text-sm text-stone-700">Public profiles in the 2026 cohort</span>
+            </p>
+          )}
+        </header>
 
-        <div className="leader-marquee-stack space-y-2 sm:space-y-4" aria-label="2026 Africa Future Leaders">
+        <div className="space-y-3 sm:space-y-4" data-paused={paused}>
           {safeAwardees.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-gradient-to-r from-white/[0.04] via-white/[0.02] to-orange-500/10 p-5 sm:p-7">
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-orange-300">2026 cohort</p>
-              <h3 className="mt-2 text-lg font-semibold text-white sm:text-xl">Leader profiles are being added</h3>
-              <p className="mt-1 max-w-xl text-sm leading-6 text-slate-300">
-                Check back soon to meet this year&apos;s Africa Future Leaders.
-              </p>
-            </div>
+            <p className="border-y border-stone-200 py-6 text-stone-700">Portraits are currently unavailable. Explore the cohort in the directory below.</p>
           ) : rows.map((row, rowIndex) => row.length > 0 && (
             <div
               key={rowIndex}
               className="leader-marquee"
               role="region"
-              aria-label={`Leader row ${rowIndex + 1} of 3`}
+              aria-label={`Leader row ${rowIndex + 1} of ${rows.length}`}
             >
               <div
                 className={`leader-marquee-track ${rowIndex % 2 === 1 ? "leader-marquee-track-reverse" : ""}`}
-                style={{ animationDuration: `${360 + rowIndex * 60}s` }}
+                style={{ animationDuration: `${row.length * 7}s`, animationName: row.length < 6 ? "none" : undefined }}
               >
-                {[false, true].map((isDuplicate) => (
+                {(row.length < 6 ? [false] : [false, true]).map((isDuplicate) => (
                   <div
                     key={isDuplicate ? "duplicate" : "leaders"}
                     className="leader-marquee-group"
@@ -89,27 +86,26 @@ export default function HomeFeaturedAwardees({ awardees }: Props) {
                         href={`/awardees/${encodeURIComponent(awardee.slug)}`}
                         aria-label={`View ${awardee.name}'s profile`}
                         tabIndex={isDuplicate ? -1 : undefined}
-                        className="group relative block aspect-[4/5] w-[110px] shrink-0 overflow-hidden rounded-2xl bg-slate-800 ring-1 ring-white/10 shadow-[0_8px_20px_rgba(0,0,0,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 sm:w-[144px] lg:w-[158px]"
+                        prefetch={false}
+                        className="group block w-[150px] shrink-0 focus-visible:outline focus-visible:outline-orange-700 sm:w-[180px] lg:w-[216px]"
                       >
-                        <div className="absolute inset-0 bg-slate-800">
+                        <div className="relative aspect-[4/5] overflow-hidden bg-stone-100">
                           {awardee.avatar_url && !imageErrors.has(awardee.slug) ? (
                             <Image
                               src={awardee.avatar_url}
                               alt={`${awardee.name}, 2026 Africa Future Leader`}
                               fill
-                              sizes="(max-width: 640px) 110px, (max-width: 1024px) 144px, 158px"
-                              className="object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
+                              sizes="(max-width: 639px) 150px, (max-width: 1023px) 180px, 216px"
+                              className="object-contain"
                               loading={!isDuplicate && index < 4 ? "eager" : "lazy"}
                               fetchPriority={!isDuplicate && rowIndex === 0 && index < 2 ? "high" : "auto"}
-                              quality={60}
-
+                              quality={90}
                               onError={() => setImageErrors((previous) => new Set(previous).add(awardee.slug))}
                             />
                           ) : null}
                         </div>
-                        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/55 to-slate-950/0 transition-colors duration-300 group-hover:via-slate-950/70" />
-                        <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
-                          <h3 className="line-clamp-2 text-sm font-semibold leading-snug tracking-[-0.01em] text-white sm:text-base">{awardee.name}</h3>
+                        <div className="pt-1.5">
+                          <h3 className="w-fit max-w-full break-words bg-[#ffdf88] px-2.5 py-1.5 text-sm font-semibold leading-tight text-stone-950">{awardee.name}</h3>
                         </div>
                       </Link>
                     ))}
@@ -120,14 +116,20 @@ export default function HomeFeaturedAwardees({ awardees }: Props) {
           ))}
         </div>
 
-        <div className="flex justify-start pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/awardees?year=2026"
-            className="inline-flex items-center gap-3 rounded-full bg-orange-700 px-5 py-3 text-sm font-semibold text-slate-50 transition hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 sm:px-6 sm:py-3.5 sm:text-base"
+            className="inline-flex min-h-11 items-center gap-3 font-semibold underline decoration-orange-700 underline-offset-4 focus-visible:outline-orange-700"
           >
             View all 2026 leaders
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
+          {rows.some(row => row.length >= 6) && (
+            <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-stone-300 px-4 text-sm font-semibold motion-reduce:hidden" onClick={() => setPaused(value => !value)}>
+              {paused ? <Play size={15} /> : <Pause size={15} />}
+              {paused ? "Play portraits" : "Pause portraits"}
+            </button>
+          )}
         </div>
       </div>
     </section>

@@ -1,6 +1,7 @@
 
 import { Metadata } from 'next'
 import { getHomepageAnnouncements, getHomepageEvents } from '@/lib/homepage-feed'
+import { buildEventDirectory } from '@/lib/events/directory'
 import EventsPageClient from './EventsPageClient'
 
 export const revalidate = 300
@@ -20,5 +21,5 @@ export default async function EventsPage() {
         getHomepageAnnouncements(),
     ])
 
-    return <EventsPageClient initialEvents={initialEvents} initialAnnouncements={initialAnnouncements} />
+    return <EventsPageClient initialEvents={buildEventDirectory(initialEvents)} initialAnnouncements={initialAnnouncements} />
 }

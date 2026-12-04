@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { ArrowRight, Play } from 'lucide-react'
 
-export default function InterviewsHero() {
+export default function InterviewsHero({ watchHref }: { watchHref: string | null }) {
   return (
     <section className="interviews-hero relative overflow-hidden rounded-[32px] bg-[#05060f] px-6 py-16 text-center sm:px-12 sm:py-20">
       <div
@@ -31,13 +31,13 @@ export default function InterviewsHero() {
             Apply to be interviewed
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
-          <Link
-            href="#watch"
+          {watchHref && <Link
+            href={watchHref}
             className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-7 py-3.5 text-sm font-semibold text-white transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 sm:w-auto"
           >
             <Play className="h-4 w-4" aria-hidden="true" />
-            Watch the latest
-          </Link>
+            Watch interviews
+          </Link>}
         </div>
       </div>
     </section>
