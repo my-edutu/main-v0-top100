@@ -10,6 +10,18 @@ export async function GET(request: NextRequest) {
   if ('error' in auth) return auth.error
   const headers = { 'Cache-Control': 'private, no-store' }
   const db = createAdminClient()
+  if (request.nextUrl.searchParams.get('queue') === 'unstarted') {
+    const page = Number(request.nextUrl.searchParams.get('page') ?? 1)
+    if (!Number.isSafeInteger(page) || page < 1 || page > 1000000) {
+      return NextResponse.json({ message: 'Invalid page.' }, { status: 400, headers })
+    }
+    const pageSize = 25
+    const { data, error, count } = await db.from('award_deliveries_awaiting_booking')
+      .select('*', { count: 'exact' }).order('paid_at').order('id')
+      .range((page - 1) * pageSize, page * pageSize - 1)
+    if (error) return NextResponse.json({ message: 'The booking queue could not be loaded.' }, { status: 503, headers })
+    return NextResponse.json({ deliveries: data.map(deliveryView), total: count, pageSize }, { headers })
+  }
   const [latest, pickups] = await Promise.all([
     db.from('award_delivery_orders').select('*').order('created_at', { ascending: false }).limit(100),
     db.from('award_delivery_orders').select('*').eq('status', 'dispatched').not('waybill', 'is', null)
