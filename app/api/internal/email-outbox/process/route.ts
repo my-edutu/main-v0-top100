@@ -1,3 +1,4 @@
+import { sendDonationReceipt } from "@/lib/project100/impact/donation-receipt"
 import { timingSafeEqual } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
@@ -10,7 +11,7 @@ export const maxDuration = 60
 
 type OutboxJob = {
   id: string
-  kind: 'welcome' | 'direct_message' | 'project100_community_reminder' | 'project100_group_welcome' | 'project100_withdrawal_vote' | 'project100_withdrawal_ready'
+  kind: 'project100_donation_receipt' | 'welcome' | 'direct_message' | 'project100_community_reminder' | 'project100_group_welcome' | 'project100_withdrawal_vote' | 'project100_withdrawal_ready'
   recipient_id: string
   conversation_id: string | null
   sender_name: string
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest) {
   if (!authorized(request)) return NextResponse.json({ message: 'Unauthorized.' }, { status: 401 })
 
   const db = createAdminClient()
-  const { data, error } = await db.rpc('claim_member_email_outbox', { p_limit: 25, p_group_welcome: true })
+  const { data, error } = await db.rpc('claim_member_email_outbox', { p_limit: 25, p_group_welcome: true, p_receipts: true })
   if (error) {
     console.error('[email-outbox] could not claim jobs', error)
     return NextResponse.json({ message: 'Email queue is unavailable.' }, { status: 503 })
@@ -52,6 +53,15 @@ export async function POST(request: NextRequest) {
   let deferred = 0
   for (const job of jobs) {
     try {
+      if (job.kind === 'project100_donation_receipt') {
+        const contributionId = job.metadata?.contributionId
+        if (typeof contributionId !== 'string') throw new Error('Missing donation reference.')
+        const delivered = await sendDonationReceipt(db, job.recipient_id, contributionId, job.id)
+        await finish(db, job.id, true)
+        if (delivered) sent++
+        else deferred++
+        continue
+      }
       const { data: recipient, error: recipientError } = await db
         .from('profiles')
         .select('email,full_name,notification_prefs,membership_status,role')

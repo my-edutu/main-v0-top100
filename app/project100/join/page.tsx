@@ -1,3 +1,5 @@
+import { readDonationDraft } from "@/lib/project100/donation-draft-server";
+import { project100Path } from "@/lib/project100/impact/navigation";
 import { ogMetadata } from "@/lib/og";
 import type { Metadata } from "next";
 import { project100ReturnPath } from "@/lib/project100/guest-access";
@@ -11,7 +13,8 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-export default async function Project100JoinPage({ searchParams }: { searchParams: Promise<{ mode?: string; next?: string; lang?: string }> }) {
+export default async function Project100JoinPage({ searchParams }: { searchParams: Promise<{ type?: string; mode?: string; next?: string; lang?: string }> }) {
   const params = await searchParams;
-  return <Project100AccessForm startWithSignIn={params.mode === "sign-in"} destination={project100ReturnPath(params.next)} initialLanguage={params.lang === "fr" ? "fr" : "en"} />;
+  const draft = params.next === project100Path + "/give" ? await readDonationDraft() : null;
+  return <Project100AccessForm initialName={draft?.name} initialEmail={draft?.email} startAsOrganisation={params.type === "organisation"} startWithSignIn={!draft && params.mode === "sign-in"} destination={project100ReturnPath(params.next)} initialLanguage={params.lang === "fr" ? "fr" : "en"} />;
 }

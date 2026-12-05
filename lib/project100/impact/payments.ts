@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { parseBachsAmount } from "@/lib/payments/bachs/money";
 import { isAdminRole } from "@/lib/types/roles";
-import { createCheckoutSession, trustedBachsCheckoutUrl } from "@/lib/payments/bachs/checkout";
+import { BACHS_PROJECT100_PAYMENT_LINK, PROJECT100_PAYMENT_LINK_ID } from "@/lib/payments/bachs/payment-links";
 import { verifyBachsSignature } from "@/lib/payments/bachs/signature";
 import type { BachsConfig } from "@/lib/payments/bachs/types";
 import { contributionSchema } from "./validation";
-import { project100CheckoutConfig, project100PaymentConfig } from "./checkout-config";
-import { verifiedImpactPayment } from "./payment-evidence";
+import { project100CheckoutEnabled, project100PaymentConfig } from "./checkout-config";
+import { matchesImpactCheckout, verifiedImpactPayment } from "./payment-evidence";
 import { checkDB, ImpactError, type ImpactDB } from "./server";
 import type { ImpactCurrency } from "./types";
 
@@ -20,7 +20,6 @@ type Contribution = {
   status: string;
   checkout_id: string | null;
   checkout_url: string | null;
-  checkout_expires_at: string | null;
   display_name: string;
   donor_name: string;
   payer_email: string;
@@ -57,8 +56,7 @@ export async function startImpactCheckout(
   body: unknown,
 ) {
   const input = contributionSchema.parse(body);
-  const config = project100CheckoutConfig();
-  if (!config)
+  if (!project100CheckoutEnabled())
     throw new ImpactError(
       "Online contributions will open soon. You can join your group now.",
       503,
@@ -67,11 +65,13 @@ export async function startImpactCheckout(
     throw new ImpactError(
       "Add an email address to your account before contributing.",
     );
+  if (input.receiptEmail && input.receiptEmail !== member.email.trim().toLowerCase())
+    throw new ImpactError("Use your signed-in email for the receipt, or sign in with the address on your donation form.", 409);
   const { data, error } = await db.rpc("reserve_project100_contribution", {
     p_member: member.id,
     p_input: input,
-    p_name: member.full_name?.trim() || "Project100 supporter",
-    p_email: member.email,
+    p_name: input.donorName || member.full_name?.trim() || "Project100 supporter",
+    p_email: member.email.trim().toLowerCase(),
     p_allow_any_group: isAdminRole(member.role),
   });
   checkDB(error);
@@ -83,91 +83,22 @@ export async function startImpactCheckout(
       "This contribution is under review. Please contact the Project100 team.",
       409,
     );
-  if (reserved.checkout_url && reserved.checkout_expires_at) {
-    if (Date.parse(reserved.checkout_expires_at) <= Date.now()) {
-      const result = await reconcileImpactContribution(
-        db,
-        member.id,
-        reserved.id,
-      );
-      if (result.status === "paid")
-        return { contributionId: reserved.id, status: "paid" };
-      if (result.status === "needs_review")
-        throw new ImpactError(
-          "This contribution is under review. Please contact the Project100 team.",
-          409,
-        );
-      if (result.status === "expired")
-        throw new ImpactError(
-          "This checkout has expired. Start a new contribution to continue.",
-          409,
-        );
-      throw new ImpactError(
-        "This payment is still being confirmed. Please check this contribution again shortly.",
-        409,
-      );
-    }
-    return {
-      contributionId: reserved.id,
-      checkoutUrl: trustedBachsCheckoutUrl(reserved.checkout_url, config.checkoutHosts),
-      status: "pending",
-    };
-  }
-  const session = await createCheckoutSession(
-    {
-      orderId: reserved.id,
-      attemptId: reserved.id,
-      idempotencyKey: `project100-${reserved.id}`,
-      reference: reserved.reference,
-      currency: reserved.currency,
-      adaptivePricing: reserved.currency === "USD",
-      purpose: "afl_project100_support_v1",
-      supportAmountMinor: reserved.amount_minor,
-      customer: { email: reserved.payer_email, name: reserved.donor_name },
-      config,
-      recover: true,
-      successPath: `/dashboard/me/project100-scholarship?contribution=${reserved.id}&group=${reserved.group_id}`,
-      cancelPath: `/dashboard/me/project100-scholarship?contribution=${reserved.id}&group=${reserved.group_id}`,
-    },
-    { maxAttempts: 2 },
-  );
-  const bound = await db.rpc("bind_project100_checkout", {
-    p_id: reserved.id,
-    p_checkout_id: session.checkoutId,
-  });
-  checkDB(bound.error);
-  const saved = await db
-    .from("project100_support_contributions")
-    .update({
-      checkout_id: session.checkoutId,
-      checkout_url: session.checkoutUrl,
-      checkout_expires_at: session.expiresAt,
-    })
-    .eq("id", reserved.id);
-  checkDB(saved.error);
-  if (session.status !== "open") {
-    const result = await reconcileImpactContribution(
-      db,
-      member.id,
-      reserved.id,
-    );
-    if (result.status === "paid")
-      return { contributionId: reserved.id, status: "paid" };
+  if (reserved.checkout_id) {
+    const result = await reconcileImpactContribution(db, member.id, reserved.id);
+    if (result.status === "paid") return { contributionId: reserved.id, status: "paid" };
     if (result.status === "expired")
-      throw new ImpactError(
-        "This checkout has expired. Start a new contribution to continue.",
-        409,
-      );
-    throw new ImpactError(
-      "This contribution is still being confirmed or is under review. Please check it again shortly.",
-      409,
-    );
+      throw new ImpactError("This checkout has expired. Start a new contribution to continue.", 409);
+    throw new ImpactError("This payment is still being confirmed. Please check this contribution again shortly.", 409);
   }
-  return {
-    contributionId: reserved.id,
-    checkoutUrl: session.checkoutUrl,
-    status: "pending",
-  };
+  if (reserved.currency !== "USD")
+    throw new ImpactError("Enter your donation amount in USD to use the Project100 payment link.", 409);
+  if (reserved.checkout_url !== BACHS_PROJECT100_PAYMENT_LINK) {
+    const saved = await db.from("project100_support_contributions")
+      .update({ checkout_url: BACHS_PROJECT100_PAYMENT_LINK })
+      .eq("id", reserved.id);
+    checkDB(saved.error);
+  }
+  return { contributionId: reserved.id, checkoutUrl: BACHS_PROJECT100_PAYMENT_LINK, status: "pending" };
 }
 export async function reconcileImpactContribution(
   db: ImpactDB,
@@ -269,7 +200,7 @@ export async function processImpactEvent(
   let checkoutId =
     typeof data.checkout_id === "string" ? data.checkout_id : null;
   let reference = typeof data.reference === "string" ? data.reference : null;
-  const chargeId = typeof data.charge_id === "string" ? data.charge_id : null;
+  const chargeId = typeof data.charge_id === "string" ? data.charge_id : typeof data.payment_id === "string" ? data.payment_id : null;
   const find = async (
     field: string,
     value: string,
@@ -309,9 +240,31 @@ export async function processImpactEvent(
       `/v1/checkout-sessions/${encodeURIComponent(checkoutId)}`,
     );
     const metadata = object(checkout.metadata);
-    if (metadata.purpose !== "afl_project100_support_v1") return;
-    const id = z.guid().safeParse(metadata.order_id);
-    if (id.success) contribution = await find("id", id.data);
+    if (metadata.payment_link_id === PROJECT100_PAYMENT_LINK_ID) {
+      // The shared link has no merchant order ID. Bind only a single matching
+      // reservation that already existed when Bachs created this checkout.
+      const email = z.email().safeParse(object(checkout.customer).email);
+      const created = Date.parse(String(checkout.created_at));
+      if (!email.success || !Number.isFinite(created) || checkout.currency !== "USD") return;
+      const candidates = await db.from("project100_support_contributions").select("*")
+        .eq("checkout_url", BACHS_PROJECT100_PAYMENT_LINK)
+        .eq("payer_email", email.data.trim().toLowerCase())
+        .eq("currency", "USD").eq("amount_minor", parseBachsAmount(String(checkout.amount), "USD"))
+        .or(`paid_at.is.null,paid_at.gte.${new Date(created).toISOString()}`)
+        .lte("created_at", new Date(created).toISOString())
+        .gte("created_at", new Date(created - 24 * 60 * 60 * 1000).toISOString()).limit(2);
+      checkDB(candidates.error);
+      if (candidates.data?.length !== 1) return;
+      contribution = candidates.data[0] as Contribution;
+      if (contribution.checkout_id && contribution.checkout_id !== checkoutId) return;
+      const evidence = verifiedImpactPayment({ ...contribution, checkout_id: checkoutId }, checkout);
+      if (evidence.status === "pending") throw new ImpactError("Payment evidence is not ready yet.", 503);
+      if (evidence.status !== "paid") return;
+    } else {
+      if (metadata.purpose !== "afl_project100_support_v1") return;
+      const id = z.guid().safeParse(metadata.order_id);
+      if (id.success) contribution = await find("id", id.data);
+    }
     if (!contribution)
       throw new ImpactError(
         "Contribution identity is not ready. Retry this event.",
@@ -340,20 +293,7 @@ export async function processImpactEvent(
         `/v1/checkout-sessions/${encodeURIComponent(checkoutId)}`,
       ));
   if (!contribution.checkout_id) {
-    const metadata = object(checkout?.metadata);
-    // A signed event may beat the create-session response. Bind only after an
-    // authenticated provider read proves the original reservation contract.
-    if (
-      !checkout ||
-      checkout.checkout_id !== checkoutId ||
-      checkout.reference !== contribution.reference ||
-      checkout.currency !== contribution.currency ||
-      metadata.order_id !== contribution.id ||
-      metadata.payment_attempt_id !== contribution.id ||
-      metadata.purpose !== "afl_project100_support_v1" ||
-      parseBachsAmount(String(checkout.amount), contribution.currency) !==
-        contribution.amount_minor
-    )
+    if (!checkout || checkout.checkout_id !== checkoutId || !matchesImpactCheckout(contribution, checkout))
       throw new ImpactError(
         "Checkout evidence does not match this contribution.",
         503,

@@ -276,6 +276,8 @@
   gap: 10px;
 }
 
+.p100-give-fields > label:only-child { grid-column: 1 / -1; }
+
 .p100 .p100-give-form :is(.p100-give-fields, .p100-give-organisation) input:not([type]),
 .p100 .p100-give-fields select {
   min-width: 0;

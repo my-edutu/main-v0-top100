@@ -13,11 +13,7 @@ export function project100PaymentConfig(env: Record<string, string | undefined> 
   return config;
 }
 
-export function project100CheckoutConfig(env: Record<string, string | undefined> = process.env) {
-  if (env.PROJECT100_CHECKOUT_ENABLED !== "true" || !env.BACHS_PROJECT100_WEBHOOK_SECRET?.trim()) return null;
-  try {
-    return project100PaymentConfig(env);
-  } catch {
-    return null;
-  }
+// The hosted link works without API credentials. Keep the operational off switch.
+export function project100CheckoutEnabled(env: Record<string, string | undefined> = process.env) {
+  return (env.PROJECT100_CHECKOUT_ENABLED ?? "true") === "true";
 }

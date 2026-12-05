@@ -11,7 +11,7 @@ import { memberImpactEndpoint, memberImpactUrl, useProject100Reads } from "./imp
 import { Project100Page } from "./page-toolbar";
 import { impactRequest } from "./shared";
 
-export function JoinForm({ groups, children }: { groups: ImpactGroup[]; children?: ReactNode }) {
+export function JoinForm({ groups, children, continueToGiving = false }: { continueToGiving?: boolean; groups: ImpactGroup[]; children?: ReactNode }) {
   const { t, language } = useProject100Locale();
   const router = useRouter();
   const reads = useProject100Reads();
@@ -53,7 +53,7 @@ export function JoinForm({ groups, children }: { groups: ImpactGroup[]; children
       });
       reads.invalidate(() => true);
       void reads.load(memberImpactUrl(result.groupId));
-      router.replace(`${project100Path}/groups/${result.groupId}/community?welcome=1`);
+      router.replace(`${project100Path}/groups/${result.groupId}/${continueToGiving ? "give" : "community?welcome=1"}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Your group could not be joined.");
       setBusy(false);

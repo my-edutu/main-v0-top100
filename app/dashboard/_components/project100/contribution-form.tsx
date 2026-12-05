@@ -1,4 +1,5 @@
 "use client";
+import { useDonationDraft } from "./donation-draft-context";
 import { useProject100Locale } from "./language";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -24,16 +25,18 @@ export function ContributionForm({
   preview?: boolean;
   onConfirmed: () => Promise<void>;
 }) {
+  const draft = useDonationDraft();
   const { t, money } = useProject100Locale();
   const groupPath = `${project100Path}/groups/${group.id}`;
   const location = t(group.state ?? group.country);
-  const [currency, setCurrency] = useState<ImpactCurrency>(group.country === "Nigeria" ? "NGN" : "USD");
-  const [amount, setAmount] = useState("");
+  const [currency, setCurrency] = useState<ImpactCurrency>(preview ? (draft?.currency ?? (group.country === "Nigeria" ? "NGN" : "USD")) : "USD");
+  const [publicCredit, setPublicCredit] = useState(draft?.credit === "public");
+  const [amount, setAmount] = useState(draft?.currency === currency ? draft.amount : "");
   const [attribution, setAttribution] = useState<"personal" | "organisation">(
-      "personal",
+      draft?.organisation ? "organisation" : "personal",
     ),
-    [organisation, setOrganisation] = useState(""),
-    [anonymous, setAnonymous] = useState(false);
+    [organisation, setOrganisation] = useState(draft?.organisation ?? ""),
+    [anonymous, setAnonymous] = useState(draft ? draft.credit === "private" : true);
   const [reviewAmount, setReviewAmount] = useState<number | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -51,11 +54,13 @@ export function ContributionForm({
 
   const input = {
     groupId: group.id,
+    ...(draft ? { donorName: draft.name, receiptEmail: draft.email } : {}),
     amount: normalizeProject100Decimal(amount),
     currency,
     attribution,
     ...(attribution === "organisation" ? { organisation } : {}),
     anonymous,
+    ...(attribution === "organisation" && !anonymous && publicCredit ? { publicCredit: true } : {}),
   };
   function reserveKey() {
     const signature = JSON.stringify(input),
@@ -154,15 +159,16 @@ export function ContributionForm({
     currency === "NGN"
       ? ["1000", "2500", "5000", "10000"]
       : ["1", "5", "10", "25"];
-  const submitLabel = !review ? "Review contribution" : preview ? "Confirm contribution" : "Continue to Bachs";
+  const submitLabel = !review ? "Review contribution" : preview ? "Confirm contribution" : "Continue to payment";
   return (
     <form onSubmit={submit} className="p100-give-form" aria-busy={busy}>
+      {draft && <p>{t("Receipt email")}: {draft.email} · <Link href="/project100/donate">{t("Edit donation details")}</Link></p>}
       {!review ? (
         <>
           <div className="p100-give-amount">
             <div className="p100-give-fields">
               <label>
-                {t("Your amount")}
+                {t("Your amount")}{!preview && " (USD)"}
                 <input
                   ref={amountField}
                   required
@@ -173,7 +179,7 @@ export function ContributionForm({
                   aria-describedby="p100-currency-help"
                 />
               </label>
-              <label>
+              {preview && <label>
                 {t("Currency")}
                 <select value={currency} onChange={(e) => {
                   setCurrency(e.target.value === "USD" ? "USD" : "NGN");
@@ -182,7 +188,7 @@ export function ContributionForm({
                   <option value="NGN">NGN</option>
                   <option value="USD">USD</option>
                 </select>
-              </label>
+              </label>}
             </div>
             <p id="p100-currency-help" className="p100-fine">
               {currency === "NGN" ? t("Minimum ₦1,000.") : t("Minimum $1.")}
@@ -230,6 +236,10 @@ export function ContributionForm({
               />
             </label>
           )}
+          {attribution === "organisation" && !anonymous && <label className="p100-checkbox">
+            <input type="checkbox" checked={publicCredit} onChange={event => setPublicCredit(event.target.checked)} />
+            <span>{t("Allow Project100 to publicly acknowledge our organisation.")}</span>
+          </label>}
           <label className="p100-checkbox">
             <input
               type="checkbox"
@@ -259,6 +269,7 @@ export function ContributionForm({
               <dt>{t("Credited to")}</dt>
               <dd>{anonymous ? t("Anonymous supporter") : attribution === "organisation" ? organisation : t("You")}</dd>
             </div>
+            {input.publicCredit && <div><dt>{t("Public supporter listing")}</dt><dd>{organisation}</dd></div>}
           </dl>
         </section>
       )}
@@ -269,7 +280,7 @@ export function ContributionForm({
       )}
       <div className="p100-give-actions">
         {review && preview && <p className="p100-fine">{t("Preview only. No payment will be taken.")}</p>}
-        {review && !preview && currency === "USD" && <p className="p100-fine">{t("Check any currency conversion in Bachs before paying.")}</p>}
+        {review && !preview && <p className="p100-fine">{t("Enter the same USD amount and receipt email on the payment page. You can choose your payment currency there.")}</p>}
         <button type="submit" className="p100-primary p100-give-cta" disabled={busy}>
           {busy ? t("Processing…") : t(submitLabel)}
           {!busy && <ArrowRight size={17} aria-hidden="true" />}

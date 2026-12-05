@@ -30,13 +30,14 @@ import "./group-workspace.css";
 export function Project100Impact({
   screen = "overview",
   groupId,
-  contributionId, recordKey, showJoinWelcome,
+  contributionId, recordKey, showJoinWelcome, continueToGiving = false,
 }: {
   screen?: "overview" | "groups" | "group" | "support" | "community" | "certificates" | Project100GroupDetail;
   groupId?: string;
   contributionId?: string;
   recordKey?: RecordKey;
   showJoinWelcome?: boolean;
+  continueToGiving?: boolean;
 }) {
   const { t } = useProject100Locale();
   const { member } = useDashboardMember();
@@ -57,8 +58,8 @@ export function Project100Impact({
   useEffect(() => {
     if (!returningToGroup || !groupPath) return;
     void reads.load(memberImpactUrl(joinedGroupId));
-    router.replace(groupPath);
-  }, [groupPath, joinedGroupId, reads, returningToGroup, router]);
+    router.replace(continueToGiving ? groupPath + "/give" : groupPath);
+  }, [continueToGiving, groupPath, joinedGroupId, reads, returningToGroup, router]);
   const workspaceScreen: WorkspaceScreen | null = screen === "overview" || screen === "groups" || screen === "certificates" ? null
     : screen === "group" ? "overview" : screen === "support" ? "contribute" : screen;
 
@@ -85,7 +86,7 @@ export function Project100Impact({
 
   const loadState = <LoadState loading={(loading && !view) || returningToGroup} error={error} retry={() => void reload()} />;
   if (view && screen === "groups" && !joinedGroupId) {
-    return <JoinForm groups={view.groups}>{loadState}</JoinForm>;
+    return <JoinForm groups={view.groups} continueToGiving={continueToGiving}>{loadState}</JoinForm>;
   }
 
   return (

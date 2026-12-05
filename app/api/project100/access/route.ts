@@ -16,7 +16,7 @@ const token = z.string().refine(isProject100Token);
 const email = z.string().trim().toLowerCase().email().max(254);
 const mailOptions = { language: z.enum(["en", "fr"]).optional(), next: z.string().max(512).optional() };
 const input = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.literal("join"), ...mailOptions, email, country: z.string().refine(value => RESIDENCE_COUNTRIES.includes(value)).optional(), name: z.string().trim().min(2).max(100), referral: z.union([token, z.literal("")]).optional() }),
+  z.strictObject({ action: z.literal("join"), ...mailOptions, email, organisation: z.string().trim().min(2).max(120).optional(), country: z.string().refine(value => RESIDENCE_COUNTRIES.includes(value)).optional(), name: z.string().trim().min(2).max(100), referral: z.union([token, z.literal("")]).optional() }),
   z.strictObject({ action: z.literal("sign-in"), ...mailOptions, email }),
   z.strictObject({ action: z.literal("verify"), token }),
 ]);
@@ -58,7 +58,9 @@ export async function POST(request: NextRequest) {
     }
 
     const emailToken = newProject100Token();
-    const { data: decision, error } = await db.rpc("project100_begin_guest_link", {
+    const organisation = entry.action === "join" ? entry.organisation : undefined;
+    const { data: decision, error } = await db.rpc(organisation ? "project100_begin_organisation_link" : "project100_begin_guest_link", {
+      ...(organisation ? { p_organisation: organisation } : {}),
       ...(entry.action === "join" && entry.country ? { p_country: entry.country } : {}),
       p_link: project100TokenHash(emailToken), p_email: entry.email,
       p_name: entry.action === "join" ? entry.name : null,

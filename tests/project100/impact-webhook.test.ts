@@ -1,3 +1,4 @@
+import { BACHS_PROJECT100_PAYMENT_LINK, PROJECT100_PAYMENT_LINK_ID } from "@/lib/payments/bachs/payment-links";
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -82,6 +83,39 @@ describe("Project100 signed payment evidence", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+  });
+  it("hands a guest the programme payment link only after reserving their contribution", async () => {
+    vi.stubEnv("PROJECT100_CHECKOUT_ENABLED", "true");
+    vi.stubEnv("BACHS_PROJECT100_WEBHOOK_SECRET", "");
+    const groupId = "00000000-0000-4000-8000-000000000002";
+    const rpc = vi.fn().mockResolvedValue({ data: { ...contribution, currency: "USD", checkout_id: null }, error: null });
+    const update = vi.fn(() => ({ eq: async () => ({ error: null }) }));
+    const db = { rpc, from: () => ({ update }) } as unknown as ImpactDB;
+    const result = await startImpactCheckout(db, { id: "guest", full_name: "Guest", email: "guest@example.test" }, {
+      groupId, amount: "10", currency: "USD", attribution: "personal", anonymous: true, idempotencyKey: contribution.id,
+    });
+    expect(result).toEqual({ contributionId: contribution.id, status: "pending", checkoutUrl: "https://checkout.bachs.io/pay/pl_5463ded7d79e" });
+    expect(rpc).toHaveBeenCalledWith("reserve_project100_contribution", expect.objectContaining({ p_allow_any_group: false, p_member: "guest" }));
+    expect(update).toHaveBeenCalledWith({ checkout_url: BACHS_PROJECT100_PAYMENT_LINK });
+  });
+
+  it.each([1, 2])("settles a shared-link payment only for a unique reservation (%i candidates)", async count => {
+    const reserved = { ...contribution, checkout_id: null, currency: "USD", checkout_url: BACHS_PROJECT100_PAYMENT_LINK, payer_email: "guest@example.test" };
+    const hostedCheckout = { ...checkout, currency: "USD", reference: "provider-ref", created_at: new Date().toISOString(),
+      customer: { email: reserved.payer_email }, metadata: { payment_link_id: PROJECT100_PAYMENT_LINK_ID },
+      charge: { ...checkout.charge, reference: "provider-ref", currency: "USD" } };
+    vi.stubGlobal("fetch", async () => Response.json(hostedCheckout));
+    const query = { select: () => query, eq: () => query, gte: () => query, lte: () => query, or: () => query,
+      maybeSingle: async () => ({ data: null, error: null }),
+      limit: async () => ({ data: Array(count).fill(reserved), error: null }) };
+    const rpc = vi.fn().mockResolvedValue({ data: "paid", error: null });
+    const db = { from: () => query, rpc } as unknown as ImpactDB;
+    const raw = JSON.stringify({ id: "hosted-event", type: "checkout.completed", data: { checkout_id: checkout.checkout_id } });
+    await processImpactEvent(db, raw, headers(raw));
+    if (count === 1) {
+      expect(rpc).toHaveBeenCalledWith("bind_project100_checkout", { p_id: contribution.id, p_checkout_id: checkout.checkout_id });
+      expect(rpc).toHaveBeenCalledWith("settle_project100_contribution", expect.objectContaining({ p_status: "paid", p_id: contribution.id }));
+    } else expect(rpc).not.toHaveBeenCalled();
   });
   it("recovers an already completed payment before offering to replace an expired checkout", async () => {
     vi.stubEnv("PROJECT100_CHECKOUT_ENABLED", "true");

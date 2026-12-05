@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildCheckoutRequest } from "@/lib/payments/bachs/checkout";
-import { project100CheckoutConfig, project100PaymentConfig } from "@/lib/project100/impact/checkout-config";
+import { project100CheckoutEnabled, project100PaymentConfig } from "@/lib/project100/impact/checkout-config";
 import { verifiedImpactPayment } from "@/lib/project100/impact/payment-evidence";
 const config = {
   apiKey: "sk_sandbox_test",
@@ -19,11 +19,11 @@ describe("Project100 hosted contribution", () => {
       BACHS_API_BASE_URL: "https://api.bachs.io", BACHS_API_KEY: "sk_live_test", BACHS_ORGANIZATION_ID: "org",
       BACHS_PROJECT100_WEBHOOK_SECRET: "fixture-secret", PROJECT100_CHECKOUT_ENABLED: "true",
     };
-    expect(project100CheckoutConfig(env)).not.toBeNull();
-    expect(project100CheckoutConfig({ ...env, BACHS_API_BASE_URL: "https://sandbox-api.bachs.io", BACHS_API_KEY: "sk_sandbox_test" })).toBeNull();
-    expect(project100CheckoutConfig({ ...env, BACHS_ORGANIZATION_ID: "" })).toBeNull();
-    expect(project100CheckoutConfig({ ...env, BACHS_AWARD_WEBHOOK_SECRET: env.BACHS_PROJECT100_WEBHOOK_SECRET })).toBeNull();
-    expect(project100CheckoutConfig({ ...env, PROJECT100_CHECKOUT_ENABLED: "false" })).toBeNull();
+    expect(project100CheckoutEnabled({})).toBe(true);
+    expect(project100CheckoutEnabled({ PROJECT100_CHECKOUT_ENABLED: "false" })).toBe(false);
+    expect(() => project100PaymentConfig({ ...env, BACHS_API_BASE_URL: "https://sandbox-api.bachs.io", BACHS_API_KEY: "sk_sandbox_test" })).toThrow();
+    expect(() => project100PaymentConfig({ ...env, BACHS_ORGANIZATION_ID: "" })).toThrow();
+    expect(() => project100PaymentConfig({ ...env, BACHS_AWARD_WEBHOOK_SECRET: env.BACHS_PROJECT100_WEBHOOK_SECRET })).toThrow();
     expect(project100PaymentConfig({ ...env, PROJECT100_CHECKOUT_ENABLED: "false" }).organizationId).toBe("org");
   });
   it.each([

@@ -64,6 +64,17 @@ describe("Project100 referral and account routes", () => {
     expect(mocks.send).toHaveBeenCalledOnce();
   });
 
+  it("binds the organisation name to its email verification link", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: "send", error: null });
+    const result = await access(request("/api/project100/access", { body: {
+      action: "join", name: "Team contact", email, country: "Ghana", organisation: "  School Partners  ",
+    } }));
+    expect(result.status).toBe(200);
+    expect(mocks.rpc).toHaveBeenCalledWith("project100_begin_organisation_link", expect.objectContaining({
+      p_country: "Ghana", p_organisation: "School Partners", p_email: email,
+    }));
+  });
+
   it("validates a supplied referral and sends a verification link without storing its secret", async () => {
     const route = "/api/project100/access";
     expect((await access(request(route, { body: { action: "join", email, name: "Project100 Guest", referral: "malformed" } }))).status).toBe(400);

@@ -106,3 +106,27 @@ it.each([
   expect(await response.json()).toEqual({claimed:1,sent:1,deferred:0});
   expect(sendTransactionalEmail).toHaveBeenCalledWith(expect.objectContaining({to:'person@example.test',text:expect.stringContaining(path),idempotencyKey:'job'}));
 });
+
+it.each(['paid', 'pending', 'needs_review'])('emails a donor receipt only for confirmed funds (%s)', async status => {
+  vi.stubEnv('EMAIL_OUTBOX_WORKER_SECRET', 'receipt-test')
+  const job = { id: 'receipt-job', kind: 'project100_donation_receipt', recipient_id: 'donor', metadata: { contributionId: 'gift' } }
+  const gift = { status, paid_at: '2026-12-05T12:00:00Z', amount_minor: 250000, currency: 'NGN', reference: 'AFL-P100-TEST',
+    donor_name: 'Test <Contact>', payer_email: 'donor@example.invalid', organisation: 'School team', public_credit: true, anonymous: false }
+  const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: gift, error: null }) }
+  createAdminClient.mockReturnValue({ rpc: async (name: string) => ({ data: name === 'claim_member_email_outbox' ? [job] : null, error: null }), from: () => query })
+  sendTransactionalEmail.mockResolvedValue({ ok: true })
+  const result = await POST(new NextRequest('http://localhost/api/internal/email-outbox/process', {
+    method: 'POST', headers: { authorization: 'Bearer receipt-test' },
+  }))
+  expect(result.status).toBe(200)
+  if (status === 'paid') {
+    expect(sendTransactionalEmail).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      to: gift.payer_email, idempotencyKey: job.id, replyTo: 'partnership@top100afl.com',
+      html: expect.stringContaining('Test &lt;Contact&gt;'), text: expect.stringContaining('AFL-P100-TEST'),
+    }))
+    const message = sendTransactionalEmail.mock.calls[0][0].text
+    expect(message).toContain('2,500')
+    expect(message).toContain('logo')
+    expect(message).toContain('permission')
+  } else expect(sendTransactionalEmail).not.toHaveBeenCalled()
+})

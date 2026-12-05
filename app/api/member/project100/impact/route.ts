@@ -90,13 +90,10 @@ export async function POST(request: NextRequest) {
         await joinImpact(db, session.user.id, input, profile.location ?? ""),
       );
     if (action === "checkout") {
-      return NextResponse.json(
-        await startImpactCheckout(
-          db,
-          { ...profile, email: session.user.email ?? profile.email },
-          input,
-        ),
-      );
+      const checkout = await startImpactCheckout(db, { ...profile, email: session.user.email ?? profile.email }, input);
+      const result = NextResponse.json(checkout);
+      if (request.cookies.has("project100-donation-draft")) result.cookies.delete("project100-donation-draft");
+      return result;
     }
     const { contributionId } = z
       .object({ contributionId: z.guid() })

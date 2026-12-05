@@ -44,14 +44,19 @@ export const contributionSchema = z
   .object({
     groupId: uuid,
     amount: impactAmountSchema,
+    donorName: z.string().trim().min(2).max(100).optional(),
+    receiptEmail: z.email().toLowerCase().max(254).optional(),
     currency: currencySchema,
     attribution: z.enum(["personal", "organisation"]),
     organisation: z.string().trim().max(120).optional(),
     anonymous: z.boolean(),
+    publicCredit: z.literal(true).optional(),
     idempotencyKey: uuid,
   })
   .strict()
   .superRefine((v, ctx) => {
+    if (v.publicCredit && (v.attribution !== "organisation" || v.anonymous))
+      ctx.addIssue({ code: "custom", path: ["publicCredit"], message: "Public credit requires a named organisation." });
     if (v.attribution === "organisation" && !v.organisation)
       ctx.addIssue({
         code: "custom",

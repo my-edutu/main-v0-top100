@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { ZodError, z } from "zod";
 import { ImpactPhotoError, readImpactPhoto } from "./images";
-import { project100CheckoutConfig } from "./checkout-config";
+import { project100CheckoutEnabled } from "./checkout-config";
 import { randomUUID } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/server";
 import { isAdminRole } from "@/lib/types/roles";
@@ -163,7 +163,7 @@ export async function loadImpact(
   }
   return {
     ...view,
-    checkoutEnabled: Boolean(project100CheckoutConfig()),
+    checkoutEnabled: project100CheckoutEnabled(),
   };
 }
 

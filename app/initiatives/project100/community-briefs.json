@@ -1,0 +1,389 @@
+{
+  "Abia": {
+    "title": "From a school place to a full first week",
+    "context": "In Abia State, the 2021 household survey estimated that 88.3% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Invite families in Umuahia to bring the school’s supply list to a meeting before term. A local business could cover only the items each family still needs and have them ready for collection before lessons begin.",
+    "measure": "The class teacher would check which supported pupils attended in the first week and again in week six.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Umuahia, Project100 proposes helping families collect missing school supplies before term starts. Teachers would check attendance in the first week and again six weeks later."
+  },
+  "Adamawa": {
+    "title": "A named teacher for each returning pupil",
+    "context": "In Adamawa State, the 2021 household survey estimated that 65.8% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Start with a school in Yola. With the family’s permission, a teacher would meet each returning pupil, agree on a class placement and identify the lessons the pupil most wants help catching up on.",
+    "measure": "After six weeks, ask each learner whether they can follow lessons and compare their attendance with the first week back.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Yola, a returning pupil would meet a teacher to choose a class and identify lessons to catch up on. After six weeks, they would review attendance and discuss which lessons still feel difficult."
+  },
+  "Akwa Ibom": {
+    "title": "A reading pack that children can take home",
+    "context": "In Akwa Ibom State, the 2021 household survey estimated that 85.5% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Ask teachers in Uyo to choose stories their pupils can read with a sibling or caregiver. A partner could buy a small lending collection, while teachers make sure children returning mid-term can borrow from the first day.",
+    "measure": "Record how many returning pupils borrow a book twice and invite them to retell a favourite passage at term’s end.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Uyo, teachers would choose books children can borrow and read at home. At term’s end, pupils could retell a favourite passage and choose another book to take home."
+  },
+  "Anambra": {
+    "title": "Keep the exercise books in use",
+    "context": "In Anambra State, the 2021 household survey estimated that 75.7% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Project100 volunteers reported distributing writing materials in Umuike, Awka. The proposed next visit would ask pupils to show which books filled up first and teachers to identify children who ran out before term ended.",
+    "measure": "Compare the number of pupils without a usable exercise book at the first visit and four teaching weeks later.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Umuike, the team would revisit pupils who received writing materials, see which books filled up first and check whether replacement books last through the next month."
+  },
+  "Bauchi": {
+    "title": "Help families complete the last step into school",
+    "context": "In Bauchi State, the 2021 household survey estimated that 38.2% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Hold a registration morning with a willing primary school. Caregivers could meet the teacher, check what is needed for admission and arrange a return visit if a document or essential item is missing.",
+    "measure": "Track families who request help, children who receive a placement and children the teacher sees in class a month later.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "A participating primary school in Bauchi would host a registration morning for families. A teacher would follow up a month later to see which children have started attending and who still needs a place."
+  },
+  "Bayelsa": {
+    "title": "Follow a term of fees through to the next term",
+    "context": "In Bayelsa State, the 2021 household survey estimated that 86.4% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "In Toru-Orua, volunteers reported helping pupils meet school charges. Project100 proposes returning before the next term to ask families which costs recur and to agree any further payment directly with the school.",
+    "measure": "With consent, check whether each supported pupil completes the term and returns when the next register opens.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Toru-Orua, Project100 proposes following up with families who received help with school charges. The team would identify recurring costs before the next term and check which pupils return."
+  },
+  "Benue": {
+    "title": "Keep a place open after an absence",
+    "context": "In Benue State, the 2021 household survey estimated that 75.7% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Work with a school in Makurdi to identify pupils whose attendance has recently become irregular. A teacher and caregiver would agree on a return date and the one practical expense most likely to get in the way.",
+    "measure": "Review days attended in the four weeks before and after support, and record cases where the family still needs help.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "A school in Makurdi would invite families of pupils missing lessons to agree on a return date and identify one expense standing in their way. Teachers would review attendance four weeks later."
+  },
+  "Borno": {
+    "title": "A private route back into class",
+    "context": "In the seven local government areas surveyed in Borno, the 2021 household survey estimated that 45.5% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Begin with one willing school in Maiduguri. A family could ask privately for help replacing lost learning materials or finding the right class after an interruption. A teacher would agree a return plan with the child.",
+    "measure": "Record how many referred children take up a place and how many are still attending six weeks later. Publish totals only.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Maiduguri, families could privately ask a teacher for replacement materials or help finding a class after time away. The school would check which children are attending six weeks later."
+  },
+  "Cross River": {
+    "title": "Bring the school list closer to families",
+    "context": "In Cross River State, the 2021 household survey estimated that 85.9% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Invite a school near Obudu to ask caregivers how far they travel to buy required supplies. If travel is the obstacle, a partner could deliver the agreed items to the school before term begins.",
+    "measure": "Ask families how many collection journeys they made and check that pupils had the requested items on their first day.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "Near Obudu, caregivers would help a school identify supplies that are difficult to collect. A partner could deliver them before term, and teachers would check who has what they need on the first day."
+  },
+  "Delta": {
+    "title": "From receiving a pen to using it in class",
+    "context": "In Delta State, the 2021 household survey estimated that 82.6% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Volunteers at Eyagbugba Primary School in Ugborikoko reported handing out books and pens. A follow-up would ask teachers when supplies run out and test a small classroom reserve for pupils who need replacements.",
+    "measure": "On three agreed school days, teachers would count pupils able to take part in written work with their own or a borrowed kit.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Ugborikoko, Project100 proposes a classroom reserve of exercise books and pens. Teachers would check on three school days whether pupils have the materials to join in written work."
+  },
+  "Ebonyi": {
+    "title": "Make the first secondary-school visit count",
+    "context": "In Ebonyi State, the 2021 household survey estimated that 83.7% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Invite a primary school in Abakaliki to take final-year pupils and caregivers to a nearby junior secondary school. Each family could leave with an entry date, a named contact and an itemised list of costs.",
+    "measure": "Ask the receiving school how many participating pupils enrol and attend during the first month.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Abakaliki, final-year primary pupils and caregivers would visit a junior secondary school to meet staff and learn what enrolment costs. The receiving school would check who attends during the first month."
+  },
+  "Edo": {
+    "title": "A second chance to join a lesson",
+    "context": "In Edo State, the 2021 household survey estimated that 87.5% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Work with teachers in Benin City to set up short catch-up sessions for pupils returning after an absence. Let each pupil choose a reading or numeracy task that feels difficult and practise it with a tutor.",
+    "measure": "Repeat the chosen task after six sessions and record both progress and how many sessions each pupil could attend.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "Teachers in Benin City would offer catch-up sessions to pupils returning after an absence. Each pupil would choose a reading or numeracy task and try it again after six sessions."
+  },
+  "Ekiti": {
+    "title": "A book in time for the lesson",
+    "context": "In Ekiti State, the 2021 household survey estimated that 84.5% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Ask teachers in Ado-Ekiti which required texts pupils most often need to share. A partner could fund a lending shelf and give returning learners first access when their class starts a new unit.",
+    "measure": "Track loans across the term and ask teachers how often a learner still has to sit out a reading activity.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Ado-Ekiti, a partner could stock a school lending shelf with the texts pupils need for their next unit. Teachers would track borrowing and check who still has to sit out reading activities."
+  },
+  "Enugu": {
+    "title": "Help a learner finish the term they started",
+    "context": "In Enugu State, the 2021 household survey estimated that 86.3% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Invite a school in Enugu to offer a confidential mid-term check-in. Families could identify a specific uniform repair, book or school charge, and a local organisation could cover the verified need before the pupil misses class.",
+    "measure": "Check the date help arrived against the next attendance register and follow up on unresolved requests.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Enugu, families could privately ask for help with a book, uniform repair or school charge before a pupil misses class. Teachers would check when help arrives and follow up on outstanding requests."
+  },
+  "Federal Capital Territory": {
+    "title": "Reach beyond the city centre",
+    "context": "In the Federal Capital Territory, the 2021 household survey estimated that 86.9% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Start in one FCT area council chosen with local educators. Ask families to map the cost of the trip to school alongside required classroom items before deciding what a scholarship should cover.",
+    "measure": "Record the expense each family identifies, the support delivered and whether the child is attending at the six-week check.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "Project100 proposes starting in one FCT area council. Families would identify whether travel or classroom costs make school difficult to attend, and the team would check attendance six weeks after providing support."
+  },
+  "Gombe": {
+    "title": "Help first-time pupils settle into school",
+    "context": "In Gombe State, the 2021 household survey estimated that 43.6% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Invite caregivers in Gombe to visit a primary classroom with their children before enrolment. Teachers could demonstrate a typical morning and ask each family what would make it possible to return the next day.",
+    "measure": "Count children who attend the visit, start school and remain on the register with recorded attendance after one month.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Gombe, caregivers and children could visit a primary classroom before enrolment and talk with the teacher about starting school. The teacher would check who returns for lessons and is still attending a month later."
+  },
+  "Imo": {
+    "title": "Protect learning time in the final primary term",
+    "context": "In Imo State, the 2021 household survey estimated that 85.7% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Work with a school in Owerri to identify final-year pupils missing lessons for want of materials. Teachers would specify the materials needed for the next unit, and partners could fund them before that unit begins.",
+    "measure": "Check participation in that unit and ask the receiving school which supported pupils start junior secondary classes.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Owerri, teachers would identify materials pupils need for their final primary term. Partners could provide them before lessons begin, and teachers would follow up when pupils move to junior secondary school."
+  },
+  "Jigawa": {
+    "title": "Bring caregivers into the transition decision",
+    "context": "In Jigawa State, the 2021 household survey estimated that 53.5% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Invite final-year primary pupils in Jigawa and their caregivers to meet staff from a receiving school. Ask families privately what could prevent a pupil from taking up a place and cost the agreed responses.",
+    "measure": "Follow each consenting pupil from the meeting to their first recorded attendance in junior secondary school.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Jigawa, primary leavers and caregivers would meet a receiving teacher to discuss what could prevent a pupil from taking up a place. With permission, the team would follow up through the pupil’s first day."
+  },
+  "Kaduna": {
+    "title": "A clear handover between two schools",
+    "context": "In Kaduna State, the 2021 household survey estimated that 77.0% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Pair a primary and junior secondary school in Kaduna. With family consent, teachers could identify pupils expected to transfer who have yet to arrive, then offer help with a missing uniform, book or admission step.",
+    "measure": "Compare expected transfers with confirmed arrivals and record how many outstanding cases the two schools resolve.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Kaduna, teachers at two schools would follow up with families whose children were expected to transfer but have yet to arrive. They would check by mid-term which admission or supply needs remain."
+  },
+  "Kano": {
+    "title": "Fit school support around the family’s day",
+    "context": "In Kano State, the 2021 household survey estimated that 63.5% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Ask caregivers in Kano when they can meet a teacher without losing a day’s earnings. Test two appointment times and use the meetings to agree each returning pupil’s most urgent school need.",
+    "measure": "Compare appointment take-up and record how many children attend school within a fortnight of receiving help.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Kano, caregivers would choose a time to meet teachers that fits around work. Together they would identify a returning pupil’s most urgent need and check whether the child is in class a fortnight after receiving help."
+  },
+  "Katsina": {
+    "title": "Let girls help shape their return",
+    "context": "In Katsina State, the 2021 household survey estimated that 64.0% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Invite girls approaching the end of primary school in Katsina to discuss the move to junior secondary with a teacher they trust. Families could then choose support for a specific barrier identified by the learner.",
+    "measure": "With consent, follow up separately with the pupil and the school after the first month to check attendance and unresolved concerns.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Katsina, girls approaching junior secondary school could discuss the move with a teacher they trust. With permission, the team would check back with each learner after the first month about attendance and outstanding concerns."
+  },
+  "Kebbi": {
+    "title": "Start with children outside the register",
+    "context": "In Kebbi State, the 2021 household survey estimated that 34.0% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Invite caregivers near a participating school in Kebbi to request a placement for a child who has yet to start. A school contact would help families complete admission and arrange essential materials for the first week.",
+    "measure": "Count requests, confirmed placements and pupils present after four weeks. Keep unanswered requests visible in the totals.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Kebbi, a school contact would help families find places and gather first-week supplies for children who have yet to start school. After four weeks, the team would check who is attending and who is still waiting."
+  },
+  "Kogi": {
+    "title": "Find the missed connection between schools",
+    "context": "In Kogi State, the 2021 household survey estimated that 85.3% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Ask primary leavers in Lokoja which junior secondary school they expect to attend. With permission, a community volunteer would check the receiving register and help families whose transfer is incomplete.",
+    "measure": "Record confirmed arrivals by week two, then report how many outstanding transfers are resolved by mid-term.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Lokoja, primary leavers would name the junior secondary school they expect to attend. With family permission, a volunteer would check arrivals and help resolve unfinished transfers before mid-term."
+  },
+  "Kwara": {
+    "title": "Start the term with a usable uniform",
+    "context": "In Kwara State, the 2021 household survey estimated that 72.2% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Ask a school in Ilorin to identify uniform needs through private conversations with families. Local tailors could quote for repairs as well as new garments and arrange fittings before school reopens.",
+    "measure": "Check delivery dates, fit and attendance during the first fortnight, including any pupil still waiting for an alteration.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Ilorin, local tailors could repair or supply uniforms before school reopens. The school would privately check fit and delivery with families, then follow up on attendance during the first fortnight."
+  },
+  "Lagos": {
+    "title": "Get exam materials to pupils before exam day",
+    "context": "In Lagos State, the 2021 household survey estimated that 92.9% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "At Ikorodu Grammar School, Project100 volunteers reported supplying writing materials for 150 students. A proposed follow-up would ask exam coordinators which items pupils lacked and prepare a borrowing desk before the next sitting.",
+    "measure": "Count pupils who borrow an item and ask the coordinator whether any participating pupil still misses a paper for lack of materials.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Ikorodu, Project100 proposes an exam-day lending desk stocked with the items teachers say pupils lack. Coordinators would check whether anyone still misses a paper for want of supplies."
+  },
+  "Nasarawa": {
+    "title": "Make a school referral easier to finish",
+    "context": "In Nasarawa State, the 2021 household survey estimated that 64.7% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Ask teachers in Lafia to nominate a contact who can guide a returning family from enquiry through placement. Each family would agree on a return date and receive a list of the items the school actually requires.",
+    "measure": "Track the time between first enquiry and first attendance, then review together where referrals have stalled.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Lafia, a named school contact would guide a returning family from their first enquiry to their child’s first day. The team would track how long placement takes and follow up where referrals stall."
+  },
+  "Niger": {
+    "title": "Test what makes a school journey affordable",
+    "context": "In Niger State, the 2021 household survey estimated that 55.7% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "In a community selected with Niger State educators, ask families to compare the cost of reaching school with other term expenses. If travel is the binding cost, a partner could fund a locally agreed transport trial.",
+    "measure": "Record the days travel support was available and compare those dates with pupils’ attendance over the trial.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "Families in a participating Niger State community would compare travel costs with other school expenses. If fares are the main obstacle, the team could test transport support and check attendance on the days it is available."
+  },
+  "Ogun": {
+    "title": "Help pupils entering a new school mid-term",
+    "context": "In Ogun State, the 2021 household survey estimated that 79.3% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Invite a school in Abeokuta to pilot a welcome pack for transferred pupils. A teacher could check what the learner already owns and lend the books needed to join the current lessons immediately.",
+    "measure": "Track the time from enrolment to receiving the right books and ask each learner at week four which lessons remain difficult to join.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Abeokuta, teachers would lend pupils arriving mid-term the books their new class is already using. After four weeks, each learner could say which lessons they still find difficult to join."
+  },
+  "Ondo": {
+    "title": "Put shared reading books within reach",
+    "context": "In Ondo State, the 2021 household survey estimated that 85.1% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Start with one class in Akure. Teachers could choose titles at several reading levels and invite returning pupils to borrow a book for home practice with an adult of their choice.",
+    "measure": "Record repeat borrowing and ask pupils to read a comparable passage at the beginning and end of term.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Akure, teachers would select books at several reading levels for returning pupils to borrow. At term’s end, pupils would try a comparable reading passage so they and their teacher can review progress."
+  },
+  "Osun": {
+    "title": "Keep a small expense from interrupting a term",
+    "context": "In Osun State, the 2021 household survey estimated that 71.6% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Invite families in Osogbo to flag an upcoming school expense before a pupil is absent. The school would confirm the item and a local partner could pay the supplier or provide it directly.",
+    "measure": "Record the date of each request, when it was met and whether the learner remained in class through the next month.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Osogbo, families could flag an upcoming school expense before a child misses lessons. The school would confirm the need, arrange help and check whether the pupil stays in class through the following month."
+  },
+  "Oyo": {
+    "title": "A practical bridge into junior secondary",
+    "context": "In Oyo State, the 2021 household survey estimated that 80.7% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Pair teachers in Ibadan across the last primary and first junior secondary grades. Pupils could try a sample lesson and take home a costed entry list agreed by both schools.",
+    "measure": "At the start of term, check which participants arrive with the required materials and follow up with those who have yet to start.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Ibadan, primary leavers would try a junior secondary lesson and take home a costed list of entry requirements. Teachers would follow up at the start of term with families whose children have yet to arrive."
+  },
+  "Plateau": {
+    "title": "Let returning pupils choose a learning goal",
+    "context": "In Plateau State, the 2021 household survey estimated that 78.1% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Invite a school in Jos to give pupils returning after an absence a short individual meeting. Each learner would choose a task they want to master, and a teacher would plan a sequence of practice sessions.",
+    "measure": "Review the original task with the learner after six weeks and report session attendance alongside the result.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Jos, each returning pupil would choose one skill to practise with a teacher. After six weeks, they would revisit the original task together and discuss what the pupil can now do independently."
+  },
+  "Rivers": {
+    "title": "Budget for the journey as well as the school kit",
+    "context": "In Rivers State, the 2021 household survey estimated that 87.5% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Ask one Rivers community to price the actual route children take to class. Where families identify a crossing or onward fare as a barrier, school staff could help compare safe, locally available options.",
+    "measure": "Check the number of planned journeys completed and school days attended during a short pilot before agreeing whether to extend it.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "A Rivers community would work with families to price the journeys children take to school. If fares are a barrier, the team could trial a locally agreed route and review completed journeys alongside attendance."
+  },
+  "Sokoto": {
+    "title": "Help girls take up a junior secondary place",
+    "context": "In Sokoto State, the 2021 household survey estimated that 44.2% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Bring interested primary leavers and caregivers in Sokoto together with a receiving teacher. Give each family the entry requirements, a school contact and an opportunity to request help with a verified cost.",
+    "measure": "Check how many girls who request help attend their first class, then ask them directly what they need to stay through the term.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Sokoto, girls preparing to leave primary school could meet a junior secondary teacher with their caregivers and request help with an entry cost. The team would check who starts and what each learner needs to stay."
+  },
+  "Taraba": {
+    "title": "Bring enrolment advice to a meeting families can reach",
+    "context": "In Taraba State, the 2021 household survey estimated that 64.0% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Ask a participating school in Taraba to agree a meeting place with caregivers who face a difficult journey. A teacher could check admission requirements there and arrange one school visit to complete the process.",
+    "measure": "Record how many families complete admission in one visit and how many children are attending after the first month.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Taraba, caregivers would choose an accessible place to meet a teacher and check admission requirements. The school would track how many families complete registration in one visit and whose children attend a month later."
+  },
+  "Yobe": {
+    "title": "Support the first month back",
+    "context": "In Yobe State, the 2021 household survey estimated that 41.4% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Invite a school in Damaturu to prepare a return plan with each referred learner. A named teacher would check the child’s starting point, arrange missing supplies and agree a day for the family to follow up.",
+    "measure": "Check attendance weekly for the first month and record which promised items or teacher meetings are still outstanding.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Damaturu, a teacher would help each returning learner choose a starting point and arrange missing supplies. Weekly check-ins during the first month would cover attendance and any help still outstanding."
+  },
+  "Zamfara": {
+    "title": "Give families a clear path from enquiry to class",
+    "context": "In Zamfara State, the 2021 household survey estimated that 37.5% of children aged 6–11 attended primary school or a higher level.",
+    "plan": "Ask a primary school in Gusau to offer a regular time for families seeking a place. Project100 volunteers could help obtain the school’s list of essentials and arrange only what each learner lacks.",
+    "measure": "Report how many enquiries lead to admission, how many children start attending and how many remain in class at mid-term.",
+    "source": "https://www.unicef.org/nigeria/media/6126/file/2021%20MICS%20Statistical%20Snapshots%20Report.pdf#page=54",
+    "sourceLabel": "Nigeria MICS 2021 · Education, p. 48",
+    "summary": "In Gusau, a primary school would set aside a regular time for families seeking a place. Volunteers could help with missing essentials, then check who starts attending and is still in class at mid-term."
+  },
+  "Benin": {
+    "title": "Help a pupil reach the final primary grade",
+    "context": "In 2022, the primary completion indicator for Benin was 61.6%. It compares new entrants to the last primary grade with the population of the official age for that grade.",
+    "plan": "Invite a school near Lake Nokoué to meet families whose children have interrupted primary school. Before purchasing supplies, ask families to compare the cost of travel, classroom materials and any documented charges. Fund the need each family and school agree on.",
+    "measure": "Record each learner’s starting grade and attendance. At term’s end, check how many returned, how many continued attending and what remained unresolved.",
+    "source": "https://data.worldbank.org/indicator/SE.PRM.CMPT.ZS?locations=BJ",
+    "sourceLabel": "UNESCO Institute for Statistics via World Bank",
+    "summary": "Near Lake Nokoué, families would compare the cost of travel, supplies and school charges with a teacher. Project100 proposes covering the agreed need and checking whether each learner is back in class at term’s end."
+  },
+  "Cameroon": {
+    "title": "Make a return to school possible mid-year",
+    "context": "In 2024, the primary completion indicator for Cameroon was 75.3%. It compares new entrants to the last primary grade with the population of the official age for that grade.",
+    "plan": "Invite a school in Buea to offer a placement meeting for pupils returning after time away. A teacher would review a sample of the pupil’s work, agree the right class with the family and identify the books needed to participate immediately.",
+    "measure": "Check class placement and attendance after four weeks, then ask each returning pupil which lessons they still need help with.",
+    "source": "https://data.worldbank.org/indicator/SE.PRM.CMPT.ZS?locations=CM",
+    "sourceLabel": "UNESCO Institute for Statistics via World Bank",
+    "summary": "In Buea, a teacher would review a returning pupil’s work with the family, agree on a class placement and arrange the books needed straight away. Four weeks later, the pupil could identify lessons where they still need help."
+  },
+  "Democratic Republic of the Congo": {
+    "title": "Keep the final primary year within reach",
+    "context": "In 2023, the primary completion indicator for Democratic Republic of the Congo was 75.7%. It compares new entrants to the last primary grade with the population of the official age for that grade.",
+    "plan": "Invite a school and a parent group to review the last primary term together. Ask families which essential costs fall due before pupils finish the year. Local partners could cover verified items in time for the lessons or assessments that require them.",
+    "measure": "Track the date each item reaches a pupil and whether supported learners attend the final assessment. Report missing follow-up separately.",
+    "source": "https://data.worldbank.org/indicator/SE.PRM.CMPT.ZS?locations=CD",
+    "sourceLabel": "UNESCO Institute for Statistics via World Bank",
+    "summary": "In the Democratic Republic of the Congo, a school and parent group would identify costs that come due before the final primary assessment. Partners could supply the essentials in time, and teachers would check whether pupils attend the assessment."
+  },
+  "Ethiopia": {
+    "title": "Help returning learners pick up where they stopped",
+    "context": "In 2024, the primary completion indicator for Ethiopia was 54.4%. It compares new entrants to the last primary grade with the population of the official age for that grade.",
+    "plan": "Invite teachers in one district to identify pupils seeking to resume primary school. Each child would try a short reading task in the school’s language of instruction and choose a practice goal with the teacher. Partners could fund take-home materials selected for that goal.",
+    "measure": "After six weeks, repeat a comparable reading task and review both attendance and progress with the learner.",
+    "source": "https://data.worldbank.org/indicator/SE.PRM.CMPT.ZS?locations=ET",
+    "sourceLabel": "UNESCO Institute for Statistics via World Bank",
+    "summary": "In an Ethiopian district, returning pupils would choose a reading goal with a teacher and take home practice materials in the school’s language of instruction. Six weeks later, they would review attendance and try a similar reading task."
+  },
+  "Ghana": {
+    "title": "Follow the learner beyond primary school",
+    "context": "In 2024, the primary completion indicator for Ghana was 97.5%. It compares new entrants to the last primary grade with the population of the official age for that grade.",
+    "plan": "Invite a primary school and a junior high school near Elmina to plan the handover together. With family permission, teachers would follow up with primary leavers who have yet to appear on the receiving register and cost the specific item each learner needs.",
+    "measure": "Check the share of participating leavers who attend junior high in the first month, alongside the number still awaiting a place or supplies.",
+    "source": "https://data.worldbank.org/indicator/SE.PRM.CMPT.ZS?locations=GH",
+    "sourceLabel": "UNESCO Institute for Statistics via World Bank",
+    "summary": "Near Elmina, Project100 proposes pairing a primary school with a junior high school. With families’ permission, teachers would check who starts in the first month and help pupils still waiting for a place or supplies."
+  },
+  "Kenya": {
+    "title": "Plan for the journey to class",
+    "context": "In Kenya’s pastoral communities, UNICEF identifies long journeys to school as one reason children leave education early. A plan for bringing pupils back needs to start with the journey their family can actually make.",
+    "plan": "Invite a school in a pastoral community to map the routes pupils travel with caregivers. Ask which journeys become difficult during the school year. Families and teachers could then choose a practical response, such as a nearer collection point for books or an agreed return date after a move.",
+    "measure": "For participating children, compare expected and recorded days of attendance over one term. Ask families which travel difficulties remain.",
+    "source": "https://www.unicef.org/kenya/education",
+    "sourceLabel": "UNICEF Kenya · Education",
+    "summary": "In a Kenyan pastoral community, families would map the routes pupils take and identify when travel becomes difficult. Teachers and caregivers could test a practical change, then review attendance together over one term."
+  }
+}

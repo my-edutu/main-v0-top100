@@ -1,3 +1,4 @@
+import { BACHS_PROJECT100_PAYMENT_LINK, PROJECT100_PAYMENT_LINK_ID } from "@/lib/payments/bachs/payment-links";
 import { parseBachsAmount } from "@/lib/payments/bachs/money";
 import type { ImpactCurrency } from "./types";
 const record = (v: unknown): Record<string, unknown> =>
@@ -7,10 +8,28 @@ const record = (v: unknown): Record<string, unknown> =>
 type Reserved = {
   id: string;
   reference: string;
+  checkout_url?: string | null;
+  payer_email?: string;
   checkout_id: string | null;
   amount_minor: number;
   currency: ImpactCurrency;
 };
+export function matchesImpactCheckout(reserved: Reserved, checkout: Record<string, unknown>) {
+  const metadata = record(checkout.metadata);
+  const email = record(checkout.customer).email;
+  const matchesIdentity = reserved.checkout_url === BACHS_PROJECT100_PAYMENT_LINK
+    ? metadata.payment_link_id === PROJECT100_PAYMENT_LINK_ID &&
+      typeof email === "string" && email.trim().toLowerCase() === reserved.payer_email?.trim().toLowerCase()
+    : checkout.reference === reserved.reference && metadata.order_id === reserved.id &&
+      metadata.payment_attempt_id === reserved.id && metadata.purpose === "afl_project100_support_v1";
+  if (!matchesIdentity || checkout.currency !== reserved.currency) return false;
+  try {
+    return parseBachsAmount(String(checkout.amount), reserved.currency) === reserved.amount_minor;
+  } catch {
+    return false;
+  }
+}
+
 export function verifiedImpactPayment(
   reserved: Reserved,
   raw: unknown,
@@ -18,28 +37,10 @@ export function verifiedImpactPayment(
   status: "paid" | "pending" | "expired" | "needs_review";
   chargeId?: string;
 } {
-  const checkout = record(raw),
-    metadata = record(checkout.metadata),
-    charge = record(checkout.charge);
+  const checkout = record(raw), charge = record(checkout.charge);
+  const hosted = reserved.checkout_url === BACHS_PROJECT100_PAYMENT_LINK;
   const review = { status: "needs_review" as const };
-  if (
-    checkout.checkout_id !== reserved.checkout_id ||
-    checkout.reference !== reserved.reference ||
-    checkout.currency !== reserved.currency ||
-    metadata.order_id !== reserved.id ||
-    metadata.payment_attempt_id !== reserved.id ||
-    metadata.purpose !== "afl_project100_support_v1"
-  )
-    return review;
-  try {
-    if (
-      parseBachsAmount(String(checkout.amount), reserved.currency) !==
-      reserved.amount_minor
-    )
-      return review;
-  } catch {
-    return review;
-  }
+  if (!matchesImpactCheckout(reserved, checkout) || checkout.checkout_id !== reserved.checkout_id) return review;
   if (
     (charge.refunds != null &&
       (!Array.isArray(charge.refunds) || charge.refunds.length > 0)) ||
@@ -77,7 +78,7 @@ export function verifiedImpactPayment(
     checkout.payment_status !== "succeeded" ||
     !["succeeded", "accepted"].includes(String(charge.status)) ||
     charge.checkout_id !== reserved.checkout_id ||
-    charge.reference !== reserved.reference ||
+    (!hosted && charge.reference !== reserved.reference) ||
     typeof charge.payment_id !== "string" ||
     !charge.payment_id ||
     typeof charge.currency !== "string" ||

@@ -221,7 +221,7 @@ export function evaluateProject100Readiness(env: RuntimeEnvironment) {
              !(present(env, 'RESEND_API_KEY') && present(env, 'RESEND_FROM_EMAIL')) && !present(env, 'BREVO_API_KEY')) {
     issue('PROJECT100_EMAIL', 'Configure a transactional sender for guest verification.');
   }
-  if (env.PROJECT100_CHECKOUT_ENABLED !== 'true') issue('PROJECT100_CHECKOUT_ENABLED', 'Contributions are disabled.');
+  if ((env.PROJECT100_CHECKOUT_ENABLED ?? 'true') !== 'true') issue('PROJECT100_CHECKOUT_ENABLED', 'Contributions are disabled.');
   if (!present(env, 'BACHS_PROJECT100_WEBHOOK_SECRET') || [env.BACHS_AWARD_WEBHOOK_SECRET, env.BACHS_MAGAZINE_WEBHOOK_SECRET].includes(env.BACHS_PROJECT100_WEBHOOK_SECRET))
     issue('BACHS_PROJECT100_WEBHOOK_SECRET', 'Configure a dedicated Project100 webhook secret.');
   if (env.BACHS_API_BASE_URL !== PRODUCTION_URL) issue('BACHS_API_BASE_URL', 'Real-money checkout requires the live Bachs API.');

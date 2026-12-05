@@ -43,16 +43,18 @@ function subscribe(listener: () => void) {
 const readHash = () => location.hash;
 const emptyHash = () => "";
 
-export function Project100AccessForm({ startWithSignIn, destination, initialLanguage }: { startWithSignIn: boolean; destination: string; initialLanguage: "en" | "fr" }) {
+export function Project100AccessForm({ startWithSignIn, destination, initialLanguage, startAsOrganisation = false, initialName = "", initialEmail = "" }: { initialName?: string; initialEmail?: string; startAsOrganisation?: boolean; startWithSignIn: boolean; destination: string; initialLanguage: "en" | "fr" }) {
   const hash = useSyncExternalStore(subscribe, readHash, emptyHash);
   const params = new URLSearchParams(hash.slice(1));
   const verify = params.get("verify");
   const [language, setLanguage] = useState(initialLanguage);
   const [join, setJoin] = useState(!startWithSignIn);
   const [referral, setReferral] = useState<string | null>(null);
+  const [orgMode, setOrgMode] = useState(startAsOrganisation);
+  const [organisation, setOrganisation] = useState("");
   const [country, setCountry] = useState("");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [name, setName] = useState(initialName);
+  const [email, setEmail] = useState(initialEmail);
   const [state, setState] = useState<"ready" | "busy" | "sent">("ready");
   const [error, setError] = useState("");
   const t = copy[language];
@@ -63,7 +65,7 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
     setState("busy");
     setError("");
     const body = verify ? { action: "verify", token: verify } : join
-      ? { action: "join", next: destination, language, name, email, country, referral: (referral ?? params.get("ref") ?? "").trim() || undefined }
+      ? { action: "join", next: destination, language, name, email, country, ...(orgMode ? { organisation } : {}), referral: (referral ?? params.get("ref") ?? "").trim() || undefined }
       : { action: "sign-in", next: destination, language, email };
     try {
       const response = await fetch(project100AccessEndpoint, {
@@ -104,7 +106,7 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
         <Link href="/"><AfricaFutureLeadersLogo className="h-10" /></Link>
         <details className="p100-entry-menu"><summary aria-label="Menu"><Menu size={21} /> Menu</summary>
           <nav aria-label="Project100"><a href="mailto:partnership@top100afl.com?subject=Project100%20support">{language === "fr" ? "Contacter l’assistance" : "Contact support"}</a>
-            <Link href="/initiatives/project100#reports">{language === "fr" ? "Faire un don" : "Donate"}</Link></nav>
+            <Link href="/dashboard/me/project100-scholarship/give">{language === "fr" ? "Faire un don" : "Donate"}</Link></nav>
         </details>
       </header>
       <section className="p100-guest-entry-card" aria-labelledby="project100-entry-title">
@@ -134,6 +136,11 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
           ) : (
             <form onSubmit={submit}>
               {!verify && <>
+                {join && <label>{language === "fr" ? "Inscription" : "Registering as"}<select value={orgMode ? "organisation" : "individual"} disabled={state === "busy"} onChange={event => setOrgMode(event.target.value === "organisation")}>
+                  <option value="individual">{language === "fr" ? "Particulier" : "Individual"}</option>
+                  <option value="organisation">Organisation</option>
+                </select></label>}
+                {join && orgMode && <label>{language === "fr" ? "Nom de l’organisation" : "Organisation name"}<input required minLength={2} maxLength={120} autoComplete="organization" disabled={state === "busy"} value={organisation} onChange={event => setOrganisation(event.target.value)} /></label>}
                 {join && <label>{t.name}<input disabled={state === "busy"} required autoComplete="name" minLength={2} maxLength={100} value={name} onChange={event => setName(event.target.value)} /></label>}
                 <label>{t.email}<input disabled={state === "busy"} required autoComplete="email" maxLength={254} type="email" value={email} onChange={event => setEmail(event.target.value)} /></label>
                 {join && <>
