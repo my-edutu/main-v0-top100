@@ -26,6 +26,7 @@ import type { DeliveryPreviewQuote } from '@/lib/awards/delivery-preview'
 import type { DeliveryOrderStatus, DeliveryOrderView, IncludedDeliveryView } from '@/lib/awards/delivery/types'
 import { deliveryTrackingPresentation } from '@/lib/awards/delivery/tracking'
 import { BACHS_DELIVERY_PAYMENT_LINK } from '@/lib/payments/bachs/payment-links'
+import { POSTAL_PILOT_PATH } from '@/lib/awards/delivery/assistance'
 import { INTERNATIONAL_DISPATCH_PATH } from '@/lib/festival/international-dispatch'
 import {
   awardDeliveryBill,
@@ -34,6 +35,7 @@ import {
   canResumeDelivery,
   deliveryCheckoutBody,
   deliveryDestinationLabel,
+  deliveryMethodLabel,
   deliveryPaymentWarning,
   deliveryReconcileRequest,
   deliveryQuoteExpired,
@@ -159,7 +161,8 @@ function SavedDeliveryDetails({ delivery }: { delivery: DeliveryOrderView }) {
       <div className="min-w-0">
         <p className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">Delivery destination</p>
         <p className="mt-1 break-words text-sm leading-6 text-[#171412]">{destination}</p>
-        <p className="mt-1 text-sm text-stone-600">{delivery.deliveryMode === 'service_centre' ? 'GIG centre collection' : 'Home delivery'}</p>
+        <p className="mt-1 text-sm text-stone-600">{deliveryMethodLabel(delivery)}</p>
+        {delivery.postalCounter && delivery.deliveryMode === 'home' && <p className="mt-1 text-sm text-stone-600">{delivery.destination}</p>}
       </div>
     </div>
   )
@@ -276,7 +279,7 @@ function DeliveryStatusPanel({
           {checking ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
           {checking ? 'Checking status…' : status === 'dispatched' ? 'Refresh tracking' : 'Check payment status'}
         </button> : null}
-        {canEdit ? <button type="button" onClick={onEdit} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-orange-800 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600">{status === 'expired' || expired ? 'Get a new quote' : 'Edit quote'}</button> : null}
+        {canEdit && !delivery.postalCounter ? <button type="button" onClick={onEdit} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-orange-800 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600">{status === 'expired' || expired ? 'Get a new quote' : 'Edit quote'}</button> : null}
         {requireFreshQuote && status === 'quoted' && !expired && onUseSavedQuote ? <button type="button" onClick={onUseSavedQuote} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-stone-700 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600">Use saved quote</button> : null}
       </div>
     </section>
@@ -312,7 +315,7 @@ export default function AwardDeliveryPage() {
     setCheckoutInAppUnavailable((body as DeliveryResponse).checkoutInAppUnavailable === true)
     const included = parseIncludedDelivery((body as DeliveryResponse).includedDelivery)
     setIncludedDelivery(included)
-    if (shouldDiscardDeliveryHandoff(nextDelivery, Boolean(included))) {
+    if (nextDelivery?.postalCounter || shouldDiscardDeliveryHandoff(nextDelivery, Boolean(included))) {
       clearAwardDeliveryDraft(member.id)
       setHandoffDraft(null)
       draft = null
@@ -485,7 +488,7 @@ export default function AwardDeliveryPage() {
 
   const showIncludedDelivery = shouldShowIncludedDelivery(includedDelivery, delivery)
   const freshQuote = shouldRequireFreshDeliveryQuote(delivery, Boolean(handoffDraft), now)
-  const showForm = !showIncludedDelivery && (!delivery || Boolean(delivery && canEditDelivery(delivery, now) && (freshQuote || formOpen || delivery.status === 'expired' || (delivery.status === 'quoted' && deliveryExpired))))
+  const showForm = !showIncludedDelivery && (!delivery || Boolean(delivery && !delivery.postalCounter && canEditDelivery(delivery, now) && (freshQuote || formOpen || delivery.status === 'expired' || (delivery.status === 'quoted' && deliveryExpired))))
   const formDraft = handoffDraft ?? (delivery ? {
     deliveryMode: delivery.deliveryMode,
     country: delivery.country,
@@ -519,6 +522,8 @@ export default function AwardDeliveryPage() {
       <DeliveryFeeSummary payment={payment} delivery={freshQuote ? null : delivery} deliveryAlreadyIncluded={showIncludedDelivery} />
 
       {delivery && !showForm ? <DeliveryStatusPanel delivery={delivery} checkoutInAppUnavailable={checkoutInAppUnavailable} now={now} checking={checking || checkoutBusy} onPay={() => void startCheckout()} onCheck={() => void (delivery.status === 'dispatched' && delivery.waybill ? refreshDeliveryTracking() : reconcileDelivery())} onEdit={() => setFormOpen(true)} /> : null}
+
+      {(!delivery || delivery.postalCounter) && <Link href={POSTAL_PILOT_PATH} className="inline-flex min-h-11 items-center text-sm font-medium text-orange-800 underline underline-offset-4">View NIPOST pilot request</Link>}
 
       {showIncludedDelivery && includedDelivery ? <IncludedDeliveryPanel delivery={includedDelivery} /> : null}
 

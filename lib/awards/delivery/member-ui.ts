@@ -122,6 +122,11 @@ export function deliveryPaymentWarning(input: { amountMinor: number; email: stri
   return `Before you continue, enter exactly ${decimalAmount} NGN (${amount}; ${kobo} kobo) on the Bachs payment page. Use your Top100 account email: ${email}. We confirm successful payments automatically using your account email and this exact amount. Allow up to five minutes, then refresh your delivery status. If it is still unconfirmed, contact nigeriatop100@gmail.com with your Bachs transaction reference and delivery ID ${input.deliveryId}. Do not pay again while confirmation is pending.`
 }
 
+export function deliveryMethodLabel(delivery: Pick<DeliveryOrderView, 'deliveryMode' | 'postalCounter'>) {
+  if (delivery.postalCounter) return delivery.deliveryMode === 'service_centre' ? 'NIPOST collection point' : 'NIPOST home delivery'
+  return delivery.deliveryMode === 'service_centre' ? 'Service centre collection' : 'Home delivery'
+}
+
 export function deliveryDestinationLabel(delivery: Pick<DeliveryOrderView, 'deliveryMode' | 'destination' | 'addressLine1' | 'addressLine2' | 'city' | 'state' | 'postalCode' | 'country'>) {
   if (delivery.deliveryMode === 'service_centre' && delivery.destination.trim()) return delivery.destination.trim()
   const parts = [delivery.addressLine1, delivery.addressLine2, delivery.city, delivery.state, delivery.postalCode, delivery.country]

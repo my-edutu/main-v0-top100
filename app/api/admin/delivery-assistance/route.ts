@@ -22,8 +22,16 @@ export async function POST(request: NextRequest) {
   const parsed = staffAssistanceAction.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return Response.json({ message: 'Check the route and full price.' }, { status: 400, headers })
   const action = parsed.data
-  const { data, error } = await createAdminClient().from('award_delivery_assistance').update({
-    ...(action.action === 'offer' ? { status: 'offered', route_description: action.route_description, amount_minor: action.amount_minor } : { status: 'closed' }),
+  const db = createAdminClient()
+  const { data: current, error: currentError } = await db.from('award_delivery_assistance')
+    .select('recipient').eq('id', action.id).eq('updated_at', action.updated_at).maybeSingle()
+  if (currentError || !current) return Response.json({ message: 'Refresh the queue and try again.' }, { status: currentError ? 503 : 409, headers })
+  if (current.recipient?.postalPilot && (action.action !== 'offer' || !action.postalConfirmed || !action.postalAddress)) {
+    return Response.json({ message: 'Confirm the address, full price and handoff with the NIPOST counter before publishing the offer.' }, { status: 400, headers })
+  }
+  const { data, error } = await db.from('award_delivery_assistance').update({
+    ...(action.action === 'offer' ? { status: 'offered', route_description: action.route_description, amount_minor: action.amount_minor,
+      ...(current.recipient?.postalPilot ? { recipient: { ...current.recipient, ...action.postalAddress } } : {}) } : { status: 'closed' }),
     handled_by: auth.user.id, updated_at: new Date().toISOString(),
   }).eq('id', action.id).eq('updated_at', action.updated_at).eq('status', action.action === 'offer' ? 'requested' : 'accepted').select('id').maybeSingle()
   if (error || !data) return Response.json({ message: 'Refresh the queue and try again.' }, { status: error ? 503 : 409, headers })

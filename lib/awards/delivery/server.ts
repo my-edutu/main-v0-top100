@@ -8,7 +8,7 @@ import { buildCheckoutRequest, createCheckoutSession, isDefinitiveNoSessionError
 import { verifyBachsAwardCheckout } from '@/lib/payments/bachs/settlement'
 import { BACHS_DELIVERY_PAYMENT_LINK } from '@/lib/payments/bachs/payment-links'
 import type { CreateCheckoutInput } from '@/lib/payments/bachs/types'
-import { quoteDomestic, serviceDetails, type DomesticDestination } from '@/lib/awards/domestic-couriers'
+import { quoteDomestic, serviceDetails, type DomesticDestination, type PostalDestination } from '@/lib/awards/domestic-couriers'
 import { isShipbubbleConfigured, shipbubbleCourier } from '@/lib/courier/shipbubble'
 import { parseDeliveryQuoteInput, type DeliveryQuoteInput } from './schema'
 import { DELIVERY_PURPOSE, type DeliveryOrderStatus, type DeliveryOrderView } from './types'
@@ -18,12 +18,13 @@ import { DELIVERY_PURPOSE, type DeliveryOrderStatus, type DeliveryOrderView } fr
 export type DeliveryDB = { from(table: string): any; rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: any; error: any }> }
 export type DeliveryRow = {
   id: string; order_id: string; member_id: string; quote_input: DeliveryQuoteInput & { email: string }
-  resolved_delivery: DomesticDestination; amount_minor: number; currency: 'NGN'; expires_at: string
+  resolved_delivery: DomesticDestination | PostalDestination; amount_minor: number; currency: 'NGN'; expires_at: string
   status: DeliveryOrderStatus; reference: string; checkout_id: string | null; checkout_url: string | null
   checkout_expires_at: string | null; checkout_request: string | null; charge_id: string | null
   payment_evidence?: Record<string, unknown> | null
   paid_at: string | null; waybill: string | null; tracking_url: string | null
   updated_at?: string
+  nipost_dispatch_approved_at?: string | null
   tracking_status?: string | null; tracking_description?: string | null
   tracking_checked_at?: string | null; tracking_event_at?: string | null
 }
@@ -89,6 +90,7 @@ export function deliveryView(row: DeliveryRow): DeliveryOrderView {
     ...(status === 'open' && externalCheckout && row.updated_at ? { paymentWindowEndsAt: new Date(Date.parse(row.updated_at) + 30 * 60_000).toISOString() } : {}),
     recipientName: input.recipientName, phone: input.phone, addressLine1: input.addressLine1, addressLine2: input.addressLine2 ?? '',
     city: input.city, state: input.state, country: input.country, postalCode: input.postalCode ?? '',
+    ...(row.resolved_delivery.provider === 'nipost' ? { postalDispatchApprovedAt: row.nipost_dispatch_approved_at ?? null } : {}),
     ...serviceDetails(row.resolved_delivery), pickupDate: pickup?.pickupDate ?? null, pickupEtaTime: pickup?.pickupEtaTime ?? null,
     deliveryMode: row.resolved_delivery.mode, serviceCentreId: row.resolved_delivery.serviceCentreId,
     destination: row.resolved_delivery.formattedAddress || [input.addressLine1, input.city, input.state, input.country].filter(Boolean).join(', '),
@@ -198,8 +200,8 @@ export async function startDeliveryCheckout(memberId: string, deliveryId: string
   const current = snapshot.data as DeliveryRow | null
   if (!current) throw new DeliveryError(404, 'Delivery quote not found.')
   if (current.status === 'quoted') {
-    const available = current.resolved_delivery.provider === 'shipbubble' ? isShipbubbleConfigured()
-      : getCourier().name === 'gig' && process.env.GIG_SENDER_NAME?.trim() && process.env.GIG_SENDER_PHONE?.trim() && process.env.GIG_SENDER_ADDRESS?.trim()
+    const available = current.resolved_delivery.provider === 'nipost' || (current.resolved_delivery.provider === 'shipbubble' ? isShipbubbleConfigured()
+      : getCourier().name === 'gig' && process.env.GIG_SENDER_NAME?.trim() && process.env.GIG_SENDER_PHONE?.trim() && process.env.GIG_SENDER_ADDRESS?.trim())
     if (!available) throw new DeliveryError(503, 'Courier pickup is temporarily unavailable. Please try again before paying.')
     if (current.resolved_delivery.provider === 'shipbubble' && current.resolved_delivery.pickupDate < new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }))
       throw new DeliveryError(409, 'The pickup date has passed. Request a fresh delivery quote.')
@@ -282,12 +284,15 @@ export async function dispatchPaidDelivery(row: DeliveryRow, db: DeliveryDB, sta
     const updated = result.data as DeliveryRow | null
     return updated?.status === 'needs_review' ? updated : { ...row, status: 'needs_review' }
   }
+  // Counter shipments are recorded by staff from the receipt after posting.
+  if (row.resolved_delivery.provider === 'nipost') return row
   // Claim is durable and cannot expire into another automatic booking. Once a
   // request may have reached the carrier, only staff can resolve an uncertain outcome.
   const claimed = await rpc(db, 'claim_award_delivery_dispatch', { p_id: row.id })
   if (!claimed) return row
   if (claimed.status !== 'booking') return claimed
   const destination = claimed.resolved_delivery
+  if (destination.provider === 'nipost') return claimed
   const courier = getCourier()
   const missedPickupDate = destination.provider === 'shipbubble' && destination.pickupDate < new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })
   if ((destination.provider !== 'shipbubble' && courier.name !== 'gig') || missedPickupDate) {
@@ -298,7 +303,7 @@ export async function dispatchPaidDelivery(row: DeliveryRow, db: DeliveryDB, sta
   }
   let acceptedBooking: { waybill: string; trackingUrl: string | null; raw: unknown } | null = null
   try {
-    validateResolved(claimed.resolved_delivery)
+    validateResolved(destination)
     const booking = destination.provider === 'shipbubble'
       ? await shipbubbleCourier.book({ orderId: claimed.id, selection: destination.selection })
       : await courier.book({ ...claimed.quote_input, orderId: claimed.id, email: claimed.quote_input.email, quotedDelivery: destination, deliveryMode: claimed.resolved_delivery.mode, serviceCentreId: claimed.resolved_delivery.serviceCentreId })

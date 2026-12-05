@@ -149,6 +149,17 @@ describe('separately paid delivery', () => {
     expect(state.book).not.toHaveBeenCalled()
     expect(db.rpc).not.toHaveBeenCalled()
   })
+  it('keeps a paid NIPOST parcel in the counter queue until staff record its receipt', async () => {
+    const postal: DeliveryRow = { ...row, resolved_delivery: {
+      provider: 'nipost', mode: 'service_centre', formattedAddress: 'Collect at the Abuja post office', assistanceId: id,
+    } }
+    const db = database(postal)
+    expect(deliveryView(postal)).toMatchObject({ postalCounter: true, courierName: 'NIPOST', status: 'paid' })
+    expect(await dispatchPaidDelivery(postal, db, true)).toBe(postal)
+    expect(await reconcileDeliveryRow(postal, db)).toBe(postal)
+    expect(db.rpc).not.toHaveBeenCalled()
+    expect(state.book).not.toHaveBeenCalled()
+  })
 })
 
 

@@ -34,7 +34,10 @@ export default function AssistedDeliveryQueue() {
   function offer(event: FormEvent<HTMLFormElement>, row: Assistance) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    void load({ action: 'offer', id: row.id, updated_at: row.updated_at, route_description: form.get('route'), amount_minor: Math.round(Number(form.get('naira')) * 100) })
+    void load({ action: 'offer', id: row.id, updated_at: row.updated_at, route_description: form.get('route'), ...(row.recipient.postalPilot ? {
+      postalConfirmed: form.get('postalConfirmed') === 'on',
+      postalAddress: { city: form.get('postalCity'), address: form.get('postalAddress'), postalCode: form.get('postalCode'), preference: form.get('postalPreference') },
+    } : {}), amount_minor: Math.round(Number(form.get('naira')) * 100) })
   }
   return <section className="max-w-3xl space-y-4">
     <Link href="/admin/award-deliveries" className="underline">Back to award deliveries</Link>
@@ -47,13 +50,30 @@ export default function AssistedDeliveryQueue() {
       <h2 className="font-semibold">{row.recipient.recipientName} · {row.recipient.city}, {row.recipient.state}</h2>
       <p>{row.recipient.address} {row.recipient.postalCode} · {row.recipient.phone}</p>
       <p>Prefers {row.recipient.preference === 'home' ? 'doorstep delivery' : 'a collection point'}</p>
+      {row.recipient.carrier === 'nipost' && <div className="rounded-lg bg-stone-50 p-3 text-sm">
+        <p className="font-medium">NIPOST to {row.recipient.country}</p>
+        {row.recipient.estimate && <p>Published postage to {row.recipient.estimate.destination} for {row.recipient.estimate.weightKg} kg is {formatNaira(row.recipient.estimate.postageMinor)}.</p>}
+        {row.recipient.postalPilot && <p>{row.recipient.postalPilot.service} calculator estimate with VAT · {formatNaira(row.recipient.postalPilot.estimatedTotalMinor)}</p>}
+        {row.recipient.postalPilot?.addressNote && <p className="font-medium">{row.recipient.postalPilot.addressNote}</p>}
+        <p>Confirm the full address, final postage, surcharges and destination handoff before publishing.</p>
+      </div>}
       <p className="break-all text-sm">Reference {row.id}</p>
       {row.status === 'requested' ? <form onSubmit={event => offer(event, row)}><fieldset disabled={busy} className="space-y-2">
-        <label className="block">Confirmed courier, route and handoff details<Input name="route" required minLength={5} maxLength={600} /></label>
+        <label className="block">Confirmed route, handoff, delivery time and duties<Input name="route" required minLength={5} maxLength={600} /></label>
         <label className="block">Full price in naira<Input name="naira" type="number" min="0.01" max="1000000" step="0.01" required /></label>
-        <Button type="submit">Send offer to member dashboard</Button>
+        {row.recipient.postalPilot && <>
+          <label className="block">Confirmed town<Input name="postalCity" defaultValue={row.recipient.city} required maxLength={100} /></label>
+          <label className="block">Confirmed street address<Input name="postalAddress" defaultValue={row.recipient.address} required maxLength={402} /></label>
+          <label className="block">Confirmed postal code<Input name="postalCode" defaultValue={row.recipient.postalCode} maxLength={32} /></label>
+          <label className="block">Destination handoff <select name="postalPreference" defaultValue={row.recipient.preference}>
+            <option value="home">Doorstep</option><option value="service_centre">Post-office collection</option>
+          </select></label>
+          <label className="flex gap-2 items-start text-sm"><input type="checkbox" name="postalConfirmed" required />I confirmed the address, actual packed weight and final counter price.</label>
+        </>}
+        <Button type="submit">Approve quote and publish to dashboard</Button>
       </fieldset></form> : <><p>{row.route_description} · {formatNaira(row.amount_minor!)}</p>
-        {row.status === 'accepted' ? <><p>The member accepted. Confirm payment and handoff with them before closing.</p><Button disabled={busy} onClick={() => void load({ action: 'close', id: row.id, updated_at: row.updated_at })}>Close completed request</Button></> : <p>Awaiting member approval. Contact the recipient to let them know their offer is ready.</p>}
+        {row.status === 'accepted' ? row.recipient.carrier === 'nipost' ? <Link className="underline" href="/admin/award-deliveries">Record the counter receipt in paid award deliveries after posting</Link>
+          : <><p>The member accepted. Confirm payment and handoff with them before closing.</p><Button disabled={busy} onClick={() => void load({ action: 'close', id: row.id, updated_at: row.updated_at })}>Close completed request</Button></> : <p>Awaiting member approval. Contact the recipient to let them know their offer is ready.</p>}
       </>}
     </article>)}
     <div className="flex gap-2"><Button disabled={busy || page === 0} onClick={() => setPage(value => value - 1)}>Previous</Button><Button disabled={busy || rows.length < 25} onClick={() => setPage(value => value + 1)}>Next</Button></div>

@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ db: vi.fn(), user: vi.fn(), admin: vi.fn() }))
+vi.mock('server-only', () => ({}))
 vi.mock('@/lib/supabase/server', () => ({ createAdminClient: mocks.db }))
 vi.mock('@/lib/api/require-admin', () => ({ requireAdmin: mocks.admin }))
 vi.mock('@/lib/auth-server', () => ({ getCurrentUser: mocks.user }))
@@ -33,6 +34,15 @@ describe('assisted quote approval', () => {
   it('rejects member-supplied pricing', async () => {
     expect((await member(request({ action: 'accept', ...revision, amount_minor: 10 }))).status).toBe(400)
     expect(mocks.db).not.toHaveBeenCalled()
+  })
+  it('looks up the accepted postal offer using the signed-in member and its revision', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: 'confirmed-quote-id', error: null })
+    mocks.db.mockReturnValue({ rpc })
+    const result = await member(request({ action: 'postal_quote', ...revision }))
+    expect(await result.json()).toEqual({ deliveryId: 'confirmed-quote-id' })
+    expect(rpc).toHaveBeenCalledWith('prepare_nipost_award_quote', {
+      p_member: 'member-a', p_request: id, p_revision: revision.updated_at,
+    })
   })
   it('binds the proposed route and full price to the staff member', async () => {
     const db = database({ id })

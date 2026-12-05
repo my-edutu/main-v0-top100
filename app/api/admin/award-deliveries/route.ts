@@ -43,12 +43,31 @@ export async function POST(request: NextRequest) {
   if (blocked) return blocked
   const auth = await requireAdmin(request)
   if ('error' in auth) return auth.error
-  const body = z.object({ deliveryId: z.guid(), readyForCollection: z.literal(true) }).strict().safeParse(await request.json().catch(() => null))
-  if (!body.success) return Response.json({ message: 'Confirm the parcel is ready for collection.' }, { status: 400 })
+  const body = z.union([
+    z.object({ deliveryId: z.guid(), readyForCollection: z.literal(true) }).strict(),
+    z.object({ deliveryId: z.guid(), approvePostalDispatch: z.literal(true) }).strict(),
+    z.object({ deliveryId: z.guid(), postalReceipt: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9-]{4,39}$/) }).strict(),
+  ]).safeParse(await request.json().catch(() => null))
+  if (!body.success) return Response.json({ message: 'Check the delivery ID and the booking confirmation or NIPOST receipt.' }, { status: 400 })
   const db = createAdminClient()
+  if ('approvePostalDispatch' in body.data) {
+    const { data, error } = await db.rpc('approve_nipost_award_dispatch', {
+      p_delivery: body.data.deliveryId, p_staff: auth.user.id,
+    })
+    if (error || data !== 'approved') return Response.json({ message: 'Check that payment cleared and refresh this delivery.' }, { status: error ? 503 : 409 })
+    return Response.json({ status: data }, { headers: { 'Cache-Control': 'private, no-store' } })
+  }
+  if ('postalReceipt' in body.data) {
+    const { data: status, error } = await db.rpc('record_nipost_award_posting', {
+      p_delivery: body.data.deliveryId, p_waybill: body.data.postalReceipt, p_staff: auth.user.id,
+    })
+    if (error || status !== 'dispatched') return Response.json({ message: 'Check the payment and postal receipt in delivery history.' },
+      { status: !error || ['P0001','23505'].includes(error.code) ? 409 : 503 })
+    return Response.json({ status }, { headers: { 'Cache-Control': 'private, no-store' } })
+  }
   const { data, error } = await db.from('award_delivery_orders').select('*').eq('id', body.data.deliveryId).maybeSingle()
   if (error || !data) return Response.json({ message: 'Delivery could not be loaded.' }, { status: error ? 503 : 404 })
-  if (data.status !== 'paid' || data.waybill || !deliveryView(data).paidAt)
+  if (data.resolved_delivery?.provider === 'nipost' || data.status !== 'paid' || data.waybill || !deliveryView(data).paidAt)
     return Response.json({ message: 'Refresh the order to check booking and payment.' }, { status: 409 })
   const row = await dispatchPaidDelivery(data, db, true)
   return Response.json({ status: row.status }, { headers: { 'Cache-Control': 'private, no-store' } })

@@ -2,13 +2,14 @@ import { rejectCrossOriginMutation } from '@/lib/security/same-origin'
 import { createAdminClient } from '@/lib/supabase/server'
 import { deliveryApi } from '@/lib/awards/delivery/api'
 import { DeliveryError } from '@/lib/awards/delivery/server'
-import { assistanceFields, memberAssistanceAction } from '@/lib/awards/delivery/assistance'
+import { assistanceFields, assistanceRecipient, memberAssistanceAction } from '@/lib/awards/delivery/assistance'
+import { nipostAwardParcel } from '@/lib/courier/nipost-parcel.server'
 
 async function latest(memberId: string) {
   const { data, error } = await createAdminClient().from('award_delivery_assistance').select(assistanceFields)
     .eq('member_id', memberId).order('created_at', { ascending: false }).limit(1).maybeSingle()
   if (error) throw new DeliveryError(503, 'Your delivery request could not be loaded.')
-  return { request: data }
+  return { request: data, postalParcel: nipostAwardParcel() }
 }
 
 export function GET(request: Request) {
@@ -20,9 +21,20 @@ export function POST(request: Request) {
   if (blocked) return blocked
   return deliveryApi(request, async (member, body) => {
     const action = memberAssistanceAction.parse(body)
-    const table = createAdminClient().from('award_delivery_assistance')
+    const db = createAdminClient()
+    if (action.action === 'postal_quote') {
+      const { data, error } = await db.rpc('prepare_nipost_award_quote', {
+        p_member: member.id, p_request: action.id, p_revision: action.updated_at,
+      })
+      if (error || !data) throw new DeliveryError(error?.code === 'P0001' || error?.code === 'P0002' ? 409 : 503,
+        'Check your existing delivery and accepted postal offer before starting payment.')
+      return { deliveryId: data }
+    }
+    const table = db.from('award_delivery_assistance')
     if (action.action === 'request') {
-      const { data, error } = await table.insert({ member_id: member.id, recipient: action.recipient }).select(assistanceFields).single()
+      if ('carrier' in action.recipient) throw new DeliveryError(409, 'NIPOST pilot requests are prepared by the dispatch team.')
+      const recipient = assistanceRecipient(action.recipient, nipostAwardParcel())
+      const { data, error } = await table.insert({ member_id: member.id, recipient }).select(assistanceFields).single()
       if (error?.code === '23505') return latest(member.id)
       if (error) throw new DeliveryError(503, 'Your request could not be saved. Please try again.')
       return { request: data }

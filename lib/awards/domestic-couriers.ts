@@ -19,7 +19,16 @@ type Quote = {
   ok: true; shippingKobo: number; currency?: string; raw: unknown; delivery: DomesticDestination
 } | { ok: false; reason: string; raw: unknown; code?: string }
 
-export function serviceDetails(destination: DomesticDestination) {
+export type PostalDestination = {
+  provider: 'nipost'
+  mode: 'home' | 'service_centre'
+  formattedAddress: string
+  assistanceId: string
+  serviceCentreId?: never
+}
+
+export function serviceDetails(destination: DomesticDestination | PostalDestination) {
+  if (destination.provider === 'nipost') return { courierName: 'NIPOST', postalCounter: true as const }
   return destination.provider === 'shipbubble' ? { courierName: destination.courierName, deliveryEta: destination.deliveryEta } : {}
 }
 

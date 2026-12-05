@@ -7,7 +7,7 @@ import Link from 'next/link'
 import PageHeader from '../../components/PageHeader'
 import type { AdminDeliveryOrderView, DeliveryOrderStatus, DeliveryOrderView } from '@/lib/awards/delivery/types'
 import { deliveryRecoveryWaybill, deliveryReviewReason } from '@/lib/awards/delivery/admin-ui'
-import { deliveryDestinationLabel, formatDeliveryAmount } from '@/lib/awards/delivery/member-ui'
+import { deliveryDestinationLabel, deliveryMethodLabel, formatDeliveryAmount } from '@/lib/awards/delivery/member-ui'
 import { deliveryPickupReminder, deliveryTrackingPresentation } from '@/lib/awards/delivery/tracking'
 
 type AdminDelivery = AdminDeliveryOrderView
@@ -139,11 +139,13 @@ export default function AdminAwardDeliveriesPage() {
               <span className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${statusClasses(delivery.status)}`}>{statusLabel(delivery)}</span>
             </div>
             <div className="mt-4 grid min-w-0 gap-4 border-t border-stone-100 pt-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-              <div className="min-w-0"><p className="text-xs font-medium uppercase tracking-[0.12em] text-zinc-500">Destination</p><p className="mt-1 break-words text-sm leading-6 text-zinc-800">{destination(delivery)}</p><p className="mt-1 text-xs text-zinc-500">{delivery.deliveryMode === 'service_centre' ? 'GIG centre collection' : 'Home delivery'} · {delivery.phone}</p></div>
+              <div className="min-w-0"><p className="text-xs font-medium uppercase tracking-[0.12em] text-zinc-500">Destination</p><p className="mt-1 break-words text-sm leading-6 text-zinc-800">{destination(delivery)}</p><p className="mt-1 text-xs text-zinc-500">{deliveryMethodLabel(delivery)} · {delivery.phone}</p></div>
               <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:min-w-[220px] sm:grid-cols-1"><div className="flex justify-between gap-5 sm:justify-start sm:gap-3"><dt className="text-zinc-500">Delivery fee</dt><dd className="font-medium tabular-nums text-zinc-900">{formatDeliveryAmount(delivery.amountMinor, delivery.currency)}</dd></div><div className="flex justify-between gap-5 sm:justify-start sm:gap-3"><dt className="text-zinc-500">Delivery payment</dt><dd className="text-zinc-800">{deliveryPaymentStatus(delivery)}</dd></div><div className="flex justify-between gap-5 sm:justify-start sm:gap-3"><dt className="text-zinc-500">Tracking</dt><dd className="text-right text-zinc-800 sm:text-left">{delivery.status === 'dispatched' ? deliveryTrackingPresentation(delivery).label : 'Not started'}</dd></div><div className="flex justify-between gap-5 sm:justify-start sm:gap-3"><dt className="text-zinc-500">Waybill</dt><dd className="break-all text-right text-zinc-800 sm:text-left">{delivery.waybill || 'Pending'}</dd></div></dl>
             </div>
             {delivery.status === 'dispatched' && (delivery.trackingDescription || delivery.trackingCheckedAt) ? <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-950"><span className="font-medium">Courier update:</span> {delivery.trackingDescription || 'No description supplied.'}{delivery.trackingCheckedAt ? <span className="mt-1 block text-xs text-emerald-800">Last checked {formatDate(delivery.trackingCheckedAt)}</span> : null}</p> : null}
-            {delivery.status === 'paid' && delivery.paidAt && !delivery.waybill && <button type="button" disabled={loading} className="mt-3 min-h-11 rounded-xl border px-4 font-medium" onClick={() => void book(delivery.id)}>Book {delivery.courierName || 'GIG'} pickup</button>}
+            {delivery.status === 'paid' && delivery.paidAt && !delivery.waybill && (delivery.postalCounter
+              ? <Link href="/admin/award-deliveries" className="mt-3 inline-block underline">Record NIPOST counter receipt</Link>
+              : <button type="button" disabled={loading} className="mt-3 min-h-11 rounded-xl border px-4 font-medium" onClick={() => void book(delivery.id)}>Book {delivery.courierName || 'GIG'} pickup</button>)}
             {delivery.status === 'needs_review' ? <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-950">
               <p className="text-xs font-medium uppercase tracking-[0.12em] text-rose-800">Reconciliation details</p>
               {deliveryReviewReason(delivery) ? <p className="mt-2 break-words"><span className="font-medium">Reason:</span> {deliveryReviewReason(delivery)}</p> : null}

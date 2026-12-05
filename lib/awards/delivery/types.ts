@@ -18,6 +18,8 @@ export type DeliveryOrderView = {
   postalCode: string
   deliveryMode: DeliveryMode
   courierName?: string
+  postalCounter?: boolean
+  postalDispatchApprovedAt?: string | null
   deliveryEta?: string | null
   /** Carrier pickup window for staff handoff reminders, when the quote supplies one. */
   pickupDate?: string | null
