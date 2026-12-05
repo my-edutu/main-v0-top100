@@ -23,6 +23,7 @@ export type DeliveryRow = {
   checkout_expires_at: string | null; checkout_request: string | null; charge_id: string | null
   payment_evidence?: Record<string, unknown> | null
   paid_at: string | null; waybill: string | null; tracking_url: string | null
+  updated_at?: string
   tracking_status?: string | null; tracking_description?: string | null
   tracking_checked_at?: string | null; tracking_event_at?: string | null
 }
@@ -85,6 +86,7 @@ export function deliveryView(row: DeliveryRow): DeliveryOrderView {
       : row.status
   return {
     id: row.id, status, amountMinor: Number(row.amount_minor), currency: row.currency, expiresAt: row.expires_at,
+    ...(status === 'open' && externalCheckout && row.updated_at ? { paymentWindowEndsAt: new Date(Date.parse(row.updated_at) + 30 * 60_000).toISOString() } : {}),
     recipientName: input.recipientName, phone: input.phone, addressLine1: input.addressLine1, addressLine2: input.addressLine2 ?? '',
     city: input.city, state: input.state, country: input.country, postalCode: input.postalCode ?? '',
     ...serviceDetails(row.resolved_delivery), pickupDate: pickup?.pickupDate ?? null, pickupEtaTime: pickup?.pickupEtaTime ?? null,
@@ -218,6 +220,9 @@ export async function startDeliveryCheckout(memberId: string, deliveryId: string
   // fields, so its marker remains creating in the ledger and is shown as open
   // only in the member projection until support verifies a payment reference.
   if (isExternalDeliveryCheckout(row)) {
+    if (row.updated_at && Date.now() >= Date.parse(row.updated_at) + 30 * 60_000) {
+      throw new DeliveryError(409, 'The payment window has closed. Refresh for the payment check before requesting another quote.')
+    }
     validateExternalDeliveryAmount(row)
     return { checkoutUrl: BACHS_DELIVERY_PAYMENT_LINK, status: 'open' as const, checkoutMode: 'external_link' as const, amountMinor: Number(row.amount_minor) }
   }
@@ -331,7 +336,7 @@ export async function reconcileDeliveryRow(row: DeliveryRow, db: DeliveryDB): Pr
 }
 export async function reconcileMemberDelivery(memberId: string, db: DeliveryDB = createAdminClient()) {
   let row = await memberRow(memberId, db)
-  if (row?.status === 'creating' && !row.checkout_id) {
+  if (row?.status === 'creating' && !row.checkout_id && !isExternalDeliveryCheckout(row)) {
     await startDeliveryCheckout(memberId, row.id, db)
     row = await memberRow(memberId, db)
   }

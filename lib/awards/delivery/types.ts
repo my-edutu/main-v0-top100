@@ -6,6 +6,7 @@ export type DeliveryOrderView = {
   status: DeliveryOrderStatus
   amountMinor: number
   currency: 'NGN'
+  paymentWindowEndsAt?: string
   expiresAt: string
   recipientName: string
   phone: string

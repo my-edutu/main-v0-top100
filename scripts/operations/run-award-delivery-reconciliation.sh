@@ -16,3 +16,8 @@ docker exec -i "$container" node <<'JS'
   if (!r.ok) process.exitCode = 1
 })().catch(e => { console.error(e.message); process.exitCode = 1 })
 JS
+# The API exits unsuccessfully on incomplete provider history. Only release
+# abandoned public-link reservations after that check succeeds.
+docker exec -i "${TOP100_DB_CONTAINER:-top100-supabase-nhbjgd-db-1}" \
+  psql -X -v ON_ERROR_STOP=1 -U supabase_admin -d postgres -Atc \
+  'select count(*) as expired from public.expire_unpaid_delivery_checkouts()'

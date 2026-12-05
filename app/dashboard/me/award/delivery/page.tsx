@@ -225,7 +225,8 @@ function DeliveryStatusPanel({
   const expired = delivery.status === 'expired' || quoteExpired
   const canEdit = canEditDelivery(delivery, now)
   const canPay = canPayDelivery(delivery, now)
-  const canResume = canResumeDelivery(delivery)
+  const windowEnded = Boolean(delivery.paymentWindowEndsAt && now >= Date.parse(delivery.paymentWindowEndsAt))
+  const canResume = canResumeDelivery(delivery) && !windowEnded
   const showPaymentAction = !requireFreshQuote && (canPay || canResume)
   const status = delivery.status
   const tracking = trackingPresentation(delivery, expired)
@@ -250,6 +251,7 @@ function DeliveryStatusPanel({
           <p className="text-sm text-stone-600">{delivery.courierName || 'Delivery fee'}</p>
           {delivery.deliveryEta && <p className="text-sm">Estimated delivery · {delivery.deliveryEta}</p>}
           <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-[#171412]">{formatDeliveryAmount(delivery.amountMinor, delivery.currency)}</p>
+          {status === 'open' && delivery.paymentWindowEndsAt && <p className="mt-2 text-sm text-stone-700">Payment window ends at {formatDateTime(delivery.paymentWindowEndsAt)}. If payment fails, your details unlock after the next five-minute payment check. If you were debited, contact support before retrying.</p>}
           {status === 'quoted' || status === 'expired' ? <QuoteExpiry delivery={delivery} now={now} /> : null}
         </div>
         {!checkoutInAppUnavailable && showPaymentAction ? <button type="button" onClick={onPay} disabled={checking} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#ffdf45] px-5 text-sm font-medium text-[#171412] transition hover:bg-[#ffd62b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
@@ -261,7 +263,7 @@ function DeliveryStatusPanel({
       {checkoutInAppUnavailable && showPaymentAction ? <p className="mt-4 text-sm text-stone-600">Delivery checkout is unavailable in this app.</p> : null}
       {!checkoutInAppUnavailable && status === 'quoted' && !expired && !requireFreshQuote ? <p className="mt-4 rounded-xl bg-stone-50 px-4 py-3 text-sm leading-6 text-stone-700">Review the saved destination below, then pay the delivery fee when you are ready.</p> : null}
       {requireFreshQuote && status === 'quoted' ? <p className="mt-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm leading-6 text-sky-950">You brought a newer delivery estimate from the previous step. Request a fresh quote below before paying, or choose the saved quote if you want to keep this destination.</p> : null}
-      {status === 'expired' || (status === 'quoted' && quoteExpired) ? <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">This quote is kept for your records but cannot be paid. Requesting a new quote will create a fresh delivery price.</p> : null}
+      {status === 'expired' || (status === 'quoted' && quoteExpired) ? <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">If you were not debited, select Get a new quote to edit your phone or address and try again. If you were debited, contact info@top100afl.com before paying again.</p> : null}
       {(status === 'creating' || status === 'open') && delivery.paymentMode === 'external_link' && !checkoutInAppUnavailable ? <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm leading-6 text-amber-950"><p className="font-medium">Your delivery payment is checked automatically.</p><p className="mt-1">Pay the exact quoted amount using your Top100 account email. Allow up to five minutes, then refresh your status. If it remains unconfirmed, contact <a href="mailto:info@top100afl.com?subject=Delivery%20payment%20verification" className="font-medium underline underline-offset-4">Top100 support</a> with your Bachs transaction reference and delivery ID <span className="font-medium">{delivery.id}</span>. Please do not pay again while confirmation is pending.</p></div> : null}
       {(status === 'creating' || status === 'open') && (delivery.paymentMode !== 'external_link' || checkoutInAppUnavailable) ? <div className="mt-5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-4 text-sm leading-6 text-sky-950"><p className="font-medium">Your delivery payment is still being verified.</p><p className="mt-1">We will only continue once the payment provider confirms this exact delivery order. You can check again below.</p></div> : null}
       {(status === 'paid' || status === 'booking') ? <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm leading-6 text-emerald-950"><p className="font-medium">Payment received — your shipment is being prepared.</p><p className="mt-1">No further payment is needed. We will show the waybill here once the courier booking is confirmed.</p></div> : null}
@@ -397,10 +399,15 @@ export default function AwardDeliveryPage() {
   }, [ready, reconcileDelivery, searchParams])
 
   useEffect(() => {
-    if (!delivery || delivery.status !== 'quoted') return
+    if (!delivery || (delivery.status !== 'quoted' && !delivery.paymentWindowEndsAt)) return
     const timer = window.setInterval(() => setNow(Date.now()), 30_000)
     return () => window.clearInterval(timer)
   }, [delivery])
+
+  useEffect(() => {
+    if (delivery?.status !== 'open' || !delivery.paymentWindowEndsAt || now < Date.parse(delivery.paymentWindowEndsAt)) return
+    void loadDelivery().catch(() => setError('Could not refresh the payment status. Please try again.'))
+  }, [delivery?.status, delivery?.paymentWindowEndsAt, now, loadDelivery])
 
   const deliveryExpired = delivery ? deliveryQuoteExpired(delivery, now) : false
   const customQuoteBody = useMemo(() => ({ recipientName: recipientName.trim(), phone, country: 'Nigeria', countryCode: 'NG' }), [phone, recipientName])
