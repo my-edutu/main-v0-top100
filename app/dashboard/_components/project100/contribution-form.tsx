@@ -158,7 +158,7 @@ export function ContributionForm({
   const suggestions =
     currency === "NGN"
       ? ["1000", "2500", "5000", "10000"]
-      : ["1", "5", "10", "25"];
+      : ["10", "25", "50", "100"];
   const submitLabel = !review ? "Review contribution" : preview ? "Confirm contribution" : "Continue to payment";
   return (
     <form onSubmit={submit} className="p100-give-form" aria-busy={busy}>
