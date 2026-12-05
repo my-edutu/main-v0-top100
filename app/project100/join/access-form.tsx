@@ -1,9 +1,13 @@
 "use client";
 
-import { ArrowRight, Mail, ChevronRight } from "lucide-react";
+import { ArrowRight, Menu, ChevronRight } from "lucide-react";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
+import Link from "next/link";
 import Image from "@/components/safe-image";
 import { project100AccessEndpoint, isProject100Token } from "@/lib/project100/guest-access";
+
+import AfricaFutureLeadersLogo from "@/app/components/AfricaFutureLeadersLogo";
+import { RESIDENCE_OPTIONS } from "@/lib/project100/impact/countries";
 
 const copy = {
   en: {
@@ -46,6 +50,7 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
   const [language, setLanguage] = useState(initialLanguage);
   const [join, setJoin] = useState(!startWithSignIn);
   const [referral, setReferral] = useState<string | null>(null);
+  const [country, setCountry] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"ready" | "busy" | "sent">("ready");
@@ -58,7 +63,7 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
     setState("busy");
     setError("");
     const body = verify ? { action: "verify", token: verify } : join
-      ? { action: "join", next: destination, language, name, email, referral: (referral ?? params.get("ref") ?? "").trim() || undefined }
+      ? { action: "join", next: destination, language, name, email, country, referral: (referral ?? params.get("ref") ?? "").trim() || undefined }
       : { action: "sign-in", next: destination, language, email };
     try {
       const response = await fetch(project100AccessEndpoint, {
@@ -66,6 +71,7 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
       });
       const result = await response.json();
       if (!response.ok) {
+        if (result.code === "awardee_sign_in") throw new Error(language === "fr" ? "Vous êtes déjà membre d’Africa Future Leaders. Connectez-vous avec le bouton lauréat Top100 ci-dessous." : "You’re already an Africa Future Leader. Use the Top100 awardee sign-in button below.");
         const messages = language === "fr" ? {
           400: "Vérifiez les informations saisies.",
           403: verify ? "Ce lien a expiré ou a déjà été utilisé. Demandez un nouveau lien." : "Ce code de parrainage est indisponible. Retirez-le pour vous inscrire et choisir votre communauté.",
@@ -94,6 +100,13 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
 
   return (
     <div className="p100-guest-entry" lang={language}>
+      <header className="p100-entry-bar">
+        <Link href="/"><AfricaFutureLeadersLogo className="h-10" /></Link>
+        <details className="p100-entry-menu"><summary aria-label="Menu"><Menu size={21} /> Menu</summary>
+          <nav aria-label="Project100"><a href="mailto:partnership@top100afl.com?subject=Project100%20support">{language === "fr" ? "Contacter l’assistance" : "Contact support"}</a>
+            <Link href="/initiatives/project100#reports">{language === "fr" ? "Faire un don" : "Donate"}</Link></nav>
+        </details>
+      </header>
       <section className="p100-guest-entry-card" aria-labelledby="project100-entry-title">
         <div className="p100-guest-entry-cover">
           <Image src="/project100/outreach/17-delta.webp" alt="" fill sizes="(max-width: 500px) 92vw, 460px" className="object-cover" />
@@ -101,7 +114,7 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
         </div>
         <div className="p100-guest-entry-body">
           <div className="p100-guest-entry-heading">
-            {state === "sent" ? <Mail size={24} aria-hidden="true" /> : <span>{language === "fr" ? "Langue" : "Language"}</span>}
+            <span>{language === "fr" ? "Langue" : "Language"}</span>
             <label><span className="sr-only">Language / Langue</span><select disabled={state === "busy"} value={language} onChange={event => setLanguage(event.target.value === "fr" ? "fr" : "en")}>
               <option value="en" lang="en">English</option><option value="fr" lang="fr">Français</option>
             </select></label>
@@ -111,6 +124,7 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
             <button disabled={state === "busy"} aria-pressed={!join} onClick={() => reset(false)}>{t.signInLabel}</button>
           </div>}
           <header className="p100-entry-intro" aria-live="polite">
+            {state === "sent" && <Image unoptimized className="p100-inbox-art" src="/project100/inbox.svg" alt="" width="116" height="82" />}
             <h1 id="project100-entry-title">{verify ? t.verify : state === "sent" ? t.sent : join ? t.title : t.signInLabel}</h1>
             {state === "sent" && <strong>{email.trim()}</strong>}
             <p>{verify ? t.verifyCopy : state === "sent" ? t.sentCopy : join ? t.subtitle : t.returningCopy}</p>
@@ -123,6 +137,7 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
                 {join && <label>{t.name}<input disabled={state === "busy"} required autoComplete="name" minLength={2} maxLength={100} value={name} onChange={event => setName(event.target.value)} /></label>}
                 <label>{t.email}<input disabled={state === "busy"} required autoComplete="email" maxLength={254} type="email" value={email} onChange={event => setEmail(event.target.value)} /></label>
                 {join && <>
+                  <label>{language === "fr" ? "Pays de résidence" : "Country of residence"}<select required autoComplete="country-name" disabled={state === "busy"} value={country} onChange={event => setCountry(event.target.value)}><option value="">{language === "fr" ? "Choisissez votre pays" : "Select your country"}</option>{RESIDENCE_OPTIONS[language].map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></label>
                   {isProject100Token(params.get("ref")) && referral === null ? (
                     <p>{language === "fr" ? "Ce lien contient votre code. Si la personne qui vous invite a une communauté active, vous la rejoindrez après vérification de votre e-mail." : "Your invite includes a code. If your inviter has an active community, you’ll join it after verifying your email."} <button type="button" className="p100-guest-entry-text-action" onClick={() => setReferral("")}>{language === "fr" ? "Changer" : "Change"}</button></p>
                   ) : <details className="p100-entry-referral" open={params.has("ref") || undefined}><summary><ChevronRight aria-hidden="true" size={15} />{t.referralToggle}</summary><label>{t.referral}<input disabled={state === "busy"} autoCapitalize="none" spellCheck={false} maxLength={48}
@@ -138,7 +153,7 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
             </form>
           )}
           {verify && <button disabled={state === "busy"} className="p100-guest-entry-text-action" onClick={() => reset(false)}>{t.requestNew}</button>}
-          <a className="p100-guest-entry-text-action" href={`/login?redirect=${encodeURIComponent(destination)}`}>{t.top100}</a>
+          <a className="p100-awardee-button" href={`/login?redirect=${encodeURIComponent(destination)}`}>{t.top100} <ArrowRight size={17} aria-hidden="true" /></a>
         </div>
       </section>
     </div>

@@ -52,3 +52,15 @@
 @media (min-width:860px) {
   .p100-guest-entry-cover { border-radius:22px; min-height:520px; padding:36px; }
 }
+
+.p100-guest-entry { grid-template-rows: auto 1fr; padding: 0; align-items: start; }
+.p100-entry-bar { width: 100%; background: white; border-bottom: 1px solid #e8e2d7; padding: 12px max(18px, calc((100% - 1000px)/2)); display: flex; justify-content: space-between; align-items: center; }
+.p100-entry-menu { position: relative; z-index: 2; }
+.p100-entry-menu summary, .p100-awardee-button { display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #cfc6b8; background: white; border-radius: 10px; min-height: 44px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+.p100-entry-menu summary::-webkit-details-marker { display: none; }
+.p100-entry-menu nav { position: absolute; top: calc(100% + 6px); right: 0; width: 190px; padding: 4px; border: 1px solid #ded7ca; border-radius: 12px; background: white; box-shadow: 0 8px 22px #38271619; }
+.p100-entry-menu nav a { display: block; padding: 12px; }
+.p100-guest-entry-card { margin-block: clamp(16px, 3vw, 44px); width: min(calc(100% - 32px), 460px); }
+.p100-inbox-art { margin-bottom: 6px; }
+.p100-guest-entry form select { width: 100%; min-width: 0; }
+@media (min-width: 860px) { .p100-guest-entry-card { width: min(calc(100% - 64px), 1000px); align-self: center; } }

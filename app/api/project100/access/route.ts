@@ -9,12 +9,14 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { isProject100Token, project100GuestCookie, project100JoinUrl, project100ReturnPath } from "@/lib/project100/guest-access";
 import { newProject100Token, project100CookieOptions, project100PrivateHeaders, project100TokenHash } from "@/lib/project100/guest-server";
 
+import { RESIDENCE_COUNTRIES } from "@/lib/project100/impact/countries";
+
 export const runtime = "nodejs";
 const token = z.string().refine(isProject100Token);
 const email = z.string().trim().toLowerCase().email().max(254);
 const mailOptions = { language: z.enum(["en", "fr"]).optional(), next: z.string().max(512).optional() };
 const input = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.literal("join"), ...mailOptions, email, name: z.string().trim().min(2).max(100), referral: z.union([token, z.literal("")]).optional() }),
+  z.strictObject({ action: z.literal("join"), ...mailOptions, email, country: z.string().refine(value => RESIDENCE_COUNTRIES.includes(value)).optional(), name: z.string().trim().min(2).max(100), referral: z.union([token, z.literal("")]).optional() }),
   z.strictObject({ action: z.literal("sign-in"), ...mailOptions, email }),
   z.strictObject({ action: z.literal("verify"), token }),
 ]);
@@ -57,11 +59,13 @@ export async function POST(request: NextRequest) {
 
     const emailToken = newProject100Token();
     const { data: decision, error } = await db.rpc("project100_begin_guest_link", {
+      ...(entry.action === "join" && entry.country ? { p_country: entry.country } : {}),
       p_link: project100TokenHash(emailToken), p_email: entry.email,
       p_name: entry.action === "join" ? entry.name : null,
       p_referral: entry.action === "join" && entry.referral ? project100TokenHash(entry.referral) : null,
     });
     if (error) throw error;
+    if (decision === "awardee") return response({ code: "awardee_sign_in", message: "You’re already an Africa Future Leader. Sign in as a Top100 awardee." }, 409);
     if (decision === "invalid_referral") return response({ message: "This referral code can no longer be used. Remove it to join and choose your community." }, 403);
     if (decision !== "send") return response({ sent: true });
 
