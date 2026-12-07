@@ -11,7 +11,7 @@ import { RESIDENCE_OPTIONS } from "@/lib/project100/impact/countries";
 
 const copy = {
   en: {
-    title: "Join Project100", subtitle: "Help children return to school with a community near you.",
+    title: "Join Project100 as a guest", subtitle: "Guests from anywhere can help children return to school through a Project100 community.",
     name: "Full name", email: "Email address", referral: "Referral code (optional)",
     join: "Email me a verification link", signIn: "Email me a sign-in link",
     change: "Change email", requestNew: "Request a new link", returningCopy: "Use the email you joined your community with.", referralToggle: "Have a referral code?", joinTab: "Join",
@@ -23,7 +23,7 @@ const copy = {
     signupNotice: "Your name may be visible to other Project100 participants when you take part.",
   },
   fr: {
-    title: "Rejoindre Project100", subtitle: "Aidez les enfants à retourner à l’école avec une communauté près de chez vous.",
+    title: "Rejoindre Project100 en tant qu’invité", subtitle: "D’où que vous veniez, aidez les enfants à retourner à l’école avec une communauté Project100.",
     name: "Nom complet", email: "Adresse e-mail", referral: "Code de parrainage (facultatif)",
     join: "Recevoir un lien de vérification", signIn: "Recevoir un lien de connexion",
     change: "Modifier l’adresse e-mail", requestNew: "Demander un nouveau lien", returningCopy: "Utilisez l’adresse e-mail associée à votre communauté.", referralToggle: "Vous avez un code de parrainage ?", joinTab: "S’inscrire",
@@ -73,7 +73,7 @@ export function Project100AccessForm({ startWithSignIn, destination, initialLang
       });
       const result = await response.json();
       if (!response.ok) {
-        if (result.code === "awardee_sign_in") throw new Error(language === "fr" ? "Vous êtes déjà membre d’Africa Future Leaders. Connectez-vous avec le bouton lauréat Top100 ci-dessous." : "You’re already an Africa Future Leader. Use the Top100 awardee sign-in button below.");
+        if (result.code === "awardee_sign_in") throw new Error(language === "fr" ? "Cette adresse e-mail figure dans les dossiers de Top100. Utilisez le bouton de connexion Top100 ci-dessous." : "This email is on file with Top100. Use the Top100 sign-in button below.");
         const messages = language === "fr" ? {
           400: "Vérifiez les informations saisies.",
           403: verify ? "Ce lien a expiré ou a déjà été utilisé. Demandez un nouveau lien." : "Ce code de parrainage est indisponible. Retirez-le pour vous inscrire et choisir votre communauté.",

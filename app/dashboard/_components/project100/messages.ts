@@ -305,7 +305,7 @@ const french: Readonly<Record<string, string>> = {
   "Continue": "Continuer",
   "Step {current} of {total}": "Étape {current} sur {total}",
   "Which country would you like to support?": "Quel pays souhaitez-vous soutenir ?",
-  "Choose where you want to make an impact.": "Choisissez où vous souhaitez apporter votre aide.",
+  "You can support any open community, wherever you live.": "Vous pouvez soutenir toute communauté ouverte, quel que soit votre lieu de résidence.",
   "Impact country": "Pays",
   "Select a country": "Choisir un pays",
   "Where in Nigeria would you like to support?": "Quelle partie du Nigeria souhaitez-vous soutenir ?",

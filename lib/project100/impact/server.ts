@@ -13,7 +13,7 @@ import {
   rankImpactCountries,
 } from "./grouping";
 import { joinSchema, projectSchema, readImpactUpdateDraft, spendingSchema } from "./validation";
-import { AFRICAN_APPLICANT_COUNTRIES } from "@/lib/dashboard/top100-moment-countries";
+import { IMPACT_COUNTRIES } from "./countries";
 import { isImpactDestination, type ImpactCurrency, type ImpactReportGoals, type ImpactTotals, type ImpactView } from "./types";
 
 export type ImpactDB = ReturnType<typeof createAdminClient>;
@@ -411,17 +411,15 @@ export async function configureImpactCountries(
   raw: unknown,
 ) {
   const { countries } = z
-    .object({ countries: z.array(z.string()).length(6) })
+    .object({ countries: z.array(z.string()).min(1).max(IMPACT_COUNTRIES.length) })
     .strict()
     .parse(raw);
   if (
     new Set(countries).size !== 6 ||
-    countries.some(
-      (c) => c === "Nigeria" || !AFRICAN_APPLICANT_COUNTRIES.includes(c),
-    )
+    countries.some(country => !IMPACT_COUNTRIES.includes(country))
   )
     throw new ImpactError(
-      "Choose six different African countries outside Nigeria.",
+      "Choose distinct African countries outside Nigeria.",
     );
   const { error } = await db.rpc("configure_project100_countries", {
     p_countries: countries,

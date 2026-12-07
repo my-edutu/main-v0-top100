@@ -74,7 +74,7 @@ export function JoinForm({ groups, children, continueToGiving = false }: { conti
       })}</p>
       {step === "country" && <>
         <h2>{t("Which country would you like to support?")}</h2>
-        <p className="p100-muted">{t("Choose where you want to make an impact.")}</p>
+        <p className="p100-muted">{t("You can support any open community, wherever you live.")}</p>
         <div className="p100-form-grid">
           <label>
             {t("Impact country")}

@@ -1,9 +1,6 @@
 import { nigeriaStates, locationSuggestions } from "@/lib/awards/locations";
-import {
-  AFRICAN_APPLICANT_COUNTRIES,
-  OTHER_APPLICANT_COUNTRIES,
-} from "@/lib/dashboard/top100-moment-countries";
-import { RESIDENCE_COUNTRIES } from "./countries";
+import { OTHER_APPLICANT_COUNTRIES } from "@/lib/dashboard/top100-moment-countries";
+import { IMPACT_COUNTRIES, RESIDENCE_COUNTRIES } from "./countries";
 
 const countryAliases: Record<string, string> = {
   ng: "Nigeria",
@@ -18,6 +15,21 @@ const countryAliases: Record<string, string> = {
   bénin: "Benin",
   béninoise: "Benin",
   "calavi/cotonou": "Benin",
+  "moçambique": "Mozambique",
+  "ivory coast": "Côte d'Ivoire",
+  "ivory coast (côte d'ivoire)": "Côte d'Ivoire",
+  "guinée": "Guinea",
+  tchad: "Chad",
+  maroc: "Morocco",
+  morrocco: "Morocco",
+  mauritanie: "Mauritania",
+  "the gambia": "Gambia",
+  "central africa republic": "Central African Republic",
+  centrafrique: "Central African Republic",
+  "republic of congo": "Republic of the Congo",
+  "cape verde": "Cabo Verde",
+  "sao tome and principe": "São Tomé and Príncipe",
+  "são tomé & príncipe": "São Tomé and Príncipe",
   rdc: "Democratic Republic of the Congo",
   rdcongo: "Democratic Republic of the Congo",
   "dr congo": "Democratic Republic of the Congo",
@@ -43,13 +55,13 @@ export function canonicalCountry(input: string): string | null {
       /* retain original */
     }
   }
-  const key = value.toLowerCase();
+  const key = value.toLowerCase().replace(/’/g, "'");
   if (/^kinshasa(?:[, /]|$)/.test(key))
     return "Democratic Republic of the Congo";
   return (
     countryAliases[key] ??
     [
-      ...AFRICAN_APPLICANT_COUNTRIES,
+      ...IMPACT_COUNTRIES,
       ...OTHER_APPLICANT_COUNTRIES,
       ...RESIDENCE_COUNTRIES,
     ].find((c) => c.toLowerCase() === key) ??
@@ -60,12 +72,12 @@ export function rankImpactCountries(
   records: { country: string | null; year: number | string | null }[],
   year: number,
 ) {
-  const african = new Set<string>(AFRICAN_APPLICANT_COUNTRIES);
+  const african = new Set(IMPACT_COUNTRIES);
   const counts = new Map<string, number>();
   for (const record of records) {
     if (Number(record.year) !== year) continue;
     const country = canonicalCountry(record.country ?? "");
-    if (country && country !== "Nigeria" && african.has(country))
+    if (country && african.has(country))
       counts.set(country, (counts.get(country) ?? 0) + 1);
   }
   return [...counts]

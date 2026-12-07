@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
       p_referral: entry.action === "join" && entry.referral ? project100TokenHash(entry.referral) : null,
     });
     if (error) throw error;
-    if (decision === "awardee") return response({ code: "awardee_sign_in", message: "You’re already an Africa Future Leader. Sign in as a Top100 awardee." }, 409);
+    if (decision === "awardee") return response({ code: "awardee_sign_in", message: "This email is on file with Top100. Use Top100 sign-in to continue." }, 409);
     if (decision === "invalid_referral") return response({ message: "This referral code can no longer be used. Remove it to join and choose your community." }, 403);
     if (decision !== "send") return response({ sent: true });
 

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { IMPACT_COUNTRIES } from "@/lib/project100/impact/countries";
 const database = process.env.TOP100_IMPACT_TEST_DB;
 const pool = database
   ? new Pool({ host: "/tmp", database, user: process.env.USER })
@@ -25,6 +26,10 @@ describe.runIf(Boolean(database))("Project100 atomic financial records", () => {
         "utf8",
       ),
     );
+    await pool!.query(readFileSync(
+      "supabase/migrations/20261207143632_project100_all_african_communities.sql",
+      "utf8",
+    ));
     await pool!.query("insert into profiles(id) values($1),($2)", [
       member,
       actor,
@@ -219,7 +224,7 @@ describe.runIf(Boolean(database))("Project100 atomic financial records", () => {
     ).toBe("Anonymous supporter");
     expect(JSON.stringify(view)).not.toContain("private@example.test");
     expect(JSON.stringify(view)).not.toContain(`charge-${c.id}`);
-    expect(view.groups).toHaveLength(43);
+    expect(view.groups).toHaveLength(90);
     expect(view.totals.raised.USD).toBe(0);
   });
   it("denies member role access to financial tables and settlement RPCs", async () => {
@@ -242,24 +247,14 @@ describe.runIf(Boolean(database))("Project100 atomic financial records", () => {
       client.release();
     }
   });
-  it("keeps earlier contributions allocated when an admin retires a country destination", async () => {
+  it("keeps every country open and preserves existing allocations when staff open country groups", async () => {
     const oldGroup = (
       await pool!.query(
         "select id from project100_support_groups where country='Ethiopia'",
       )
     ).rows[0].id;
     const c = await reserve(input({ groupId: oldGroup }), true);
-    const countries = [
-      "Ghana",
-      "Cameroon",
-      "Kenya",
-      "Benin",
-      "Democratic Republic of the Congo",
-      "Rwanda",
-    ];
-    await pool!.query("select configure_project100_countries($1::text[])", [
-      countries,
-    ]);
+    await pool!.query("select configure_project100_countries($1::text[])", [["Mozambique"]]);
     expect(
       (
         await pool!.query(
@@ -267,7 +262,7 @@ describe.runIf(Boolean(database))("Project100 atomic financial records", () => {
           [oldGroup],
         )
       ).rows[0].active,
-    ).toBe(false);
+    ).toBe(true);
     expect(
       (
         await pool!.query(
@@ -276,15 +271,9 @@ describe.runIf(Boolean(database))("Project100 atomic financial records", () => {
         )
       ).rows[0].group_id,
     ).toBe(oldGroup);
-    expect(
-      (
-        await pool!.query(
-          "select count(*) from project100_support_groups where country<>'Nigeria' and active",
-        )
-      ).rows[0].count,
-    ).toBe("6");
-    await expect(reserve(input({ groupId: oldGroup }), true)).rejects.toThrow(
-      /not accepting/,
+    const openCountries = await pool!.query(
+      "select country from project100_support_groups where country <> 'Nigeria' and active",
     );
+    expect(new Set(openCountries.rows.map(row => row.country))).toEqual(new Set(IMPACT_COUNTRIES));
   });
 });

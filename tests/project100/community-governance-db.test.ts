@@ -17,7 +17,7 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
       role text not null default 'user', is_public boolean not null default true, created_at timestamptz default now()
     );
     create table public.dm_conversations(id uuid primary key);
-    create table public.awardees(name text, profile_id uuid);
+    create table public.awardees(name text, profile_id uuid, email text);
     create table public.user_notifications(
       id uuid primary key default gen_random_uuid(), user_id uuid not null references public.profiles(id),
       title text, body text, category text, cta_label text, cta_url text, delivered_at timestamptz, metadata jsonb
@@ -42,6 +42,8 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
       "20261204120000_project100_unlimited_referrals.sql",
       "20261204130000_project100_community_outreach.sql",
       "20261204131000_project100_withdrawals.sql",
+      "20261205090000_project100_signup_country.sql",
+      "20261207160834_project100_guest_membership_residence.sql",
     ]) {
       await pool!.query(readFileSync(`supabase/migrations/${migration}`, "utf8"));
     }
@@ -368,7 +370,7 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
     const query = (sql: string, args: unknown[]) => pool!.query(sql, args).then(result => result.rows[0]);
     const hash = (value: string) => createHash("sha256").update(value).digest("hex");
     const begin = (link: string, email: string, name: string | null, code: string | null) =>
-      query("select project100_begin_guest_link($1,$2,$3,$4) as decision", [hash(link), email, name, code]);
+      query("select project100_begin_guest_link($1,$2,$3,$4,'Brazil') as decision", [hash(link), email, name, code]);
     const verify = (link: string) => query("select project100_redeem_guest_link($1,$2) as id", [hash(link), hash(randomUUID())]);
     const groupOf = (member: string) => query("select group_id, residence_country from project100_support_memberships where member_id=$1", [member]);
     const direct = "direct@example.test", invited = "invited@example.test";
@@ -383,12 +385,15 @@ describe.runIf(Boolean(database))("Project100 community database", () => {
     await query("insert into project100_referral_codes(token_hash,label,max_uses,created_by) values($1,'Member invite',2,$2)", [code, amara]);
     expect((await begin("invite", invited, "Invited Guest", code)).decision).toBe("send");
     const guest = await verify("invite");
-    expect(await groupOf(guest.id)).toEqual({ group_id: group, residence_country: "Unspecified" });
+    expect(await groupOf(guest.id)).toEqual({ group_id: group, residence_country: "Brazil" });
     expect((await verify("invite")).id).toBeNull();
     await query("insert into project100_support_memberships(member_id,group_id,residence_country) values($1,$2,'Unspecified')", [directGuest.id, other]);
     expect((await begin("returning", direct, "Direct Guest", code)).decision).toBe("send");
     expect((await verify("returning")).id).toBe(directGuest.id);
-    expect((await groupOf(directGuest.id)).group_id).toBe(other);
+    expect(await groupOf(directGuest.id)).toEqual({ group_id: other, residence_country: "Brazil" });
+    expect(await query("select role, is_public, membership_status from profiles where id=$1", [directGuest.id]))
+      .toEqual({ role: "guest", is_public: false, membership_status: "pending" });
+    expect(await query("select profile_id from awardees where profile_id=$1", [directGuest.id])).toBeUndefined();
     expect((await query("select use_count from project100_referral_codes where token_hash=$1", [code])).use_count).toBe(1);
   });
 

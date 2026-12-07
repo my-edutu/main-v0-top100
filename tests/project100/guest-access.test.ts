@@ -75,6 +75,18 @@ describe("Project100 referral and account routes", () => {
     }));
   });
 
+  it("accepts worldwide residence independently of dialing coverage and community membership", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: "send", error: null });
+    const result = await access(request("/api/project100/access", { body: {
+      action: "join", name: "Project100 Guest", email, country: "Pitcairn Islands",
+    } }));
+    expect(result.status).toBe(200);
+    expect(mocks.rpc).toHaveBeenCalledWith("project100_begin_guest_link", expect.objectContaining({
+      p_country: "Pitcairn Islands", p_referral: null,
+    }));
+    expect(mocks.send).toHaveBeenCalledOnce();
+  });
+
   it("validates a supplied referral and sends a verification link without storing its secret", async () => {
     const route = "/api/project100/access";
     expect((await access(request(route, { body: { action: "join", email, name: "Project100 Guest", referral: "malformed" } }))).status).toBe(400);

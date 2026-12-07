@@ -4,11 +4,13 @@
 
 Member entry: `/dashboard/me/project100-scholarship`. Admin workspace: `/admin/project100-scholarship`.
 
-The member journey is overview → geographic group → local plan → contribution review → Bachs checkout → verified confirmation → supporters and impact journal. Nigeria has 36 state groups plus FCT. International members choose among six country destinations. Members join without paying. New member contributions must belong to their joined group; authoritative admins may top up any group. Previous reservations and contributions retain their original destination when a membership changes.
+The member journey is overview → geographic group → local plan → contribution review → Bachs checkout → verified confirmation → supporters and impact journal. Nigeria has 36 state groups plus FCT. Each of the other 53 UN African Group countries has a country group. Members can choose any open group and join without paying. New member contributions must belong to their joined group. Authoritative admins may top up any group. Previous reservations and contributions retain their original destination when a membership changes.
 
 One-click grouping preserves current memberships and assigns approved Nigerian members only when country and state are unambiguous in a submitted, consenting Project100 application. Members without a programme opt-in, missing locations and international destination preferences are reported for members to resolve. Draft or non-consenting applications are not used for automatic grouping. Grouping never reallocates money.
 
-Admins can refresh the six-country recommendation from current-cohort awardee data and choose six different African country destinations. Changing destinations closes retired country groups to new contributions while preserving membership, contribution and delivery history.
+People anywhere in the world can register as Project100 guests. A guest account grants access to Project100 only. Guests choose an open community independently of their country of residence. Beneficiaries can be referred from any country through the private Project100 review queue. A referral records the beneficiary’s details and consent without creating a membership account.
+
+Admins can open any missing African country group from the Destinations page. Opening a country preserves existing groups and their membership, contribution and delivery history.
 
 ## Country evidence, 31 October 2026
 

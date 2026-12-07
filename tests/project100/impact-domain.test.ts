@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { IMPACT_COUNTRIES, RESIDENCE_COUNTRIES, RESIDENCE_OPTIONS } from "@/lib/project100/impact/countries";
 import {
   canonicalCountry,
   matchNigeriaState,
@@ -12,6 +13,27 @@ import {
 } from "@/lib/project100/impact/validation";
 
 describe("Project100 geographic grouping", () => {
+  it("offers ISO residence locations without phone-number entries in both languages", () => {
+    const names = new Intl.DisplayNames(["en"], { type: "region" });
+    const missingFromPhoneData = ["AQ", "BV", "TF", "HM", "PN", "GS", "UM"].map(code => names.of(code));
+    for (const options of Object.values(RESIDENCE_OPTIONS)) {
+      const values = options.map(option => option.value);
+      expect(values).toEqual(expect.arrayContaining(missingFromPhoneData));
+      expect(new Set(values).size).toBe(252);
+    }
+  });
+
+  it("offers all 53 African country destinations outside Nigeria", () => {
+    expect(new Set(IMPACT_COUNTRIES).size).toBe(53);
+    expect(IMPACT_COUNTRIES).not.toContain("Nigeria");
+    const residenceCountries = RESIDENCE_COUNTRIES.map(canonicalCountry);
+    expect(IMPACT_COUNTRIES.filter(country => !residenceCountries.includes(country))).toEqual([]);
+    expect(IMPACT_COUNTRIES).toEqual(expect.arrayContaining([
+      "Mozambique", "Cabo Verde", "Djibouti", "Equatorial Guinea", "Eritrea",
+      "Guinea-Bissau", "Mauritius", "São Tomé and Príncipe", "Seychelles",
+    ]));
+  });
+
   it("ranks African destinations by cohort after combining aliases and excluding Nigeria and unknown countries", () => {
     const records = [
       ...Array.from({ length: 10 }, () => ({ country: "Nigeria", year: 2026 })),
@@ -35,6 +57,9 @@ describe("Project100 geographic grouping", () => {
   it("combines imported country names without confusing Niger with Nigeria or Congo with DR Congo", () => {
     expect(canonicalCountry("BÃ©nin")).toBe("Benin");
     expect(canonicalCountry("Cameroun")).toBe("Cameroon");
+    expect(canonicalCountry("Moçambique")).toBe("Mozambique");
+    expect(canonicalCountry("MoÃ§ambique")).toBe("Mozambique");
+    expect(canonicalCountry("Côte d’Ivoire")).toBe("Côte d'Ivoire");
     expect(canonicalCountry("RDC")).toBe("Democratic Republic of the Congo");
     expect(canonicalCountry("Niger")).toBe("Niger");
     expect(canonicalCountry("Congo")).toBeNull();
