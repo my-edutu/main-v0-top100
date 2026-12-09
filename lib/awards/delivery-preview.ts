@@ -54,6 +54,9 @@ export const deliveryPreviewSchema = z.object({
 export type DeliveryPreviewInput = z.infer<typeof deliveryPreviewSchema>
 export type DeliveryPreviewQuote = {
   amountMinor: number
+  originalAmountMinor?: number
+  discountMinor?: number
+  discountPercent?: number
   currency: 'NGN'
   deliveryMode: 'home' | 'service_centre'
   destination: string | null

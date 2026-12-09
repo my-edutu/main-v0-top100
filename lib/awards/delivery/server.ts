@@ -12,6 +12,7 @@ import { quoteDomestic, serviceDetails, type DomesticDestination, type PostalDes
 import { isShipbubbleConfigured, shipbubbleCourier } from '@/lib/courier/shipbubble'
 import { parseDeliveryQuoteInput, type DeliveryQuoteInput } from './schema'
 import { DELIVERY_PURPOSE, type DeliveryOrderStatus, type DeliveryOrderView } from './types'
+import { applyDeliveryCoupon } from './coupon'
 
 // Supabase has no generated types for these service-only RPCs; keep the injectable adapter boundary local.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -19,6 +20,7 @@ export type DeliveryDB = { from(table: string): any; rpc(name: string, args: Rec
 export type DeliveryRow = {
   id: string; order_id: string; member_id: string; quote_input: DeliveryQuoteInput & { email: string }
   resolved_delivery: DomesticDestination | PostalDestination; amount_minor: number; currency: 'NGN'; expires_at: string
+  carrier_quote?: Record<string, unknown> | null
   status: DeliveryOrderStatus; reference: string; checkout_id: string | null; checkout_url: string | null
   checkout_expires_at: string | null; checkout_request: string | null; charge_id: string | null
   payment_evidence?: Record<string, unknown> | null
@@ -80,6 +82,7 @@ export function deliveryView(row: DeliveryRow): DeliveryOrderView {
   const pickup = row.resolved_delivery.provider === 'shipbubble' ? row.resolved_delivery : null
   const externalCheckout = isExternalDeliveryCheckout(row)
   const deliveryPaymentEvidence = hasDeliveryPaymentEvidence(row)
+  const discount = row.carrier_quote?.top100gig as { originalAmountMinor?: unknown; discountMinor?: unknown; percent?: unknown } | undefined
   const status: DeliveryOrderStatus = row.status === 'creating' && externalCheckout
     ? 'open'
     : ['paid', 'booking', 'dispatched'].includes(row.status) && !deliveryPaymentEvidence
@@ -87,6 +90,9 @@ export function deliveryView(row: DeliveryRow): DeliveryOrderView {
       : row.status
   return {
     id: row.id, status, amountMinor: Number(row.amount_minor), currency: row.currency, expiresAt: row.expires_at,
+    ...(discount && Number.isSafeInteger(discount.originalAmountMinor) && Number.isSafeInteger(discount.discountMinor) ? {
+      originalAmountMinor: Number(discount.originalAmountMinor), discountMinor: Number(discount.discountMinor), discountPercent: 50,
+    } : {}),
     ...(status === 'open' && externalCheckout && row.updated_at ? { paymentWindowEndsAt: new Date(Date.parse(row.updated_at) + 30 * 60_000).toISOString() } : {}),
     recipientName: input.recipientName, phone: input.phone, addressLine1: input.addressLine1, addressLine2: input.addressLine2 ?? '',
     city: input.city, state: input.state, country: input.country, postalCode: input.postalCode ?? '',
@@ -143,7 +149,13 @@ function validateResolved(delivery: DomesticDestination) {
 }
 export async function saveDeliveryQuote(member: { id: string; email?: string | null }, body: unknown, db: DeliveryDB = createAdminClient()) {
   let input: DeliveryQuoteInput
-  try { input = parseDeliveryQuoteInput(body) }
+  let couponCode = ''
+  try {
+    const data: Record<string, unknown> = body && typeof body === 'object' && !Array.isArray(body) ? body as Record<string, unknown> : {}
+    couponCode = data && typeof data === 'object' && typeof data.couponCode === 'string' ? data.couponCode : ''
+    const { couponCode: _couponCode, ...deliveryInput } = data
+    input = parseDeliveryQuoteInput(deliveryInput)
+  }
   catch (error) { throw new DeliveryError(400, error instanceof Error && !('issues' in error) ? error.message : 'Check the recipient, phone and delivery address.') }
   if (!member.email) throw new DeliveryError(409, 'Your account needs an email address before arranging delivery.')
   await requirePaidAward(member.id)
@@ -151,12 +163,25 @@ export async function saveDeliveryQuote(member: { id: string; email?: string | n
   if (current && !['quoted', 'expired'].includes(current.status)) throw new DeliveryError(409, 'Check your existing delivery payment or shipment before changing the destination.')
   const quote = await quoteDomestic({ ...input, email: member.email })
   if (!quote.ok) throw new DeliveryError(quote.code === 'configuration' ? 503 : quote.code === 'carrier_error' ? 502 : 422, quote.reason, quote.code ?? 'quote_failed')
-  const amountMinor = memberDeliveryPriceKobo(quote.shippingKobo, quote.currency)
-  if (amountMinor === null) throw new DeliveryError(502, 'GIG did not return a valid naira delivery price.')
+  const originalAmountMinor = memberDeliveryPriceKobo(quote.shippingKobo, quote.currency)
+  if (originalAmountMinor === null) throw new DeliveryError(502, 'GIG did not return a valid naira delivery price.')
+  let amountMinor = originalAmountMinor
+  let discountMinor = 0
+  if (couponCode.trim()) {
+    if (input.provider === 'shipbubble' || quote.delivery.provider === 'shipbubble')
+      throw new DeliveryError(422, 'TOP100GIG is valid for GIG delivery only.', 'coupon_unavailable')
+    try {
+      const discounted = applyDeliveryCoupon(originalAmountMinor, couponCode)
+      amountMinor = discounted.amountMinor
+      discountMinor = discounted.discountMinor
+    } catch { throw new DeliveryError(422, 'This delivery coupon is unavailable.', 'coupon_unavailable') }
+  }
   validateResolved(quote.delivery)
-  const row = await rpc(db, 'save_award_delivery_quote', { p_member: member.id, p_input: { ...input, email: member.email }, p_delivery: quote.delivery, p_amount: amountMinor, p_carrier: quote.raw })
+  const rawQuote = quote.raw && typeof quote.raw === 'object' && !Array.isArray(quote.raw) ? quote.raw as Record<string, unknown> : { raw: quote.raw }
+  const carrierQuote = discountMinor ? { ...rawQuote, top100gig: { originalAmountMinor, discountMinor, percent: 50 } } : quote.raw
+  const row = await rpc(db, 'save_award_delivery_quote', { p_member: member.id, p_input: { ...input, email: member.email }, p_delivery: quote.delivery, p_amount: amountMinor, p_carrier: carrierQuote })
   if (!row) throw new DeliveryError(503, 'Your delivery quote could not be saved. Please try again.')
-  return { delivery: deliveryView(row), quote: { amountMinor: Number(row.amount_minor), currency: 'NGN' as const, ...serviceDetails(row.resolved_delivery), deliveryMode: row.resolved_delivery.mode, destination: row.resolved_delivery.formattedAddress } }
+  return { delivery: deliveryView(row), quote: { amountMinor: Number(row.amount_minor), ...(discountMinor ? { originalAmountMinor, discountMinor, discountPercent: 50 } : {}), currency: 'NGN' as const, ...serviceDetails(row.resolved_delivery), deliveryMode: row.resolved_delivery.mode, destination: row.resolved_delivery.formattedAddress } }
 }
 function checkoutInput(row: DeliveryRow): CreateCheckoutInput {
   return {

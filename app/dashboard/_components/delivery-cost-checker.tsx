@@ -124,6 +124,7 @@ export function DeliveryCostChecker({
   const [alternate, setAlternate] = useState(initialDraft?.provider === 'shipbubble')
   const [contactName, setContactName] = useState(initialDraft?.recipientName ?? recipientName ?? '')
   const [contactPhone, setContactPhone] = useState(initialDraft?.phone ?? '')
+  const [couponCode, setCouponCode] = useState('')
   const [carrierUnavailable, setCarrierUnavailable] = useState(false)
   const [manualIwo, setManualIwo] = useState(false)
   const [error, setError] = useState('')
@@ -243,6 +244,7 @@ export function DeliveryCostChecker({
                 ...(allowAlternate && alternate ? { provider: 'shipbubble' } : {}),
                 ...(allowAlternate && preview && alternate ? { contact: { recipientName: contactName, phone: contactPhone } } : {}) }
             : { serviceCentreId: Number(serviceCentreId) }),
+          ...(quoteEndpoint === '/api/member/award/delivery' && couponCode.trim() ? { couponCode: couponCode.trim() } : {}),
           ...extraFields,
         }),
       }).catch(() => {
@@ -293,6 +295,7 @@ export function DeliveryCostChecker({
         <div className="space-y-4 rounded-2xl bg-emerald-50 p-5 text-emerald-950">
           <div>
             <p className="text-sm font-medium">{quote.sample ? 'Sample delivery estimate' : quote.international ? 'International delivery estimate' : (quote.courierName || 'GIG') + ' delivery quote'}</p>
+            {quote.originalAmountMinor ? <p className="mt-1 text-sm text-emerald-800"><span className="line-through">{money(quote.originalAmountMinor, quote.currency)}</span> · {quote.discountPercent}% off with TOP100GIG</p> : null}
             <p className="mt-1 text-4xl font-semibold tabular-nums tracking-tight">{quote.international && <span className="text-base">From </span>}{money(quote.amountMinor, quote.currency)}</p>
           </div>
           <dl className="space-y-3 text-sm">
@@ -432,6 +435,11 @@ export function DeliveryCostChecker({
             </div>}
 
             {domestic && state && (deliveryMode === 'home' || centres.length > 0) && <DeliveryPinPicker key={pinKey} home={deliveryMode === 'home'} pin={pin} onChange={changePin} />}
+            {quoteEndpoint === '/api/member/award/delivery' && <div className="space-y-2">
+              <label htmlFor="delivery-coupon-code" className="text-sm font-medium text-[#292521]">Discount code <span className="font-normal text-stone-500">(optional)</span></label>
+              <input id="delivery-coupon-code" autoComplete="off" maxLength={40} value={couponCode} onChange={event => { setCouponCode(event.target.value); setQuote(null) }} placeholder="Enter your code" className={fieldClass} />
+              <p className="text-xs leading-5 text-stone-600">TOP100GIG gives eligible GIG deliveries 50% off. The discounted total is confirmed with your quote.</p>
+            </div>}
             {deliveryMode === 'home' ? <div className="space-y-2">
               <label htmlFor="delivery-postal-code" className="text-sm font-medium text-[#292521]">Postal code <span className="font-normal text-stone-500">(optional)</span></label>
               <input id="delivery-postal-code" autoComplete="postal-code" maxLength={32} value={postalCode} onChange={(event) => setPostalCode(event.target.value)} className={fieldClass} />

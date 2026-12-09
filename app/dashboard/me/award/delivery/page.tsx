@@ -253,6 +253,7 @@ function DeliveryStatusPanel({
         <div>
           <p className="text-sm text-stone-600">{delivery.courierName || 'Delivery fee'}</p>
           {delivery.deliveryEta && <p className="text-sm">Estimated delivery · {delivery.deliveryEta}</p>}
+          {delivery.originalAmountMinor && delivery.discountMinor ? <p className="mt-1 text-sm text-emerald-800">{formatDeliveryAmount(delivery.originalAmountMinor, delivery.currency)} before TOP100GIG · 50% discount applied</p> : null}
           <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-[#171412]">{formatDeliveryAmount(delivery.amountMinor, delivery.currency)}</p>
           {status === 'open' && delivery.paymentWindowEndsAt && <p className="mt-2 text-sm text-stone-700">Payment window ends at {formatDateTime(delivery.paymentWindowEndsAt)}. If payment fails, your details unlock after the next five-minute payment check. If you were debited, contact support before retrying.</p>}
           {status === 'quoted' || status === 'expired' ? <QuoteExpiry delivery={delivery} now={now} /> : null}

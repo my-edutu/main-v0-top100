@@ -104,6 +104,26 @@ describe('separately paid delivery', () => {
     expect(db.rpc).toHaveBeenCalledWith('save_award_delivery_quote', expect.objectContaining({ p_amount: 713_550, p_carrier: raw }))
     expect(result).toMatchObject({ delivery: { amountMinor: 713_550 }, quote: { amountMinor: 713_550 } })
   })
+  it('saves a half-price GIG quote for TOP100GIG and keeps the original quote for audit', async () => {
+    const db = database(null)
+    const { email, ...input } = row.quote_input
+    const raw = { GrandTotal: 5135.50 }
+    state.quote.mockResolvedValue({ ok: true, shippingKobo: 513_550, currency: 'NGN', delivery: row.resolved_delivery, raw })
+    db.rpc.mockResolvedValueOnce({ data: { ...row, status: 'quoted', amount_minor: 356_775 }, error: null })
+
+    const result = await saveDeliveryQuote({ id: 'member-1', email }, { ...input, couponCode: 'TOP100GIG' }, db)
+
+    expect(db.rpc).toHaveBeenCalledWith('save_award_delivery_quote', expect.objectContaining({ p_amount: 356_775, p_carrier: { ...raw, top100gig: { originalAmountMinor: 713_550, discountMinor: 356_775, percent: 50 } } }))
+    expect(result).toMatchObject({ delivery: { amountMinor: 356_775 }, quote: { amountMinor: 356_775, originalAmountMinor: 713_550, discountMinor: 356_775, discountPercent: 50 } })
+  })
+  it('rejects TOP100GIG when the quote falls back to Shipbubble', async () => {
+    const db = database(null)
+    const { email, ...input } = row.quote_input
+    state.quote.mockResolvedValue({ ok: true, shippingKobo: 513_550, currency: 'NGN', delivery: { ...row.resolved_delivery, provider: 'shipbubble', courierName: 'Courier', deliveryEta: null, selection: {}, pickupDate: '2026-12-09', pickupEtaTime: null }, raw: {} })
+
+    await expect(saveDeliveryQuote({ id: 'member-1', email }, { ...input, couponCode: 'TOP100GIG' }, db)).rejects.toMatchObject({ status: 422, code: 'coupon_unavailable' })
+    expect(db.rpc).not.toHaveBeenCalled()
+  })
   it('blocks a new quote for an unconfirmed award fee', async () => {
     const db = database(null); state.payment.mockResolvedValue({ status: 'pending', confirmedPayment: null })
     const { email, ...input } = row.quote_input
