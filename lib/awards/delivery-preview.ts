@@ -1,6 +1,7 @@
 import { getCountries } from 'libphonenumber-js/min'
 import { z } from 'zod'
 import { isNigeria, nigeriaState } from './locations'
+import { deliveryPinBounds } from './delivery-pin'
 
 const names = new Intl.DisplayNames(['en'], { type: 'region' })
 const countries = getCountries().map(code => ({ code, name: names.of(code) ?? code }))
@@ -10,10 +11,22 @@ export function deliveryCountry(value: string) {
   return countries.find(country => country.code.toLowerCase() === key || country.name.toLowerCase() === key)
 }
 
+export const requestedRateSchema = z.object({
+  courierId: z.string().min(1).max(160),
+  serviceCode: z.string().min(1).max(160),
+  amountMinor: z.number().int().positive(),
+}).strict()
+export type RequestedRate = z.infer<typeof requestedRateSchema>
+export type DoorstepRate = RequestedRate & { courierName: string; deliveryEta: string | null }
+
 export const deliveryPreviewSchema = z.object({
   deliveryMode: z.enum(['home', 'service_centre']).default('home'),
   provider: z.enum(['gig', 'shipbubble']).optional(),
-  pin: z.object({ latitude: z.number().min(4).max(14), longitude: z.number().min(2.5).max(15) }).strict().optional(),
+  requestedRate: requestedRateSchema.optional(),
+  pin: z.object({
+    latitude: z.number().min(deliveryPinBounds.minLatitude).max(deliveryPinBounds.maxLatitude),
+    longitude: z.number().min(deliveryPinBounds.minLongitude).max(deliveryPinBounds.maxLongitude),
+  }).strict().optional(),
   addressLine1: z.string().trim().max(200).default(''),
   addressLine2: z.string().trim().max(200).default(''),
   city: z.string().trim().max(100).default(''),
@@ -30,6 +43,7 @@ export const deliveryPreviewSchema = z.object({
     issue('country', 'Select a valid delivery country.')
   const domestic = country?.code === 'NG'
   if ((details.provider || details.pin) && (!domestic || details.deliveryMode !== 'home')) issue('deliveryMode', 'Choose Nigerian home delivery for this option.')
+  if (details.requestedRate && details.provider !== 'shipbubble') issue('provider', 'Choose the courier that supplied this rate.')
   if (domestic && !nigeriaState(details.state)) issue('state', 'Select a valid Nigerian state or FCT.')
   if (details.deliveryMode === 'home') {
     if (details.city.length < 2) issue('city', 'Enter your city or town.')
@@ -63,5 +77,6 @@ export type DeliveryPreviewQuote = {
   international?: boolean
   courierName?: string
   deliveryEta?: string | null
+  services?: DoorstepRate[]
   sample?: boolean
 }

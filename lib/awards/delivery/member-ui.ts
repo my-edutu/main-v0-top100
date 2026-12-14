@@ -119,11 +119,12 @@ export function deliveryPaymentWarning(input: { amountMinor: number; email: stri
   const decimalAmount = `${Math.floor(input.amountMinor / 100)}.${String(input.amountMinor % 100).padStart(2, '0')}`
   const kobo = input.amountMinor.toLocaleString('en-NG')
   const email = input.email.trim() || 'the email on your Top100 account'
-  return `Before you continue, enter exactly ${decimalAmount} NGN (${amount}; ${kobo} kobo) on the Bachs payment page. Use your Top100 account email: ${email}. We confirm successful payments automatically using your account email and this exact amount. Allow up to five minutes, then refresh your delivery status. If it is still unconfirmed, contact nigeriatop100@gmail.com with your Bachs transaction reference and delivery ID ${input.deliveryId}. Do not pay again while confirmation is pending.`
+  return `Before you pay, enter exactly ${decimalAmount} NGN (naira; ${amount}; ${kobo} kobo) on the Bachs payment page. Bachs may show a different country. That is okay. Do not change the delivery price. Use your Top100 account email: ${email}. We match each payment to the price saved for this delivery. Wait up to five minutes, then refresh your delivery status. If it is still not confirmed, contact nigeriatop100@gmail.com with your Bachs transaction reference and delivery ID ${input.deliveryId}. Do not pay again while we check.`
 }
 
-export function deliveryMethodLabel(delivery: Pick<DeliveryOrderView, 'deliveryMode' | 'postalCounter'>) {
+export function deliveryMethodLabel(delivery: Pick<DeliveryOrderView, 'deliveryMode' | 'postalCounter' | 'courierName'>) {
   if (delivery.postalCounter) return delivery.deliveryMode === 'service_centre' ? 'NIPOST collection point' : 'NIPOST home delivery'
+  if (delivery.courierName === 'GUO Logistics') return delivery.deliveryMode === 'service_centre' ? 'GUO terminal collection' : 'GUO home delivery'
   return delivery.deliveryMode === 'service_centre' ? 'Service centre collection' : 'Home delivery'
 }
 

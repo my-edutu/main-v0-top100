@@ -44,6 +44,30 @@ describe('assisted quote approval', () => {
       p_member: 'member-a', p_request: id, p_revision: revision.updated_at,
     })
   })
+  it('stores a GUO request with the normalized Nigerian destination and chosen handoff', async () => {
+    const insert = vi.fn().mockReturnValue({
+      select: () => ({ single: async () => ({ data: { id }, error: null }) }),
+    })
+    mocks.db.mockReturnValue({ from: () => ({ insert }) })
+    const response = await member(request({ action: 'request', recipient: {
+      carrier: 'guo', recipientName: 'Ada Okeke', phone: '+2348012345678',
+      state: 'lagos', city: 'Ikeja', address: '12 Allen Avenue', preference: 'service_centre',
+    } }))
+    expect(response.status).toBe(200)
+    expect(insert).toHaveBeenCalledWith({ member_id: 'member-a', recipient: expect.objectContaining({
+      carrier: 'guo', country: 'Nigeria', countryCode: 'NG', state: 'Lagos', preference: 'service_centre',
+    }) })
+  })
+  it('starts GUO checkout from the member’s accepted offer instead of a submitted amount', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: 'confirmed-guo-quote', error: null })
+    mocks.db.mockReturnValue({ rpc })
+    const response = await member(request({ action: 'guo_quote', ...revision }))
+    expect(await response.json()).toEqual({ deliveryId: 'confirmed-guo-quote' })
+    expect(rpc).toHaveBeenCalledWith('prepare_counter_award_quote', {
+      p_member: 'member-a', p_request: id, p_revision: revision.updated_at, p_provider: 'guo',
+    })
+    expect((await member(request({ action: 'guo_quote', ...revision, amount_minor: 10 }))).status).toBe(400)
+  })
   it('binds the proposed route and full price to the staff member', async () => {
     const db = database({ id })
     const response = await staff(request({ action: 'offer', ...revision, route_description: 'Local dispatch to Iwo on Friday', amount_minor: 350000 }))

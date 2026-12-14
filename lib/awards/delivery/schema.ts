@@ -16,10 +16,10 @@ export const deliveryContactSchema = z.object({
 
 export function parseDeliveryQuoteInput(body: unknown) {
   const object = z.record(z.string(), z.unknown()).parse(body)
-  const { recipientName, phone, ...address } = object
+  const { recipientName, phone, expectedAmountMinor, ...address } = object
   const details = deliveryPreviewSchema.parse(address)
   if (details.countryCode !== 'NG') throw new Error('Online dispatch is available within Nigeria. Contact the team to arrange international delivery.')
-  return { ...details, ...deliveryContactSchema.parse({ recipientName, phone }) }
+  return { ...details, ...(expectedAmountMinor !== undefined ? { expectedAmountMinor: z.number().int().positive().parse(expectedAmountMinor) } : {}), ...deliveryContactSchema.parse({ recipientName, phone }) }
 }
 export type DeliveryQuoteInput = ReturnType<typeof parseDeliveryQuoteInput>
 export const deliveryCheckoutSchema = z.object({ deliveryId: z.guid() }).strict()

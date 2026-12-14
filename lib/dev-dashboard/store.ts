@@ -69,7 +69,10 @@ export type DemoInboxMessage = {
 
 export type DemoDashboardStore = {
   deliveryQuote?: import('@/lib/awards/delivery/types').DeliveryOrderView
-  deliveryAssistance?: import('@/lib/awards/delivery/assistance').Assistance
+  deliveryAssistance?: Partial<Record<
+    import('@/lib/awards/delivery/assistance').AssistanceCarrier,
+    import('@/lib/awards/delivery/assistance').Assistance
+  >>
   project100ImpactBio?: string;
   project100ProfileKey?: string;
   project100Updates?: { update: ImpactUpdate; photo: Buffer | null; membersOnly?: boolean; publicStory?: boolean }[]

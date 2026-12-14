@@ -14,6 +14,8 @@ const BASE = 'https://gig.test/api/thirdparty'
 
 const GIG_ENV_KEYS = [
   'GIG_API_BASE_URL',
+  'GIG_ITEM_WEIGHT_KG',
+  'GIG_ITEM_VALUE_NAIRA',
   'GIG_API_USERNAME',
   'GIG_API_PASSWORD',
   'GIG_RETRY_BASE_MS',
@@ -180,6 +182,8 @@ beforeEach(() => {
   resetGigStationCache()
   resetGigServiceCentreCache()
   process.env.GIG_API_BASE_URL = BASE
+  process.env.GIG_ITEM_WEIGHT_KG = '1'
+  process.env.GIG_ITEM_VALUE_NAIRA = '10000'
   process.env.GIG_API_USERNAME = 'api-user'
   process.env.GIG_API_PASSWORD = 'api-password'
   // Explicit destination override keeps these adapter unit tests focused;

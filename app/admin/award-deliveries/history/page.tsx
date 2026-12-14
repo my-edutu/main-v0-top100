@@ -12,7 +12,7 @@ import { deliveryPickupReminder, deliveryTrackingPresentation } from '@/lib/awar
 
 type AdminDelivery = AdminDeliveryOrderView
 
-function statusLabel(delivery: Pick<AdminDelivery, 'status' | 'deliveryMode' | 'trackingStatus'>) {
+function statusLabel(delivery: Pick<AdminDelivery, 'status' | 'deliveryMode' | 'trackingStatus' | 'courierName'>) {
   if (delivery.status === 'dispatched') return deliveryTrackingPresentation(delivery).label
   const status = delivery.status
   return {
@@ -79,6 +79,7 @@ export default function AdminAwardDeliveriesPage() {
   }, [load])
 
   const pickupQueue = pickups
+    .filter(delivery => delivery.courierName !== 'DHL Express')
     .map((delivery) => ({ delivery, reminder: deliveryPickupReminder(delivery) }))
     .filter(({ reminder }) => reminder.kind !== 'none')
   const overduePickup = pickupQueue.filter(({ reminder }) => reminder.kind === 'overdue').length
@@ -145,7 +146,16 @@ export default function AdminAwardDeliveriesPage() {
             {delivery.status === 'dispatched' && (delivery.trackingDescription || delivery.trackingCheckedAt) ? <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-950"><span className="font-medium">Courier update:</span> {delivery.trackingDescription || 'No description supplied.'}{delivery.trackingCheckedAt ? <span className="mt-1 block text-xs text-emerald-800">Last checked {formatDate(delivery.trackingCheckedAt)}</span> : null}</p> : null}
             {delivery.status === 'paid' && delivery.paidAt && !delivery.waybill && (delivery.postalCounter
               ? <Link href="/admin/award-deliveries" className="mt-3 inline-block underline">Record NIPOST counter receipt</Link>
+              : delivery.courierName === 'DHL Express'
+              ? <Link href="/admin/award-deliveries" className="mt-3 inline-block underline">Create DHL waybill in the paid queue</Link>
               : <button type="button" disabled={loading} className="mt-3 min-h-11 rounded-xl border px-4 font-medium" onClick={() => void book(delivery.id)}>Book {delivery.courierName || 'GIG'} pickup</button>)}
+            {delivery.courierName === 'DHL Express' && delivery.status === 'dispatched' && (
+              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                {delivery.dhlDocuments?.map(type => <a key={type} href={`/api/admin/award-deliveries?deliveryId=${delivery.id}&document=${type}`} className="underline">Download {type === 'label' ? 'DHL label' : type === 'invoice' ? 'customs invoice' : 'waybill document'}</a>)}
+                {delivery.trackingUrl && <a className="underline" href={delivery.trackingUrl} target="_blank" rel="noreferrer">Track on DHL</a>}
+                {!delivery.dhlDocuments?.length && <span>Print the label and customs invoice from MyDHL+ using the waybill.</span>}
+              </div>
+            )}
             {delivery.status === 'needs_review' ? <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-950">
               <p className="text-xs font-medium uppercase tracking-[0.12em] text-rose-800">Reconciliation details</p>
               {deliveryReviewReason(delivery) ? <p className="mt-2 break-words"><span className="font-medium">Reason:</span> {deliveryReviewReason(delivery)}</p> : null}

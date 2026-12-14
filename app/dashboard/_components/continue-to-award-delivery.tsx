@@ -5,8 +5,8 @@ import Link from 'next/link'
 import { z } from 'zod'
 
 import { useDashboardMember } from '../_providers/dashboard-member'
+import { requestedRateSchema } from '@/lib/awards/delivery-preview'
 import type { DeliveryQuoteDraft } from './delivery-cost-checker'
-import type { DeliveryPin } from './delivery-pin'
 
 const DELIVERY_DRAFT_STORAGE_PREFIX = 'afl:award-delivery-draft:'
 const DELIVERY_DRAFT_VERSION = 1
@@ -76,6 +76,7 @@ const deliveryDraftSchema = z.object({
   serviceCentreId: z.number().finite().int().positive().optional(),
   serviceCentre: serviceCentreSchema.optional(),
   provider: z.literal('shipbubble').optional(),
+  requestedRate: requestedRateSchema.optional(),
   pin: deliveryPinSchema.optional(),
   recipientName: optionalSanitisedString(150),
   phone: optionalSanitisedString(40),

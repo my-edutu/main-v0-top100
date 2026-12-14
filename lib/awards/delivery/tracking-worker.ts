@@ -3,6 +3,8 @@ import 'server-only'
 import { getCourier } from '@/lib/courier'
 import type { CourierAdapter, TrackResult } from '@/lib/courier/types'
 import { nipostApiConfigured, nipostTracking } from '@/lib/courier/nipost-api.server'
+import { trackNipost } from '@/lib/courier/nipost-merchant'
+import { trackDhl } from '@/lib/courier/dhl'
 import { shipbubbleCourier } from '@/lib/courier/shipbubble'
 import { createAdminClient } from '@/lib/supabase/server'
 import { canTransition, type AwardStatus } from '@/lib/awards/status'
@@ -80,6 +82,8 @@ function safeDescription(value: unknown) {
 
 function defaultCourierFactory(carrier?: string | null): TrackingCourier {
   if (carrier === 'nipost') return nipostTracking
+  if (carrier === 'dhl') return { name: 'DHL Express', track: trackDhl }
+  if (carrier === 'nipost_api') return { name: 'NIPOST', track: trackNipost }
   if (carrier?.trim().toLowerCase() === 'shipbubble') return shipbubbleCourier
   return getCourier()
 }
@@ -169,6 +173,7 @@ export async function readActiveRows(db: TrackingDB, maxRows = DEFAULT_MAX_ROWS)
   let deliveryQuery = db.from('award_delivery_orders')
       .select('id,status,waybill,tracking_status,tracking_description,tracking_checked_at,tracking_event_at,resolved_delivery')
       .eq('status', 'dispatched')
+      .or('resolved_delivery->>provider.is.null,resolved_delivery->>provider.not.in.(nipost,guo,gig_counter,dhl_counter)')
       .not('waybill', 'is', null)
       .or('tracking_status.is.null,tracking_status.neq.delivered')
       .order('tracking_checked_at', { ascending: true, nullsFirst: true })
@@ -212,7 +217,12 @@ export async function trackActiveAwardDeliveries(
   const deadline = Date.now() + maxDurationMs
   const { deliveries, legacy } = await withTimeout(readActiveRows(db, maxRows), maxDurationMs, 'Could not load active delivery tracking rows.')
   const jobs = [
-    ...deliveries.filter(row => row.waybill && (providerFromResolvedDelivery(row) !== 'nipost' || nipostApiConfigured())).map((row) => ({ kind: 'delivery' as const, row, waybill: row.waybill as string, carrier: providerFromResolvedDelivery(row) })),
+    ...deliveries.flatMap(row => {
+      const carrier = providerFromResolvedDelivery(row)
+      return row.waybill && carrier !== 'guo' && carrier !== 'gig_counter' && carrier !== 'dhl_counter' &&
+        (carrier !== 'nipost' || nipostApiConfigured())
+        ? [{ kind: 'delivery' as const, row, waybill: row.waybill, carrier }] : []
+    }),
     ...legacy.filter((row) => row.gig_waybill).map((row) => ({ kind: 'legacy' as const, row, waybill: row.gig_waybill as string, carrier: null })),
   ]
   const observations = new Map<string, Promise<TrackResult | Error>>()
@@ -286,7 +296,8 @@ export async function trackMemberDelivery(
   if (result.error) throw new Error(result.error.message || 'Could not load delivery tracking.')
   const row = result.data as DeliveryRow | null
   const carrier = row ? providerFromResolvedDelivery(row) : null
-  if (row?.status === 'dispatched' && row.waybill && (carrier !== 'nipost' || nipostApiConfigured())) {
+  if (row?.status === 'dispatched' && row.waybill && carrier !== 'guo' && carrier !== 'gig_counter' && carrier !== 'dhl_counter' &&
+    (carrier !== 'nipost' || nipostApiConfigured())) {
     const courier = (options.courierFactory ?? defaultCourierFactory)(carrier)
     try {
       const observation = await withTimeout(courier.track(row.waybill), options.trackTimeoutMs ?? DEFAULT_TRACK_TIMEOUT_MS, 'Tracking lookup timed out.')

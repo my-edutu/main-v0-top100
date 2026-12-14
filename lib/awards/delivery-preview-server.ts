@@ -28,7 +28,7 @@ export async function getLiveDeliveryPreview(details: DeliveryPreviewInput, cont
     const amountMinor = memberDeliveryPriceKobo(quote.shippingKobo, quote.currency)
     if (amountMinor === null) throw new Error('Unusable carrier price')
     return { ok: true, quote: {
-      amountMinor, currency: 'NGN', ...serviceDetails(quote.delivery),
+      amountMinor, currency: 'NGN', ...(quote.services ? { services: quote.services } : {}), ...serviceDetails(quote.delivery),
       deliveryMode: quote.delivery.mode, destination: quote.delivery.formattedAddress,
     } }
   } catch {

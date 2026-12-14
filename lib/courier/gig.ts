@@ -89,6 +89,7 @@ export type QuoteFailureCode =
   | 'no_match'
   | 'not_specific'
   | 'outside_nigeria'
+  | 'pin_state_mismatch'
   | 'timeout'
   | 'network'
   | 'http_error'
@@ -583,15 +584,20 @@ function quoteSchema(): 'v3' | 'legacy' {
 }
 
 function shipmentItems(): Record<string, unknown>[] {
+  const weight = Number(process.env.GIG_ITEM_WEIGHT_KG)
+  const value = Number(process.env.GIG_ITEM_VALUE_NAIRA)
+  if (!Number.isFinite(weight) || weight <= 0 || !Number.isFinite(value) || value <= 0) {
+    throw new QuoteError('configuration', 'The packed plaque details are pending. Request a GIG quote in checkout.')
+  }
   return [
     {
       SpecialPackageId: 0,
       Quantity: envNumber('GIG_ITEM_QUANTITY', 1),
-      Weight: envNumber('GIG_ITEM_WEIGHT_KG', 1),
+      Weight: weight,
       ItemName: env('GIG_ITEM_NAME', 'Award plaque'),
       Description: env('GIG_ITEM_DESCRIPTION', 'Award plaque'),
       IsVolumetric: false,
-      Value: envNumber('GIG_ITEM_VALUE_NAIRA', 0),
+      Value: value,
       ShipmentType: envNumber('GIG_SHIPMENT_TYPE', 1),
     },
   ]

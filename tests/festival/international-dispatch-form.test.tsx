@@ -8,6 +8,7 @@ const fixture = vi.hoisted(() => ({
   stateIndex: 0,
   setters: [] as ReturnType<typeof vi.fn>[],
   request: vi.fn(),
+  navigate: vi.fn(),
 }))
 vi.mock('react', async original => ({
   ...await original<typeof import('react')>(),
@@ -15,7 +16,7 @@ vi.mock('react', async original => ({
     const index = fixture.stateIndex++
     const setValue = vi.fn()
     fixture.setters[index] = setValue
-    return [index === 0 ? fixture.response : index === 1 ? false : initial, setValue]
+    return [index === 0 ? fixture.response : index === 2 ? false : initial, setValue]
   },
   useEffect: vi.fn(),
   useRef: (initial: unknown) => ({ current: initial }),
@@ -24,6 +25,7 @@ vi.mock('@/app/dashboard/_providers/dashboard-member', () => ({
   useDashboardMember: () => ({ member: { id: 'member-1', name: 'Amina Kamau', status: 'approved' } }),
 }))
 vi.mock('@/lib/festival/client', () => ({ festivalRequest: fixture.request }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: fixture.navigate }) }))
 
 import { FestivalResponseForm } from '@/app/dashboard/festival/festival-response-form'
 
@@ -35,7 +37,9 @@ const savedResponse: FestivalResponse = {
   attending: null, awardee: null, guest: null, pickup: 'dispatch', dispatch,
 }
 
-type Form = ReactElement<{ children?: unknown; onSubmit: (event: { preventDefault: () => void; currentTarget: unknown }) => Promise<void> }>
+type Form = ReactElement<{ children?: unknown; onSubmit: (event: {
+  preventDefault: () => void; currentTarget: unknown; nativeEvent: { submitter: null }
+}) => Promise<void> }>
 function findForm(node: unknown): Form | undefined {
   if (!node || typeof node !== 'object') return
   const element = node as Form
@@ -51,6 +55,7 @@ beforeEach(() => {
   fixture.stateIndex = 0
   fixture.setters = []
   fixture.request.mockReset()
+  fixture.navigate.mockReset()
 })
 
 it('collects the address and recipient contact before submitting the quote request', async () => {
@@ -61,7 +66,7 @@ it('collects the address and recipient contact before submitting the quote reque
     get(key: keyof FestivalDispatch) { return dispatch[key] }
   })
   try {
-    await findForm(form)!.props.onSubmit({ preventDefault() {}, currentTarget: {} })
+    await findForm(form)!.props.onSubmit({ preventDefault() {}, currentTarget: {}, nativeEvent: { submitter: null } })
   } finally {
     vi.unstubAllGlobals()
   }
@@ -69,6 +74,24 @@ it('collects the address and recipient contact before submitting the quote reque
     method: 'POST', body: JSON.stringify({ internationalDispatch: dispatch }),
   }))
   expect(fixture.setters[0]).toHaveBeenCalledWith(savedResponse)
+})
+
+it('opens the saved delivery price after DHL returns an online quote', async () => {
+  const form = FestivalResponseForm({ mode: 'international', initialCountry: 'Kenya', dhlOnline: true })
+  expect(renderToStaticMarkup(form)).toContain('Get DHL quote')
+  fixture.request.mockResolvedValue({ deliveryId: 'dhl-quote' })
+  vi.stubGlobal('FormData', class {
+    get(key: keyof FestivalDispatch) { return dispatch[key] }
+  })
+  try {
+    await findForm(form)!.props.onSubmit({ preventDefault() {}, currentTarget: {}, nativeEvent: { submitter: null } })
+  } finally {
+    vi.unstubAllGlobals()
+  }
+  expect(fixture.request).toHaveBeenCalledWith('/api/member/award/delivery/dhl', expect.objectContaining({
+    method: 'POST', body: JSON.stringify(dispatch),
+  }))
+  expect(fixture.navigate).toHaveBeenCalledWith('/dashboard/me/award/delivery')
 })
 
 it('shows the pending screen from the saved request on return', () => {

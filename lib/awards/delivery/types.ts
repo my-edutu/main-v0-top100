@@ -1,4 +1,5 @@
 import type { DeliveryMode } from '@/lib/courier/types'
+import type { DeliveryPin } from '../delivery-pin'
 
 export type DeliveryOrderStatus = 'quoted' | 'creating' | 'open' | 'paid' | 'booking' | 'dispatched' | 'expired' | 'needs_review'
 export type DeliveryOrderView = {
@@ -19,10 +20,13 @@ export type DeliveryOrderView = {
   state: string
   country: string
   postalCode: string
+  pin?: DeliveryPin
   deliveryMode: DeliveryMode
   courierName?: string
+  counterProvider?: 'gig_counter' | 'dhl_counter'
   postalCounter?: boolean
   postalDispatchApprovedAt?: string | null
+  receiverPaysImportCharges?: boolean
   deliveryEta?: string | null
   /** Carrier pickup window for staff handoff reminders, when the quote supplies one. */
   pickupDate?: string | null
@@ -57,5 +61,6 @@ export type AdminDeliveryOrderView = DeliveryOrderView & {
   memberId: string
   reviewReason?: string | null
   recoveryWaybill?: string | null
+  dhlDocuments?: Array<'label' | 'invoice' | 'waybillDoc'>
 }
 export const DELIVERY_PURPOSE = 'afl_award_delivery_v1' as const

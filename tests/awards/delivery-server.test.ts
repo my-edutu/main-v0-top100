@@ -1,11 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+vi.mock('server-only', () => ({}))
 const state = vi.hoisted(() => ({ shipQuote: vi.fn(), shipBook: vi.fn(), shipEnabled: vi.fn(), payment: vi.fn(), book: vi.fn(), quote: vi.fn(), provider: vi.fn(), create: vi.fn() }))
+const nipost = vi.hoisted(() => ({ enabled: vi.fn(), quote: vi.fn(), book: vi.fn() }))
+const dhl = vi.hoisted(() => ({ enabled: vi.fn(), quote: vi.fn(), book: vi.fn() }))
 vi.mock('@/lib/awards/payment-server', () => ({ getAwardPaymentView: state.payment }))
 vi.mock('@/lib/courier/shipbubble', () => ({ isShipbubbleConfigured: state.shipEnabled, shipbubbleCourier: { quote: state.shipQuote, book: state.shipBook } }))
+vi.mock('@/lib/courier/nipost-merchant', async original => ({
+  ...await original<typeof import('@/lib/courier/nipost-merchant')>(),
+  isNipostMerchantEnabled: nipost.enabled, quoteNipost: nipost.quote, bookNipost: nipost.book,
+}))
+vi.mock('@/lib/courier/dhl', async original => ({
+  ...await original<typeof import('@/lib/courier/dhl')>(),
+  dhlInternationalEnabled: dhl.enabled, quoteDhl: dhl.quote, bookDhl: dhl.book,
+}))
 vi.mock('@/lib/courier', () => ({ getCourier: () => ({ name: 'gig', quote: state.quote, book: state.book }) }))
 vi.mock('@/lib/payments/bachs/settlement', () => ({ verifyBachsAwardCheckout: state.provider }))
 vi.mock('@/lib/payments/bachs/checkout', async original => ({ ...await original<typeof import('@/lib/payments/bachs/checkout')>(), createCheckoutSession: state.create }))
-import { dispatchPaidDelivery, deliveryView, readDelivery, reconcileDeliveryRow, saveDeliveryQuote, startDeliveryCheckout, type DeliveryRow } from '@/lib/awards/delivery/server'
+import { dispatchPaidDelivery, deliveryView, readDelivery, reconcileDeliveryRow, saveDeliveryQuote, saveDhlDeliveryQuote, saveNipostDeliveryQuote, startDeliveryCheckout, type DeliveryRow } from '@/lib/awards/delivery/server'
 import { BACHS_DELIVERY_PAYMENT_LINK } from '@/lib/payments/bachs/payment-links'
 const id = '3b1ab34c-af79-42de-857c-b56e2aa1aa01'
 const row: DeliveryRow = { id, order_id: 'order-1', member_id: 'member-1', status: 'paid', amount_minor: 513550, currency: 'NGN', expires_at: '2099-01-01T00:00:00Z', reference: 'delivery-reference', checkout_id: 'chk-1', checkout_url: 'https://checkout.bachs.io/c/1', checkout_request: null, checkout_expires_at: '2099-01-01T00:00:00Z', charge_id: 'charge-1', paid_at: '2026-11-01T00:00:00Z', payment_evidence: { checkout_id: 'chk-1', reference: 'delivery-reference', purpose: 'afl_award_delivery_v1', status: 'paid', amount_minor: 513550, charge_id: 'charge-1' }, waybill: null, tracking_url: null, quote_input: { recipientName: 'Amara Okafor', phone: '+2348031234567', email: 'member@example.com', deliveryMode: 'home', countryCode: 'NG', country: 'Nigeria', provinceCode: '', addressLine1: '12 Adeola Odeku Street', addressLine2: '', city: 'Victoria Island', state: 'Lagos', postalCode: '' }, resolved_delivery: { mode: 'home', stationId: 4, latitude: 6.4281, longitude: 3.4219, formattedAddress: '12 Adeola Odeku Street, Lagos' } }
@@ -14,6 +25,54 @@ function database(current: DeliveryRow | null = row) {
   const rpc = vi.fn(async (name: string) => ({ data: name === 'claim_award_delivery_dispatch' ? { ...row, status: 'booking' } : name === 'finish_award_delivery_dispatch' ? { ...row, status: 'dispatched', waybill: 'WB-1' } : current, error: null }))
   return { from: vi.fn(() => chain), rpc, chain }
 }
+
+describe('NIPOST award checkout', () => {
+  const recipient = {
+    carrier: 'nipost' as const, preference: 'home' as const, countryCode: 'NG' as const,
+    recipientName: 'Amara Okafor', phone: '+2348031234567', address: 'A valid test address',
+    city: 'Ikeja', state: 'Lagos', postalCode: '100271',
+  }
+  const address = {
+    first_name: 'Amara', last_name: 'Okafor', phone: recipient.phone, email: 'member@example.com',
+    street: recipient.address, street_line_2: '', city: recipient.city, state: recipient.state, post_code: recipient.postalCode, country: 'NG' as const,
+  }
+  const destination = {
+    provider: 'nipost_api' as const, mode: 'home' as const, formattedAddress: recipient.address, deliveryEta: null,
+    selection: {
+      serviceCode: 'standard', postageMinor: 313550,
+      shipment: { origin: address, destination: address, weight: 1, delivery_type: 'doorstep' as const,
+        pickup_type: 'drop_off' as const, package_type: 'general' as const, currency: 'NGN' as const, channel: 'api' as const },
+    },
+  }
+
+  it('saves the carrier quote plus the existing delivery fee with the member address', async () => {
+    nipost.enabled.mockReturnValue(true)
+    nipost.quote.mockResolvedValue({ selection: destination.selection, deliveryEta: null })
+    const db = database(null)
+    db.rpc.mockResolvedValue({ data: { ...row, status: 'quoted', resolved_delivery: destination }, error: null })
+    await expect(saveNipostDeliveryQuote({ id: 'member-1', email: address.email }, recipient, db)).resolves.toEqual({ deliveryId: row.id })
+    expect(nipost.quote).toHaveBeenCalledWith(address)
+    expect(db.rpc).toHaveBeenCalledWith('save_award_delivery_quote', expect.objectContaining({
+      p_member: 'member-1', p_amount: 513550,
+      p_input: expect.objectContaining({ city: 'Ikeja', postalCode: '100271', email: address.email }),
+      p_delivery: expect.objectContaining({ provider: 'nipost_api', selection: destination.selection }),
+    }))
+  })
+
+  it('creates a shipment only after verified payment and staff confirmation', async () => {
+    nipost.enabled.mockReturnValue(true)
+    const paidRow: DeliveryRow = { ...row, resolved_delivery: destination }
+    const db = database(paidRow)
+    await expect(dispatchPaidDelivery(paidRow, db)).resolves.toEqual(paidRow)
+    expect(db.rpc).not.toHaveBeenCalled()
+    expect(nipost.book).not.toHaveBeenCalled()
+    db.rpc.mockImplementation(async name => ({ error: null, data: name === 'claim_award_delivery_dispatch' ?
+      { ...paidRow, status: 'booking' } : { ...paidRow, status: 'dispatched', waybill: 'NIPOST001' } }))
+    nipost.book.mockResolvedValue({ waybill: 'NIPOST001', trackingUrl: null, raw: { provider: 'nipost_api' } })
+    await expect(dispatchPaidDelivery(paidRow, db, true)).resolves.toMatchObject({ status: 'dispatched', waybill: 'NIPOST001' })
+    expect(nipost.book).toHaveBeenCalledExactlyOnceWith(destination.selection)
+  })
+})
 beforeEach(() => {
   vi.resetAllMocks()
   for (const [key, value] of Object.entries({ BACHS_API_BASE_URL: 'https://sandbox-api.bachs.io', BACHS_API_KEY: 'sk_sandbox_test', NEXT_PUBLIC_SITE_URL: 'https://top100afl.com', BACHS_AWARD_WEBHOOK_SECRET: 'test-secret', BACHS_ORGANIZATION_ID: 'org-1', AWARD_DELIVERY_CHECKOUT_ENABLED: 'true', BACHS_CHECKOUT_HOSTS: 'checkout.bachs.io', GIG_SENDER_NAME: 'Top100', GIG_SENDER_PHONE: '+2348031234567', GIG_SENDER_ADDRESS: 'Pickup address' })) vi.stubEnv(key, value)
@@ -22,6 +81,72 @@ beforeEach(() => {
 })
 import { afterEach } from 'vitest'
 afterEach(() => vi.unstubAllEnvs())
+describe('DHL international delivery', () => {
+  const input = {
+    recipient: 'Fixture Recipient', country: 'Canada', phone: '+16135550100',
+    address: '12 Test Street', city: 'Kingston', region: 'ON', postalCode: 'K7L 2Z3',
+  }
+  const selection = {
+    productCode: 'P', freightMinor: 17400000,
+  } as Extract<DeliveryRow['resolved_delivery'], { provider: 'dhl' }>['selection']
+  const destination = {
+    provider: 'dhl' as const, mode: 'home' as const, deliveryEta: null,
+    formattedAddress: 'Kingston, ON, Canada', selection,
+  }
+  beforeEach(() => {
+    dhl.enabled.mockReturnValue(true)
+    vi.stubEnv('BACHS_API_BASE_URL', 'https://api.bachs.io')
+    vi.stubEnv('BACHS_API_KEY', 'sk_live_test')
+  })
+
+  it('stores the requested address and carrier-confirmed fee against the member', async () => {
+    const db = database(null)
+    dhl.quote.mockResolvedValue({ selection, deliveryEta: null })
+    db.rpc.mockResolvedValue({ data: { ...row, status: 'quoted', amount_minor: 17600000, resolved_delivery: destination }, error: null })
+    await expect(saveDhlDeliveryQuote({ id: row.member_id, email: 'member@example.com' }, input, db))
+      .resolves.toMatchObject({ delivery: { amountMinor: 17600000, courierName: 'DHL Express', receiverPaysImportCharges: true } })
+    expect(dhl.quote).toHaveBeenCalledWith(expect.objectContaining({
+      postalAddress: expect.objectContaining({ countryCode: 'CA', postalCode: input.postalCode }),
+    }))
+    expect(db.rpc).toHaveBeenCalledWith('save_award_delivery_quote', expect.objectContaining({
+      p_member: row.member_id, p_amount: 17600000, p_input: expect.objectContaining({ country: 'Canada', city: input.city }),
+    }))
+  })
+
+  it('opens a fixed-price Bachs session tied to the delivery, with adaptive payment currency', async () => {
+    const quoted: DeliveryRow = { ...row, status: 'quoted', amount_minor: 17600000, resolved_delivery: destination }
+    const creating = { ...quoted, status: 'creating' as const, checkout_id: null, checkout_url: null, charge_id: null, paid_at: null, payment_evidence: null }
+    const db = database(quoted)
+    db.chain.maybeSingle.mockResolvedValueOnce({ data: quoted, error: null }).mockImplementationOnce(async () => ({
+      data: { ...creating, ...db.chain.update.mock.lastCall[0] }, error: null,
+    }))
+    db.rpc.mockImplementation(async name => ({ data: name === 'reserve_award_delivery_checkout' ? creating : {
+      ...creating, status: 'open', checkout_id: 'chk-dhl', checkout_url: 'https://checkout.bachs.io/dhl',
+    }, error: null }))
+    state.create.mockResolvedValueOnce({ status: 'open', checkoutId: 'chk-dhl', checkoutUrl: 'https://checkout.bachs.io/dhl' })
+    await expect(startDeliveryCheckout(row.member_id, row.id, db)).resolves.toEqual({
+      status: 'open', checkoutUrl: 'https://checkout.bachs.io/dhl',
+    })
+    const [{ requestBody }] = state.create.mock.calls[0]
+    expect(JSON.parse(requestBody)).toMatchObject({
+      pricing: { currency: 'NGN', amount: '176000.00' },
+      metadata: { purpose: 'afl_award_delivery_v1', payment_attempt_id: row.id },
+    })
+    expect(JSON.parse(requestBody)).not.toHaveProperty('billing_currency')
+    expect(dhl.book).not.toHaveBeenCalled()
+  })
+
+  it('leaves verified DHL deliveries for staff and disables booking without valid settings', async () => {
+    const paid = { ...row, resolved_delivery: destination }
+    const db = database(paid)
+    await expect(dispatchPaidDelivery(paid, db)).resolves.toEqual(paid)
+    dhl.enabled.mockReturnValue(false)
+    await expect(dispatchPaidDelivery(paid, db, true)).resolves.toEqual(paid)
+    expect(db.rpc).not.toHaveBeenCalled()
+    expect(dhl.book).not.toHaveBeenCalled()
+  })
+})
+
 describe('separately paid delivery', () => {
   it('shows delivery already included for a previously paid combined order', async () => {
     const db = database(null)

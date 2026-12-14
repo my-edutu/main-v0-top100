@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { nigeriaStates } from '@/lib/awards/locations'
 import { nipostEstimate } from '@/lib/courier/nipost'
 import { memberAssistanceAction } from '@/lib/awards/delivery/assistance'
+
+vi.mock('server-only', () => ({}))
+import { nipostAwardParcel } from '@/lib/courier/nipost-parcel.server'
 
 const parcel = { origin: 'Lagos', weightKg: 1 }
 const recipient = {
@@ -10,6 +13,18 @@ const recipient = {
 }
 
 describe('NIPOST award postage', () => {
+  it('withholds a postage estimate when the packed weight has not been configured', () => {
+    vi.stubEnv('GIG_SENDER_CITY', 'Lagos')
+    vi.stubEnv('GIG_ITEM_WEIGHT_KG', '')
+    vi.stubEnv('NIPOST_PARCEL_WEIGHT_KG', '')
+    try {
+      expect(nipostAwardParcel()).toBeNull()
+      vi.stubEnv('NIPOST_PARCEL_WEIGHT_KG', '2.4')
+      expect(nipostAwardParcel()).toEqual({ origin: 'Lagos', weightKg: 2.4 })
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
   it('prices all 36 Nigerian states and FCT using the Lagos row in kobo', () => {
     expect(nigeriaStates).toHaveLength(37)
     for (const state of nigeriaStates) expect(nipostEstimate(parcel, 'NG', state.name)?.postageMinor).toBeGreaterThan(0)

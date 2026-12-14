@@ -8,7 +8,7 @@ import { isImpactDestination, type ImpactView } from '@/lib/project100/impact/ty
 import { impactBioPatch, joinSchema } from '@/lib/project100/impact/validation'
 import { isProject100Language } from '@/lib/project100/locale'
 import { androidCheckoutRejection, isAndroidPlayRequest } from '@/lib/play-distribution'
-import { memberAssistanceAction } from '@/lib/awards/delivery/assistance'
+import { assistanceCarrier, assistanceRecipient, memberAssistanceAction } from '@/lib/awards/delivery/assistance'
 import { deliveryContactSchema } from '@/lib/awards/delivery/schema'
 import { deliveryPreviewSchema, type DeliveryPreviewQuote } from '@/lib/awards/delivery-preview'
 import { getLiveDeliveryPreview, getLiveDeliveryCentres } from '@/lib/awards/delivery-preview-server'
@@ -564,22 +564,58 @@ async function routeContributions(request: NextRequest, path: string[], store: D
 
 async function routeAward(request: NextRequest, path: string[], store: DemoDashboardStore) {
   if (path.length === 2 && path[1] === 'delivery-assistance') {
-    if (request.method === 'GET') return json({ request: store.deliveryAssistance ?? null })
+    const postalParcel = { origin: 'Lagos', weightKg: 1 }
+    const requests = store.deliveryAssistance ??= {}
+    if (request.method === 'GET') {
+      const entries = Object.values(requests)
+      const { searchParams } = new URL(request.url)
+      if (searchParams.get('offers') === '1') return json({ offers: entries.flatMap(entry => {
+        const carrier = entry.recipient.carrier
+        return carrier && entry.status !== 'closed' ? [{ carrier, status: entry.status, amount_minor: entry.amount_minor }] : []
+      }) })
+      const carrier = assistanceCarrier.optional().safeParse(searchParams.get('carrier') ?? undefined)
+      if (!carrier.success) return json({ message: 'Choose a delivery courier.' }, 400)
+      const current = carrier.data ? requests[carrier.data] : entries.sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0]
+      return json({ request: current ?? null, postalParcel })
+    }
     if (request.method !== 'POST') return json({ message: 'Method not allowed.' }, 405)
     const parsed = memberAssistanceAction.safeParse(await readBody(request))
     if (!parsed.success) return json({ message: 'Check the recipient and address.' }, 400)
     const action = parsed.data
-    const current = store.deliveryAssistance
+    if (action.action === 'nipost_api_quote') return json({ message: 'Online NIPOST quotes require a merchant account.' }, 503)
     if (action.action === 'request') {
-      if (!current || current.status === 'closed') store.deliveryAssistance = {
-        id: randomUUID(), recipient: action.recipient, updated_at: new Date().toISOString(), status: 'requested', amount_minor: null, route_description: null,
+      const recipient = assistanceRecipient(action.recipient, postalParcel)
+      const carrier = 'carrier' in recipient ? recipient.carrier : 'local'
+      const current = requests[carrier]
+      if (!current || current.status === 'closed') requests[carrier] = {
+        id: randomUUID(), recipient, updated_at: new Date().toISOString(), status: 'requested', amount_minor: null, route_description: null,
       }
-    } else {
-      if (!current || current.id !== action.id || current.updated_at !== action.updated_at ||
-        !(action.action === 'accept' ? current.status === 'offered' : ['requested', 'offered'].includes(current.status))) return json({ message: 'Refresh your request.' }, 409)
-      store.deliveryAssistance = { ...current, updated_at: new Date().toISOString(), status: action.action === 'accept' ? 'accepted' : 'closed' }
+      return json({ request: requests[carrier] })
     }
-    return json({ request: store.deliveryAssistance })
+    const current = Object.values(requests).find(entry => entry.id === action.id)
+    if (!current || current.updated_at !== action.updated_at) return json({ message: 'Refresh your request.' }, 409)
+    if (action.action === 'postal_quote' || action.action === 'guo_quote') {
+      const guo = action.action === 'guo_quote'
+      if (current.status !== 'accepted' || current.recipient.carrier !== (guo ? 'guo' : 'nipost') ||
+        !current.amount_minor || store.awardPayment.status !== 'paid')
+        return json({ message: 'A paid award and an accepted delivery offer are required.' }, 409)
+      if (store.deliveryQuote && !['quoted', 'expired'].includes(store.deliveryQuote.status))
+        return json({ message: 'Check the existing delivery before starting another.' }, 409)
+      const recipient = current.recipient
+      store.deliveryQuote = { id: randomUUID(), status: 'quoted', currency: 'NGN', amountMinor: current.amount_minor,
+        recipientName: recipient.recipientName, phone: recipient.phone, addressLine1: recipient.address, addressLine2: '',
+        city: recipient.city, state: recipient.state, country: recipient.country ?? 'Nigeria', postalCode: recipient.postalCode,
+        deliveryMode: recipient.preference, destination: current.route_description ?? '',
+        ...(guo ? { courierName: 'GUO Logistics' } : { postalCounter: true, courierName: 'NIPOST' }),
+        expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(), paidAt: null, waybill: null, trackingUrl: null }
+      return json({ deliveryId: store.deliveryQuote.id })
+    }
+    const accepting = action.action === 'accept'
+    if (!(accepting ? current.status === 'offered' : ['requested', 'offered'].includes(current.status)))
+      return json({ message: 'Refresh your request.' }, 409)
+    const updated = { ...current, updated_at: new Date().toISOString(), status: accepting ? 'accepted' as const : 'closed' as const }
+    requests[current.recipient.carrier ?? 'local'] = updated
+    return json({ request: updated })
   }
   if (request.method === 'GET' && path.length === 2 && ['delivery-options', 'delivery-cities'].includes(path[1])) {
     const params = new URL(request.url).searchParams

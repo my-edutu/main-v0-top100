@@ -246,6 +246,8 @@ describe('member-confirmed doorstep pin', () => {
   })
   it.each([{ country_code: 'ng', state: 'Osun' }, { country_code: 'bj', state: 'Lagos' }, {}])('rejects an unconfirmed or mismatched state', async place => {
     stubFetch(() => ({ results: [place] }))
-    expect(await geocodeNigerianAddress({ ...ADDRESS, pin })).toMatchObject({ ok: false })
+    expect(await geocodeNigerianAddress({ ...ADDRESS, pin })).toMatchObject({
+      ok: false, code: place.country_code === 'ng' ? 'pin_state_mismatch' : 'outside_nigeria',
+    })
   })
 })

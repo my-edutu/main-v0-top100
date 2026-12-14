@@ -1,4 +1,5 @@
 "use client";
+import { suggestedUsdAmounts } from "@/lib/project100/donation-amounts";
 import { useDonationDraft } from "./donation-draft-context";
 import { useProject100Locale } from "./language";
 import { useEffect, useRef, useState } from "react";
@@ -158,7 +159,7 @@ export function ContributionForm({
   const suggestions =
     currency === "NGN"
       ? ["1000", "2500", "5000", "10000"]
-      : ["10", "25", "50", "100"];
+      : suggestedUsdAmounts;
   const submitLabel = !review ? "Review contribution" : preview ? "Confirm contribution" : "Continue to payment";
   return (
     <form onSubmit={submit} className="p100-give-form" aria-busy={busy}>

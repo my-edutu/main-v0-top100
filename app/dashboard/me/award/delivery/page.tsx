@@ -85,7 +85,7 @@ function statusClasses(status: DeliveryOrderStatus, expired: boolean) {
   return 'border-stone-200 bg-stone-50 text-stone-800'
 }
 
-function trackingPresentation(delivery: Pick<DeliveryOrderView, 'status' | 'deliveryMode' | 'trackingStatus'>, expired = false) {
+function trackingPresentation(delivery: Pick<DeliveryOrderView, 'status' | 'deliveryMode' | 'trackingStatus' | 'courierName'>, expired = false) {
   if (expired && delivery.status === 'quoted') return deliveryTrackingPresentation({ status: 'expired' })
   return deliveryTrackingPresentation(delivery)
 }
@@ -162,7 +162,7 @@ function SavedDeliveryDetails({ delivery }: { delivery: DeliveryOrderView }) {
         <p className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">Delivery destination</p>
         <p className="mt-1 break-words text-sm leading-6 text-[#171412]">{destination}</p>
         <p className="mt-1 text-sm text-stone-600">{deliveryMethodLabel(delivery)}</p>
-        {delivery.postalCounter && delivery.deliveryMode === 'home' && <p className="mt-1 text-sm text-stone-600">{delivery.destination}</p>}
+        {(delivery.counterProvider || delivery.postalCounter || delivery.courierName === 'GUO Logistics') && delivery.deliveryMode === 'home' && <p className="mt-1 text-sm text-stone-600">{delivery.destination}</p>}
       </div>
     </div>
   )
@@ -255,6 +255,7 @@ function DeliveryStatusPanel({
           {delivery.deliveryEta && <p className="text-sm">Estimated delivery · {delivery.deliveryEta}</p>}
           {delivery.originalAmountMinor && delivery.discountMinor ? <p className="mt-1 text-sm text-emerald-800">{formatDeliveryAmount(delivery.originalAmountMinor, delivery.currency)} before TOP100GIG · 50% discount applied</p> : null}
           <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-[#171412]">{formatDeliveryAmount(delivery.amountMinor, delivery.currency)}</p>
+          {delivery.receiverPaysImportCharges && <p className="mt-2 text-sm text-stone-700">The recipient pays any import duties and taxes charged at the destination.</p>}
           {status === 'open' && delivery.paymentWindowEndsAt && <p className="mt-2 text-sm text-stone-700">Payment window ends at {formatDateTime(delivery.paymentWindowEndsAt)}. If payment fails, your details unlock after the next five-minute payment check. If you were debited, contact support before retrying.</p>}
           {status === 'quoted' || status === 'expired' ? <QuoteExpiry delivery={delivery} now={now} /> : null}
         </div>
@@ -276,11 +277,11 @@ function DeliveryStatusPanel({
 
       <SavedDeliveryDetails delivery={delivery} />
       <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-stone-100 pt-4">
-        {(LOCKED_STATUSES.includes(status) || status === 'quoted' || status === 'expired') ? <button type="button" onClick={onCheck} disabled={checking} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-stone-300 px-4 text-sm font-medium text-stone-800 transition hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 disabled:cursor-not-allowed disabled:opacity-60">
+        {!((delivery.counterProvider || delivery.postalCounter || delivery.courierName === 'GUO Logistics') && status === 'dispatched') && (LOCKED_STATUSES.includes(status) || status === 'quoted' || status === 'expired') ? <button type="button" onClick={onCheck} disabled={checking} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-stone-300 px-4 text-sm font-medium text-stone-800 transition hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 disabled:cursor-not-allowed disabled:opacity-60">
           {checking ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
           {checking ? 'Checking status…' : status === 'dispatched' ? 'Refresh tracking' : 'Check payment status'}
         </button> : null}
-        {canEdit && !delivery.postalCounter ? <button type="button" onClick={onEdit} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-orange-800 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600">{status === 'expired' || expired ? 'Get a new quote' : 'Edit quote'}</button> : null}
+        {canEdit && !delivery.postalCounter ? <button type="button" onClick={onEdit} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-orange-800 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600">{status === 'expired' || expired ? 'Get a new quote' : 'Change delivery option or address'}</button> : null}
         {requireFreshQuote && status === 'quoted' && !expired && onUseSavedQuote ? <button type="button" onClick={onUseSavedQuote} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-stone-700 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600">Use saved quote</button> : null}
       </div>
     </section>
@@ -316,7 +317,7 @@ export default function AwardDeliveryPage() {
     setCheckoutInAppUnavailable((body as DeliveryResponse).checkoutInAppUnavailable === true)
     const included = parseIncludedDelivery((body as DeliveryResponse).includedDelivery)
     setIncludedDelivery(included)
-    if (nextDelivery?.postalCounter || shouldDiscardDeliveryHandoff(nextDelivery, Boolean(included))) {
+    if (nextDelivery?.postalCounter || nextDelivery?.courierName === 'NIPOST' || nextDelivery?.courierName === 'GUO Logistics' || nextDelivery?.courierName === 'DHL Express' || shouldDiscardDeliveryHandoff(nextDelivery, Boolean(included))) {
       clearAwardDeliveryDraft(member.id)
       setHandoffDraft(null)
       draft = null
@@ -489,8 +490,10 @@ export default function AwardDeliveryPage() {
 
   const showIncludedDelivery = shouldShowIncludedDelivery(includedDelivery, delivery)
   const freshQuote = shouldRequireFreshDeliveryQuote(delivery, Boolean(handoffDraft), now)
-  const showForm = !showIncludedDelivery && (!delivery || Boolean(delivery && !delivery.postalCounter && canEditDelivery(delivery, now) && (freshQuote || formOpen || delivery.status === 'expired' || (delivery.status === 'quoted' && deliveryExpired))))
-  const formDraft = handoffDraft ?? (delivery ? {
+  const isDhl = delivery?.courierName === 'DHL Express' && !delivery.counterProvider && delivery.country !== 'Nigeria'
+  const internationalHref = isDhl && delivery.country ? INTERNATIONAL_DISPATCH_PATH + '?country=' + encodeURIComponent(delivery.country) : INTERNATIONAL_DISPATCH_PATH
+  const showForm = !showIncludedDelivery && (!delivery || (!delivery.postalCounter && canEditDelivery(delivery, now) && (formOpen || (!isDhl && (freshQuote || delivery.status === 'expired' || deliveryExpired)))))
+  const formDraft = handoffDraft ?? (delivery?.country === 'Nigeria' ? {
     deliveryMode: delivery.deliveryMode,
     country: delivery.country,
     countryCode: 'NG',
@@ -499,6 +502,7 @@ export default function AwardDeliveryPage() {
     city: delivery.city,
     state: delivery.state,
     postalCode: delivery.postalCode,
+    pin: delivery.pin,
     serviceCentreId: delivery.serviceCentreId,
     serviceCentre: delivery.deliveryMode === 'service_centre' && delivery.serviceCentreId ? {
       id: delivery.serviceCentreId,
@@ -528,20 +532,16 @@ export default function AwardDeliveryPage() {
 
       {showIncludedDelivery && includedDelivery ? <IncludedDeliveryPanel delivery={includedDelivery} /> : null}
 
-      {!showIncludedDelivery && (!delivery || canEditDelivery(delivery, now)) ? (
-        <Link href={INTERNATIONAL_DISPATCH_PATH} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-orange-800 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-600">
-          <Truck className="h-4 w-4" aria-hidden="true" />Shipping outside Nigeria?
-        </Link>
-      ) : null}
-
       {showForm ? <DeliveryCostChecker
         quoteEndpoint="/api/member/award/delivery"
         quoteFields={customQuoteBody}
         onQuoted={handleQuoted}
+        internationalRequestHref={internationalHref}
         nigeriaOnly
+        initialAssistanceCarrier={delivery?.courierName === 'GUO Logistics' ? 'guo' : delivery?.courierName === 'NIPOST' ? 'nipost' : undefined}
         eyebrow={delivery ? 'New delivery quote' : 'Award delivery'}
         title={delivery ? 'Refresh delivery price' : 'Get a delivery quote'}
-        description="Save your Nigerian destination and see the delivery fee. Your award fee remains paid separately."
+        description="Choose a courier and review the delivery cost before paying."
         quoteDisclaimer="This saves your destination and delivery quote. No payment is taken and delivery is not booked until you confirm the separate delivery charge."
         backHref="/dashboard/me/award/complete"
         backLabel="Back to your awards"

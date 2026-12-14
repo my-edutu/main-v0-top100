@@ -30,6 +30,14 @@ function delivery(status: 'quoted' | 'open' | 'paid' | 'booking' | 'needs_review
 }
 
 describe('separate award delivery UI rules', () => {
+  it('offers each named courier from the delivery cost checker', () => {
+    const options = renderToStaticMarkup(<DeliveryCostChecker nigeriaOnly internationalRequestHref={INTERNATIONAL_DISPATCH_PATH} />)
+    expect(options).toContain('GIG Logistics')
+    expect(options).toContain('GUO Logistics')
+    expect(options).toContain('NIPOST')
+    expect(options).toContain('DHL Express')
+    expect(options).toContain(INTERNATIONAL_DISPATCH_PATH)
+  })
   it('re-quotes a changed destination while protecting active payments and existing shipments', () => {
     expect(shouldRequireFreshDeliveryQuote(delivery('quoted'), true, now)).toBe(true)
     expect(shouldRequireFreshDeliveryQuote(delivery('expired'), true, now)).toBe(true)

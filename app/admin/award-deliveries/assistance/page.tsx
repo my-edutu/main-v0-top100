@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatNaira } from '@/lib/awards/money'
-import type { Assistance } from '@/lib/awards/delivery/assistance'
+import { assistanceNames, type Assistance } from '@/lib/awards/delivery/assistance'
 
 const endpoint = '/api/admin/delivery-assistance'
 export default function AssistedDeliveryQueue() {
@@ -57,10 +57,14 @@ export default function AssistedDeliveryQueue() {
         {row.recipient.postalPilot?.addressNote && <p className="font-medium">{row.recipient.postalPilot.addressNote}</p>}
         <p>Confirm the full address, final postage, surcharges and destination handoff before publishing.</p>
       </div>}
+      {row.recipient.carrier && row.recipient.carrier !== 'nipost' && <div className="rounded-lg bg-stone-50 p-3 text-sm">
+        <p className="font-medium">{assistanceNames[row.recipient.carrier]}</p>
+        <p>Confirm the courier’s full price and include the exact terminal or doorstep handoff in the offer.</p>
+      </div>}
       <p className="break-all text-sm">Reference {row.id}</p>
       {row.status === 'requested' ? <form onSubmit={event => offer(event, row)}><fieldset disabled={busy} className="space-y-2">
-        <label className="block">Confirmed route, handoff, delivery time and duties<Input name="route" required minLength={5} maxLength={600} /></label>
-        <label className="block">Full price in naira<Input name="naira" type="number" min="0.01" max="1000000" step="0.01" required /></label>
+        <label className="block">Confirmed courier, route and handoff details<Input name="route" required minLength={5} maxLength={600} /></label>
+        <label className="block">Full price in naira<Input name="naira" type="number" min={row.recipient.carrier === 'guo' ? 1 : 0.01} max="1000000" step="0.01" required /></label>
         {row.recipient.postalPilot && <>
           <label className="block">Confirmed town<Input name="postalCity" defaultValue={row.recipient.city} required maxLength={100} /></label>
           <label className="block">Confirmed street address<Input name="postalAddress" defaultValue={row.recipient.address} required maxLength={402} /></label>
@@ -70,10 +74,11 @@ export default function AssistedDeliveryQueue() {
           </select></label>
           <label className="flex gap-2 items-start text-sm"><input type="checkbox" name="postalConfirmed" required />I confirmed the address, actual packed weight and final counter price.</label>
         </>}
-        <Button type="submit">Approve quote and publish to dashboard</Button>
+        <Button type="submit">Send offer to member dashboard</Button>
       </fieldset></form> : <><p>{row.route_description} · {formatNaira(row.amount_minor!)}</p>
         {row.status === 'accepted' ? row.recipient.carrier === 'nipost' ? <Link className="underline" href="/admin/award-deliveries">Record the counter receipt in paid award deliveries after posting</Link>
-          : <><p>The member accepted. Confirm payment and handoff with them before closing.</p><Button disabled={busy} onClick={() => void load({ action: 'close', id: row.id, updated_at: row.updated_at })}>Close completed request</Button></> : <p>Awaiting member approval. Contact the recipient to let them know their offer is ready.</p>}
+          : row.recipient.carrier ? <Link className="underline" href="/admin/award-deliveries">Record the {row.recipient.carrier === 'guo' ? 'GUO waybill after handoff' : 'counter receipt after posting'} in paid award deliveries</Link>
+          : <><p>The member accepted. Confirm payment and handoff with them before closing.</p><Button disabled={busy} onClick={() => void load({ action: 'close', id: row.id, updated_at: row.updated_at })}>Close completed request</Button></> : <p>Offer available in the member’s checkout.</p>}
       </>}
     </article>)}
     <div className="flex gap-2"><Button disabled={busy || page === 0} onClick={() => setPage(value => value - 1)}>Previous</Button><Button disabled={busy || rows.length < 25} onClick={() => setPage(value => value + 1)}>Next</Button></div>

@@ -165,6 +165,7 @@ export function deliveryTrackingPresentation(input: {
   status: string
   deliveryMode?: DeliveryMode | null
   trackingStatus?: unknown
+  courierName?: string
 }): DeliveryTrackingPresentation {
   const lifecycle = input.status.trim().toLowerCase()
   let state = normalizeDeliveryTrackingState(input.trackingStatus)
@@ -187,6 +188,10 @@ export function deliveryTrackingPresentation(input: {
   if (lifecycle === 'dispatched') {
     if (state === 'unknown' || state === 'booked') {
       state = 'booked'
+      if (input.courierName === 'DHL Express') return {
+        state, label: 'Awaiting DHL drop-off', title: 'Your DHL waybill is ready',
+        description: 'Tracking updates begin after DHL scans the parcel at drop-off.',
+      }
     }
     return { state, ...TRACKING_COPY[state] }
   }

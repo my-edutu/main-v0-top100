@@ -15,13 +15,7 @@
 // here is imported by a client component.
 
 import { nigeriaState } from '@/lib/awards/locations'
-
-export const NIGERIA_BOUNDS = {
-  minLatitude: 4,
-  maxLatitude: 14,
-  minLongitude: 2.5,
-  maxLongitude: 15,
-} as const
+import { isWithinDeliveryPinBounds } from '@/lib/awards/delivery-pin'
 
 export type GeocodeFailureCode =
   | 'not_configured'
@@ -30,6 +24,7 @@ export type GeocodeFailureCode =
   | 'no_match'
   | 'not_specific'
   | 'outside_nigeria'
+  | 'pin_state_mismatch'
   | 'timeout'
   | 'network'
   | 'http_error'
@@ -75,6 +70,7 @@ const MEMBER_MESSAGES: Record<GeocodeFailureCode, string> = {
   not_specific:
     'We could not pinpoint that address. Add a street number, street name and area so the courier can find it.',
   outside_nigeria: 'That address resolved outside Nigeria. Check the country, state and city.',
+  pin_state_mismatch: 'This pin could not be verified in the selected state. Check the pin on the map, or remove it and use the street address.',
   timeout: 'Address verification timed out. Please try again in a moment.',
   network: 'We could not reach the address verification service. Please try again in a moment.',
   http_error: 'Address verification is temporarily unavailable. Please try again or choose a GIG service centre.',
@@ -121,14 +117,7 @@ export function isNigerianCountry(value: string): boolean {
 
 /** Nigeria's bounding box. Used for both geocoded homes and GIG service centres. */
 export function isNigerianCoordinate(latitude: number, longitude: number): boolean {
-  return (
-    Number.isFinite(latitude) &&
-    Number.isFinite(longitude) &&
-    latitude >= NIGERIA_BOUNDS.minLatitude &&
-    latitude <= NIGERIA_BOUNDS.maxLatitude &&
-    longitude >= NIGERIA_BOUNDS.minLongitude &&
-    longitude <= NIGERIA_BOUNDS.maxLongitude
-  )
+  return isWithinDeliveryPinBounds({ latitude, longitude })
 }
 
 /** Build the free-text query Geoapify receives. Always constrained to Nigeria. */
@@ -308,7 +297,7 @@ export async function geocodeNigerianAddress(input: NigerianAddress): Promise<Ge
         const place = readProperties(payload)[0]
         if (String(place?.country_code).toLowerCase() !== 'ng') return failure('outside_nigeria')
         const state = nigeriaState(String(place.state ?? '')) ?? nigeriaState(String(place.state_code ?? '').replace(/^NG-/i, ''))
-        if (!state || state.code !== nigeriaState(input.state)?.code) return failure('no_match')
+        if (!state || state.code !== nigeriaState(input.state)?.code) return failure('pin_state_mismatch')
         return { ok: true, ...input.pin, formattedAddress: query, resultType: 'confirmed_pin', confidence: null, countryCode: 'ng' }
       }
       return interpret(payload, query)

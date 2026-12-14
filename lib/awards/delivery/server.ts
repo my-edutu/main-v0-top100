@@ -8,9 +8,14 @@ import { buildCheckoutRequest, createCheckoutSession, isDefinitiveNoSessionError
 import { verifyBachsAwardCheckout } from '@/lib/payments/bachs/settlement'
 import { BACHS_DELIVERY_PAYMENT_LINK } from '@/lib/payments/bachs/payment-links'
 import type { CreateCheckoutInput } from '@/lib/payments/bachs/types'
-import { quoteDomestic, serviceDetails, type DomesticDestination, type PostalDestination } from '@/lib/awards/domestic-couriers'
+import { quoteDomestic, serviceDetails, type DomesticDestination, type CounterDestination, type NipostApiDestination, type DhlDestination } from '@/lib/awards/domestic-couriers'
 import { isShipbubbleConfigured, shipbubbleCourier } from '@/lib/courier/shipbubble'
 import { parseDeliveryQuoteInput, type DeliveryQuoteInput } from './schema'
+import { bookNipost, isNipostMerchantEnabled, NipostBookingReview, quoteNipost } from '@/lib/courier/nipost-merchant'
+import { bookDhl, dhlDomesticEnabled, quoteDomesticDhl, dhlInternationalEnabled, DhlRateChanged, quoteDhl } from '@/lib/courier/dhl'
+import { internationalDispatchCountry, internationalDispatchSchema } from '@/lib/festival/international-dispatch'
+import { parsePhoneNumberFromString } from 'libphonenumber-js/max'
+import type { NipostQuoteRecipient } from './assistance'
 import { DELIVERY_PURPOSE, type DeliveryOrderStatus, type DeliveryOrderView } from './types'
 import { applyDeliveryCoupon } from './coupon'
 
@@ -19,7 +24,7 @@ import { applyDeliveryCoupon } from './coupon'
 export type DeliveryDB = { from(table: string): any; rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: any; error: any }> }
 export type DeliveryRow = {
   id: string; order_id: string; member_id: string; quote_input: DeliveryQuoteInput & { email: string }
-  resolved_delivery: DomesticDestination | PostalDestination; amount_minor: number; currency: 'NGN'; expires_at: string
+  resolved_delivery: DomesticDestination | CounterDestination | NipostApiDestination | DhlDestination; amount_minor: number; currency: 'NGN'; expires_at: string
   carrier_quote?: Record<string, unknown> | null
   status: DeliveryOrderStatus; reference: string; checkout_id: string | null; checkout_url: string | null
   checkout_expires_at: string | null; checkout_request: string | null; charge_id: string | null
@@ -97,6 +102,7 @@ export function deliveryView(row: DeliveryRow): DeliveryOrderView {
     recipientName: input.recipientName, phone: input.phone, addressLine1: input.addressLine1, addressLine2: input.addressLine2 ?? '',
     city: input.city, state: input.state, country: input.country, postalCode: input.postalCode ?? '',
     ...(row.resolved_delivery.provider === 'nipost' ? { postalDispatchApprovedAt: row.nipost_dispatch_approved_at ?? null } : {}),
+    ...(row.resolved_delivery.mode === 'home' && input.pin ? { pin: input.pin } : {}),
     ...serviceDetails(row.resolved_delivery), pickupDate: pickup?.pickupDate ?? null, pickupEtaTime: pickup?.pickupEtaTime ?? null,
     deliveryMode: row.resolved_delivery.mode, serviceCentreId: row.resolved_delivery.serviceCentreId,
     destination: row.resolved_delivery.formattedAddress || [input.addressLine1, input.city, input.state, input.country].filter(Boolean).join(', '),
@@ -147,6 +153,9 @@ function validateResolved(delivery: DomesticDestination) {
   if (!Number.isSafeInteger(delivery.stationId) || delivery.stationId <= 0 || !isNigerianCoordinate(delivery.latitude, delivery.longitude))
     throw new DeliveryError(502, 'GIG could not verify the delivery destination. Please try again.')
 }
+function verifySelectedPrice(expected: number | undefined, actual: number) {
+  if (expected !== undefined && expected !== actual) throw new DeliveryError(409, 'The courier price changed. Compare prices again before choosing.', 'rate_changed')
+}
 export async function saveDeliveryQuote(member: { id: string; email?: string | null }, body: unknown, db: DeliveryDB = createAdminClient()) {
   let input: DeliveryQuoteInput
   let couponCode = ''
@@ -165,6 +174,7 @@ export async function saveDeliveryQuote(member: { id: string; email?: string | n
   if (!quote.ok) throw new DeliveryError(quote.code === 'configuration' ? 503 : quote.code === 'carrier_error' ? 502 : 422, quote.reason, quote.code ?? 'quote_failed')
   const originalAmountMinor = memberDeliveryPriceKobo(quote.shippingKobo, quote.currency)
   if (originalAmountMinor === null) throw new DeliveryError(502, 'GIG did not return a valid naira delivery price.')
+  verifySelectedPrice(input.expectedAmountMinor, originalAmountMinor)
   let amountMinor = originalAmountMinor
   let discountMinor = 0
   if (couponCode.trim()) {
@@ -183,14 +193,148 @@ export async function saveDeliveryQuote(member: { id: string; email?: string | n
   if (!row) throw new DeliveryError(503, 'Your delivery quote could not be saved. Please try again.')
   return { delivery: deliveryView(row), quote: { amountMinor: Number(row.amount_minor), ...(discountMinor ? { originalAmountMinor, discountMinor, discountPercent: 50 } : {}), currency: 'NGN' as const, ...serviceDetails(row.resolved_delivery), deliveryMode: row.resolved_delivery.mode, destination: row.resolved_delivery.formattedAddress } }
 }
+export function priceNipostRecipient(recipient: Pick<NipostQuoteRecipient, 'recipientName' | 'address' | 'city' | 'state' | 'postalCode' | 'phone'>, email: string) {
+  const [firstName, ...lastName] = recipient.recipientName.split(/\s+/)
+  return quoteNipost({
+    first_name: firstName, last_name: lastName.join(' '), street: recipient.address, street_line_2: '',
+    city: recipient.city, state: recipient.state, country: 'NG', post_code: recipient.postalCode,
+    phone: recipient.phone, email,
+  })
+}
+export async function saveNipostDeliveryQuote(member: { id: string; email?: string | null }, recipient: NipostQuoteRecipient, db: DeliveryDB = createAdminClient(), expectedAmountMinor?: number) {
+  if (!isNipostMerchantEnabled()) throw new DeliveryError(503, 'Online NIPOST quotes are unavailable. Request a quote from the dispatch team.')
+  if (!member.email) throw new DeliveryError(409, 'Your account needs an email address before arranging delivery.')
+  await requirePaidAward(member.id)
+  const current = await memberRow(member.id, db)
+  if (current && !['quoted', 'expired'].includes(current.status))
+    throw new DeliveryError(409, 'Check your existing delivery payment or shipment before changing the destination.')
+
+  const rate = await priceNipostRecipient(recipient, member.email).catch(() => null)
+  if (!rate) throw new DeliveryError(502, 'NIPOST could not confirm a price. Check the address or ask the dispatch team for a quote.')
+  const amountMinor = memberDeliveryPriceKobo(rate.selection.postageMinor)
+  if (!amountMinor || amountMinor > EXTERNAL_DELIVERY_MAX_MINOR) throw new DeliveryError(502, 'NIPOST returned a price outside the delivery checkout range.')
+  verifySelectedPrice(expectedAmountMinor, amountMinor)
+  const input = {
+    recipientName: recipient.recipientName, phone: recipient.phone, email: member.email,
+    addressLine1: recipient.address, addressLine2: '', city: recipient.city, state: recipient.state,
+    country: 'Nigeria', countryCode: 'NG', postalCode: recipient.postalCode, deliveryMode: 'home',
+  }
+  const destination: NipostApiDestination = {
+    provider: 'nipost_api', mode: 'home',
+    formattedAddress: [input.addressLine1, input.city, input.state, input.postalCode, input.country].join(', '),
+    ...rate,
+  }
+  const row = await rpc(db, 'save_award_delivery_quote', {
+    p_member: member.id, p_input: input, p_delivery: destination, p_amount: amountMinor,
+    p_carrier: { provider: 'nipost_api', serviceCode: rate.selection.serviceCode, postageMinor: rate.selection.postageMinor },
+  })
+  if (!row) throw new DeliveryError(503, 'Your delivery quote could not be saved. Please try again.')
+  return { deliveryId: row.id }
+}
+
 function checkoutInput(row: DeliveryRow): CreateCheckoutInput {
   return {
     orderId: row.id, attemptId: row.id, reference: row.reference, idempotencyKey: `award-delivery-${row.id}`, currency: 'NGN',
     purpose: DELIVERY_PURPOSE, deliveryAmountMinor: Number(row.amount_minor),
     customer: { email: row.quote_input.email, name: row.quote_input.recipientName, phoneNumber: row.quote_input.phone },
     successPath: '/dashboard/me/award/delivery?deliveryPayment=done', cancelPath: '/dashboard/me/award/delivery?deliveryPayment=cancelled',
-    recover: true,
+    recover: true, ...(row.resolved_delivery.provider === 'dhl' ? { adaptivePricing: true } : {}),
   }
+}
+
+export function dhlCheckoutAvailable(domestic = false) {
+  if (process.env.AWARD_DELIVERY_CHECKOUT_ENABLED !== 'true' || !(domestic ? dhlDomesticEnabled() : dhlInternationalEnabled())) return false
+  try {
+    const config = bachsConfig()
+    return Boolean(config.awardWebhookSecret && config.organizationId && config.apiBaseUrl === 'https://api.bachs.io')
+  } catch { return false }
+}
+
+function internationalAddressLines(street: string) {
+  const lines: string[] = []
+  let line = ''
+  for (const word of street.split(/\s+/)) {
+    if (word.length > 45) return []
+    const joined = line ? line + ' ' + word : word
+    if (joined.length > 45) { lines.push(line); line = word }
+    else line = joined
+  }
+  if (line) lines.push(line)
+  return lines.length <= 3 ? lines : []
+}
+
+export function priceDomesticDhl(input: DeliveryQuoteInput) {
+  const [addressLine1, addressLine2, addressLine3] = internationalAddressLines([input.addressLine1, input.addressLine2].filter(Boolean).join(', '))
+  return quoteDomesticDhl({
+    postalAddress: { countryCode: 'NG', postalCode: input.postalCode, cityName: input.city, provinceCode: input.state, addressLine1, addressLine2, addressLine3 },
+    contactInformation: { fullName: input.recipientName, companyName: input.recipientName, phone: input.phone },
+  })
+}
+
+export async function saveDomesticDhlQuote(member: { id: string; email?: string | null }, body: unknown, db: DeliveryDB = createAdminClient()) {
+  const input = parseDeliveryQuoteInput(body)
+  if (!member.email || !dhlCheckoutAvailable(true)) throw new DeliveryError(503, 'Online DHL domestic quotes are unavailable.')
+  if (input.deliveryMode !== 'home' || !input.expectedAmountMinor || input.provider || input.pin) throw new DeliveryError(400, 'Choose a DHL street-address quote.')
+  await requirePaidAward(member.id)
+  const rate = await priceDomesticDhl(input).catch(() => null)
+  if (!rate) throw new DeliveryError(422, 'DHL could not reconfirm a price for this address.')
+  const amountMinor = memberDeliveryPriceKobo(rate.selection.freightMinor)
+  if (!amountMinor || amountMinor > EXTERNAL_DELIVERY_MAX_MINOR) throw new DeliveryError(422, 'DHL returned an unavailable checkout amount.')
+  verifySelectedPrice(input.expectedAmountMinor, amountMinor)
+  const destination = [input.addressLine1, input.addressLine2, input.city, input.state, input.postalCode].filter(Boolean).join(', ')
+  const row = await rpc(db, 'save_award_delivery_quote', {
+    p_member: member.id, p_input: { ...input, email: member.email }, p_amount: amountMinor,
+    p_delivery: { provider: 'dhl', mode: 'home', formattedAddress: destination, ...rate },
+    p_carrier: { freightMinor: rate.selection.freightMinor, productCode: rate.selection.productCode },
+  })
+  if (!row) throw new DeliveryError(503, 'Your DHL quote could not be saved.')
+  return { delivery: deliveryView(row), quote: { amountMinor, currency: 'NGN', deliveryMode: 'home', courierName: 'DHL Express', destination } }
+}
+
+export async function saveDhlDeliveryQuote(member: { id: string; email?: string | null }, body: unknown, db: DeliveryDB = createAdminClient()) {
+  if (!dhlCheckoutAvailable()) throw new DeliveryError(503, 'Online DHL quotes are unavailable. Save your address for a quote from the team.')
+  if (!member.email) throw new DeliveryError(409, 'Your account needs an email address before arranging delivery.')
+  const recipient = internationalDispatchSchema.parse(body)
+  const country = internationalDispatchCountry(recipient.country)!
+  const phone = parsePhoneNumberFromString(recipient.phone, { defaultCountry: country.code, extract: false })
+  if (!phone?.isValid() || phone.ext) throw new DeliveryError(400, 'Enter a valid phone number with its country code.')
+  const [addressLine1, addressLine2, addressLine3] = internationalAddressLines(recipient.address)
+  if (!addressLine1 || recipient.city.length > 45 || recipient.region.length > 35 || recipient.postalCode.length > 12)
+    throw new DeliveryError(400, 'DHL needs a street address that fits three 45-character lines, a city up to 45 characters and a postal code up to 12 characters.')
+  await requirePaidAward(member.id)
+  const current = await memberRow(member.id, db)
+  if (current && !['quoted', 'expired'].includes(current.status))
+    throw new DeliveryError(409, 'Open your existing delivery before creating another quote.')
+
+  const rate = await quoteDhl({
+    postalAddress: {
+      countryCode: country.code, cityName: recipient.city, postalCode: recipient.postalCode,
+      ...(recipient.region.length >= 2 ? { provinceCode: recipient.region } : {}), addressLine1, addressLine2, addressLine3,
+    },
+    contactInformation: {
+      fullName: recipient.recipient, companyName: recipient.recipient, phone: phone.number,
+      ...(member.email.length <= 70 ? { email: member.email } : {}),
+    },
+  }).catch(() => null)
+  if (!rate) throw new DeliveryError(422, 'DHL could not confirm a price. Check the city, region and postal code or ask the team for a quote.')
+  const amountMinor = memberDeliveryPriceKobo(rate.selection.freightMinor)
+  if (!amountMinor) throw new DeliveryError(502, 'DHL did not return a valid naira rate.')
+  const destination: DhlDestination = {
+    provider: 'dhl', mode: 'home',
+    formattedAddress: [recipient.address, recipient.city, recipient.region, recipient.postalCode, country.name].filter(Boolean).join(', '),
+    ...rate,
+  }
+  const row = await rpc(db, 'save_award_delivery_quote', {
+    p_member: member.id, p_amount: amountMinor, p_delivery: destination,
+    p_input: {
+      recipientName: recipient.recipient, phone: phone.number, email: member.email, addressLine1: recipient.address, addressLine2: '',
+      city: recipient.city, state: recipient.region, postalCode: recipient.postalCode,
+      country: country.name, countryCode: country.code, deliveryMode: 'home',
+    },
+    p_carrier: { provider: 'dhl', freightMinor: rate.selection.freightMinor, productCode: rate.selection.productCode },
+  })
+  if (!row) throw new DeliveryError(503, 'Your DHL quote could not be saved. Please try again.')
+  return { delivery: deliveryView(row) }
 }
 function verifiedCheckoutUrl(row: DeliveryRow) {
   const url = safeUrl(row.checkout_url)
@@ -225,7 +369,9 @@ export async function startDeliveryCheckout(memberId: string, deliveryId: string
   const current = snapshot.data as DeliveryRow | null
   if (!current) throw new DeliveryError(404, 'Delivery quote not found.')
   if (current.status === 'quoted') {
-    const available = current.resolved_delivery.provider === 'nipost' || (current.resolved_delivery.provider === 'shipbubble' ? isShipbubbleConfigured()
+    const available = current.resolved_delivery.provider === 'dhl' ? dhlCheckoutAvailable(current.resolved_delivery.selection.shipment?.recipient.postalAddress.countryCode === 'NG')
+      : current.resolved_delivery.provider === 'nipost_api' ? isNipostMerchantEnabled()
+      : current.resolved_delivery.provider === 'nipost' || current.resolved_delivery.provider === 'guo' || current.resolved_delivery.provider === 'gig_counter' || current.resolved_delivery.provider === 'dhl_counter' || (current.resolved_delivery.provider === 'shipbubble' ? isShipbubbleConfigured()
       : getCourier().name === 'gig' && process.env.GIG_SENDER_NAME?.trim() && process.env.GIG_SENDER_PHONE?.trim() && process.env.GIG_SENDER_ADDRESS?.trim())
     if (!available) throw new DeliveryError(503, 'Courier pickup is temporarily unavailable. Please try again before paying.')
     if (current.resolved_delivery.provider === 'shipbubble' && current.resolved_delivery.pickupDate < new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }))
@@ -253,7 +399,7 @@ export async function startDeliveryCheckout(memberId: string, deliveryId: string
     validateExternalDeliveryAmount(row)
     return { checkoutUrl: BACHS_DELIVERY_PAYMENT_LINK, status: 'open' as const, checkoutMode: 'external_link' as const, amountMinor: Number(row.amount_minor) }
   }
-  if (!row.checkout_request && !row.checkout_id) {
+  if (row.resolved_delivery.provider !== 'dhl' && !row.checkout_request && !row.checkout_id) {
     validateExternalDeliveryAmount(row)
     row = await persistExternalDeliveryCheckout(row, db)
     if (isExternalDeliveryCheckout(row)) {
@@ -309,18 +455,20 @@ export async function dispatchPaidDelivery(row: DeliveryRow, db: DeliveryDB, sta
     const updated = result.data as DeliveryRow | null
     return updated?.status === 'needs_review' ? updated : { ...row, status: 'needs_review' }
   }
-  // Counter shipments are recorded by staff from the receipt after posting.
-  if (row.resolved_delivery.provider === 'nipost') return row
+  // Staff confirm the packed parcel before booking against a carrier account.
+  if (row.resolved_delivery.provider === 'nipost' || row.resolved_delivery.provider === 'guo' || row.resolved_delivery.provider === 'gig_counter' || row.resolved_delivery.provider === 'dhl_counter' ||
+    (row.resolved_delivery.provider === 'nipost_api' && (!staffConfirmed || !isNipostMerchantEnabled())) ||
+    (row.resolved_delivery.provider === 'dhl' && (!staffConfirmed || !(row.quote_input.countryCode === 'NG' ? dhlDomesticEnabled() : dhlInternationalEnabled())))) return row
   // Claim is durable and cannot expire into another automatic booking. Once a
   // request may have reached the carrier, only staff can resolve an uncertain outcome.
   const claimed = await rpc(db, 'claim_award_delivery_dispatch', { p_id: row.id })
   if (!claimed) return row
   if (claimed.status !== 'booking') return claimed
   const destination = claimed.resolved_delivery
-  if (destination.provider === 'nipost') return claimed
+  if (destination.provider === 'nipost' || destination.provider === 'guo' || destination.provider === 'gig_counter' || destination.provider === 'dhl_counter') return claimed
   const courier = getCourier()
   const missedPickupDate = destination.provider === 'shipbubble' && destination.pickupDate < new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })
-  if ((destination.provider !== 'shipbubble' && courier.name !== 'gig') || missedPickupDate) {
+  if ((destination.provider !== 'shipbubble' && destination.provider !== 'nipost_api' && destination.provider !== 'dhl' && courier.name !== 'gig') || missedPickupDate) {
     const reason = missedPickupDate ? 'The quoted pickup date has passed. Confirm a new pickup window with the member.' : 'GIG courier configuration is unavailable. No booking was attempted.'
     const result = await db.from('award_delivery_orders').update({ status: 'needs_review', booking_response: { reason } }).eq('id', claimed.id).eq('status', 'booking')
     databaseError(result.error)
@@ -328,19 +476,28 @@ export async function dispatchPaidDelivery(row: DeliveryRow, db: DeliveryDB, sta
   }
   let acceptedBooking: { waybill: string; trackingUrl: string | null; raw: unknown } | null = null
   try {
-    validateResolved(destination)
-    const booking = destination.provider === 'shipbubble'
-      ? await shipbubbleCourier.book({ orderId: claimed.id, selection: destination.selection })
-      : await courier.book({ ...claimed.quote_input, orderId: claimed.id, email: claimed.quote_input.email, quotedDelivery: destination, deliveryMode: claimed.resolved_delivery.mode, serviceCentreId: claimed.resolved_delivery.serviceCentreId })
+    let booking: { waybill: string; trackingUrl: string | null; raw: unknown }
+    if (destination.provider === 'dhl') {
+      booking = await bookDhl(claimed.id, destination.selection)
+    } else if (destination.provider === 'nipost_api') {
+      booking = await bookNipost(destination.selection)
+    } else {
+      validateResolved(destination)
+      booking = destination.provider === 'shipbubble'
+        ? await shipbubbleCourier.book({ orderId: claimed.id, selection: destination.selection })
+        : await courier.book({ ...claimed.quote_input, orderId: claimed.id, email: claimed.quote_input.email, quotedDelivery: destination, deliveryMode: destination.mode, serviceCentreId: destination.serviceCentreId })
+    }
     acceptedBooking = booking
     if (!booking.waybill?.trim()) throw new Error('No carrier waybill')
     const finished = await rpc(db, 'finish_award_delivery_dispatch', { p_id: claimed.id, p_waybill: booking.waybill, p_url: safeUrl(booking.trackingUrl), p_response: booking.raw })
     if (!finished) throw new Error('Could not record waybill')
     return finished
-  } catch {
+  } catch (error) {
     // No automatic retry here: an HTTP timeout can still have booked a parcel.
     const result = await db.from('award_delivery_orders').update({ status: 'needs_review', booking_response: acceptedBooking
       ? { reason: 'Carrier accepted booking but the waybill could not be finalized.', waybill: acceptedBooking.waybill, tracking_url: safeUrl(acceptedBooking.trackingUrl), carrier: acceptedBooking.raw }
+      : error instanceof DhlRateChanged ? { reason: error.message }
+      : error instanceof NipostBookingReview ? { reason: error.message, waybill: error.merchantReference }
       : { reason: 'Carrier booking outcome is uncertain. Check the selected courier before attempting any further booking.', reference: claimed.id },
     }).eq('id', claimed.id).eq('status', 'booking')
     databaseError(result.error)
