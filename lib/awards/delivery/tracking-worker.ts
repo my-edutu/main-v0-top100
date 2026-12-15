@@ -173,7 +173,7 @@ export async function readActiveRows(db: TrackingDB, maxRows = DEFAULT_MAX_ROWS)
   let deliveryQuery = db.from('award_delivery_orders')
       .select('id,status,waybill,tracking_status,tracking_description,tracking_checked_at,tracking_event_at,resolved_delivery')
       .eq('status', 'dispatched')
-      .or('resolved_delivery->>provider.is.null,resolved_delivery->>provider.not.in.(nipost,guo,gig_counter,dhl_counter)')
+      .or('resolved_delivery->>provider.is.null,resolved_delivery->>provider.not.in.(nipost,guo,gig_counter,fedex_counter,dhl_counter)')
       .not('waybill', 'is', null)
       .or('tracking_status.is.null,tracking_status.neq.delivered')
       .order('tracking_checked_at', { ascending: true, nullsFirst: true })
@@ -219,7 +219,7 @@ export async function trackActiveAwardDeliveries(
   const jobs = [
     ...deliveries.flatMap(row => {
       const carrier = providerFromResolvedDelivery(row)
-      return row.waybill && carrier !== 'guo' && carrier !== 'gig_counter' && carrier !== 'dhl_counter' &&
+      return row.waybill && carrier !== 'guo' && carrier !== 'gig_counter' && carrier !== 'fedex_counter' && carrier !== 'dhl_counter' &&
         (carrier !== 'nipost' || nipostApiConfigured())
         ? [{ kind: 'delivery' as const, row, waybill: row.waybill, carrier }] : []
     }),
@@ -296,7 +296,7 @@ export async function trackMemberDelivery(
   if (result.error) throw new Error(result.error.message || 'Could not load delivery tracking.')
   const row = result.data as DeliveryRow | null
   const carrier = row ? providerFromResolvedDelivery(row) : null
-  if (row?.status === 'dispatched' && row.waybill && carrier !== 'guo' && carrier !== 'gig_counter' && carrier !== 'dhl_counter' &&
+  if (row?.status === 'dispatched' && row.waybill && carrier !== 'guo' && carrier !== 'gig_counter' && carrier !== 'fedex_counter' && carrier !== 'dhl_counter' &&
     (carrier !== 'nipost' || nipostApiConfigured())) {
     const courier = (options.courierFactory ?? defaultCourierFactory)(carrier)
     try {

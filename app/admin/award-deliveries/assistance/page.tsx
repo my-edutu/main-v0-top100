@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatNaira } from '@/lib/awards/money'
 import { assistanceNames, type Assistance } from '@/lib/awards/delivery/assistance'
+import { INTERNATIONAL_DELIVERY_SERVICE_CHARGE_MINOR, suggestedInternationalCarrierCost, internationalDeliveryPayableAmount } from '@/lib/awards/delivery/international-rates'
 
 const endpoint = '/api/admin/delivery-assistance'
 export default function AssistedDeliveryQueue() {
@@ -13,6 +14,7 @@ export default function AssistedDeliveryQueue() {
   const [page, setPage] = useState(0)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
+  const [internationalRates, setInternationalRates] = useState<Record<string, string>>({})
   const load = useCallback(async (body?: object) => {
     setBusy(true)
     setError('')
@@ -34,10 +36,12 @@ export default function AssistedDeliveryQueue() {
   function offer(event: FormEvent<HTMLFormElement>, row: Assistance) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    void load({ action: 'offer', id: row.id, updated_at: row.updated_at, route_description: form.get('route'), ...(row.recipient.postalPilot ? {
+    const carrierMinor = Math.round(Number(form.get('naira')) * 100)
+    const isInternationalCounter = row.recipient.country && (row.recipient.carrier === 'gig_counter' || row.recipient.carrier === 'fedex_counter')
+    void load({ action: 'offer', id: row.id, updated_at: row.updated_at, route_description: form.get('route'), ...(isInternationalCounter ? { carrier_cost_minor: carrierMinor } : {}), ...(row.recipient.postalPilot ? {
       postalConfirmed: form.get('postalConfirmed') === 'on',
       postalAddress: { city: form.get('postalCity'), address: form.get('postalAddress'), postalCode: form.get('postalCode'), preference: form.get('postalPreference') },
-    } : {}), amount_minor: Math.round(Number(form.get('naira')) * 100) })
+    } : {}), amount_minor: carrierMinor })
   }
   return <section className="max-w-3xl space-y-4">
     <Link href="/admin/award-deliveries" className="underline">Back to award deliveries</Link>
@@ -64,7 +68,12 @@ export default function AssistedDeliveryQueue() {
       <p className="break-all text-sm">Reference {row.id}</p>
       {row.status === 'requested' ? <form onSubmit={event => offer(event, row)}><fieldset disabled={busy} className="space-y-2">
         <label className="block">Confirmed courier, route and handoff details<Input name="route" required minLength={5} maxLength={600} /></label>
-        <label className="block">Full price in naira<Input name="naira" type="number" min={row.recipient.carrier === 'guo' ? 1 : 0.01} max="1000000" step="0.01" required /></label>
+        {(row.recipient.carrier === 'gig_counter' || row.recipient.carrier === 'fedex_counter') && row.recipient.country ? <>
+          <label className="block">Confirmed 1 kg {assistanceNames[row.recipient.carrier]} price in naira<Input name="naira" type="number" min="0.01" max="980000" step="0.01"
+            defaultValue={((suggestedInternationalCarrierCost(row.recipient.country, row.recipient.carrier) ?? 0) / 100) || undefined}
+            onChange={event => setInternationalRates(current => ({ ...current, [row.id]: event.target.value }))} required /></label>
+          <p className="text-sm">Top100 service charge is added to the payable amount. Awardee sees: {formatNaira(internationalDeliveryPayableAmount(Math.round(Number(internationalRates[row.id] ?? (suggestedInternationalCarrierCost(row.recipient.country, row.recipient.carrier) ?? 0) / 100) * 100)))}.</p>
+        </> : <label className="block">Payable delivery amount in naira<Input name="naira" type="number" min={row.recipient.carrier === 'guo' ? 1 : 0.01} max="1000000" step="0.01" required /></label>}
         {row.recipient.postalPilot && <>
           <label className="block">Confirmed town<Input name="postalCity" defaultValue={row.recipient.city} required maxLength={100} /></label>
           <label className="block">Confirmed street address<Input name="postalAddress" defaultValue={row.recipient.address} required maxLength={402} /></label>

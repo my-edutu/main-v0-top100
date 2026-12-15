@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
     z.object({ deliveryId: z.guid(), readyForCollection: z.literal(true) }).strict(),
     z.object({ deliveryId: z.guid(), approvePostalDispatch: z.literal(true) }).strict(),
     z.object({ deliveryId: z.guid(), postalReceipt: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9-]{4,39}$/) }).strict(),
-    z.object({ deliveryId: z.guid(), provider: z.enum(['gig_counter','dhl_counter']), counterWaybill: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9-]{3,59}$/) }).strict(),
+    z.object({ deliveryId: z.guid(), provider: z.enum(['gig_counter','fedex_counter','dhl_counter']), counterWaybill: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9-]{3,59}$/) }).strict(),
     z.object({ deliveryId: z.guid(), guoWaybill: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9-]{3,59}$/) }).strict(),
   ]).safeParse(await request.json().catch(() => null))
   if (!body.success) return Response.json({ message: 'Check the delivery ID and the booking confirmation or tracking number.' }, { status: 400 })
@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
   }
   const { data, error } = await db.from('award_delivery_orders').select('*').eq('id', body.data.deliveryId).maybeSingle()
   if (error || !data) return Response.json({ message: 'Delivery could not be loaded.' }, { status: error ? 503 : 404 })
-  if (data.resolved_delivery?.provider === 'nipost' || ['guo','gig_counter','dhl_counter'].includes(data.resolved_delivery?.provider) || data.status !== 'paid' || data.waybill || !deliveryView(data).paidAt)
+  if (data.resolved_delivery?.provider === 'nipost' || ['guo','gig_counter','fedex_counter','dhl_counter'].includes(data.resolved_delivery?.provider) || data.status !== 'paid' || data.waybill || !deliveryView(data).paidAt)
     return Response.json({ message: 'Refresh the order to check booking and payment.' }, { status: 409 })
   const row = await dispatchPaidDelivery(data, db, true)
   return Response.json({ status: row.status }, { headers: { 'Cache-Control': 'private, no-store' } })

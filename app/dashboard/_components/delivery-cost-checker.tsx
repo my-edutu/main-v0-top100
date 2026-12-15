@@ -417,7 +417,7 @@ export function DeliveryCostChecker({
     </div>}
     <h3 className="font-semibold">Request or review a courier quote</h3>
     <p className="text-sm">Choose a courier and tell us where you want to receive the plaque. Confirmed offers appear here.</p>
-    <div className="grid gap-2 sm:grid-cols-2">{(['dhl_counter','nipost','guo','gig_counter'] as const).map(carrier =>
+    <div className="grid gap-2 sm:grid-cols-2">{(['gig_counter','fedex_counter','dhl_counter','nipost','guo'] as const).map(carrier =>
       <button key={carrier} disabled={loading} type="button" className={carrierOptionClass} onClick={() => setAssisted(carrier)}>
         <span>{assistanceNames[carrier]}</span><span>{offerLabel(carrier, 'Request a quote')}</span>
       </button>)}</div>
@@ -547,6 +547,10 @@ export function DeliveryCostChecker({
               <span>GUO Logistics</span><span className="text-xs font-normal text-stone-600">{offerLabel('guo', 'Request a Nigerian delivery quote')}</span>
             </button>}
             {domestic && <button type="button" className={carrierOptionClass} disabled={loading} onClick={() => setAssisted('dhl_counter')}><span>DHL Express · Nigeria</span><span>{offerLabel('dhl_counter', 'Request a quote')}</span></button>}
+            {manualInternational && <>
+              <button type="button" className={carrierOptionClass} disabled={loading} onClick={() => setAssisted('gig_counter')}><span>GIG Logistics</span><span>{offerLabel('gig_counter', 'Request a quote')}</span></button>
+              <button type="button" className={carrierOptionClass} disabled={loading} onClick={() => setAssisted('fedex_counter')}><span>FedEx</span><span>{offerLabel('fedex_counter', 'Request a quote')}</span></button>
+            </>}
             {internationalRequestHref && <Link href={manualInternational ? `${internationalRequestHref}?country=${countryCode}` : internationalRequestHref} className={carrierOptionClass}>
               <span>DHL Express</span><span className="text-xs font-normal text-stone-600">{manualInternational ? 'Enter international delivery details' : 'Check international shipping'}</span>
             </Link>}

@@ -21,7 +21,7 @@ export function GET(request: Request) {
     if (params.get('offers') === '1') {
       const { data, error } = await createAdminClient().from('award_delivery_assistance')
         .select('carrier:recipient->>carrier,preference:recipient->>preference,city:recipient->>city,state:recipient->>state,address:recipient->>address,status,amount_minor,route_description').eq('member_id', member.id)
-        .in('recipient->>carrier', ['nipost', 'guo', 'gig_counter', 'dhl_counter']).in('status', ['requested', 'offered', 'accepted'])
+        .in('recipient->>carrier', ['nipost', 'guo', 'gig_counter', 'fedex_counter', 'dhl_counter']).in('status', ['requested', 'offered', 'accepted'])
       if (error) throw new DeliveryError(503, 'Your delivery offers could not be loaded.')
       return { offers: data }
     }

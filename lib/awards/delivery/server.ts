@@ -371,7 +371,7 @@ export async function startDeliveryCheckout(memberId: string, deliveryId: string
   if (current.status === 'quoted') {
     const available = current.resolved_delivery.provider === 'dhl' ? dhlCheckoutAvailable(current.resolved_delivery.selection.shipment?.recipient.postalAddress.countryCode === 'NG')
       : current.resolved_delivery.provider === 'nipost_api' ? isNipostMerchantEnabled()
-      : current.resolved_delivery.provider === 'nipost' || current.resolved_delivery.provider === 'guo' || current.resolved_delivery.provider === 'gig_counter' || current.resolved_delivery.provider === 'dhl_counter' || (current.resolved_delivery.provider === 'shipbubble' ? isShipbubbleConfigured()
+      : current.resolved_delivery.provider === 'nipost' || current.resolved_delivery.provider === 'guo' || current.resolved_delivery.provider === 'gig_counter' || current.resolved_delivery.provider === 'fedex_counter' || current.resolved_delivery.provider === 'dhl_counter' || (current.resolved_delivery.provider === 'shipbubble' ? isShipbubbleConfigured()
       : getCourier().name === 'gig' && process.env.GIG_SENDER_NAME?.trim() && process.env.GIG_SENDER_PHONE?.trim() && process.env.GIG_SENDER_ADDRESS?.trim())
     if (!available) throw new DeliveryError(503, 'Courier pickup is temporarily unavailable. Please try again before paying.')
     if (current.resolved_delivery.provider === 'shipbubble' && current.resolved_delivery.pickupDate < new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }))
@@ -456,7 +456,7 @@ export async function dispatchPaidDelivery(row: DeliveryRow, db: DeliveryDB, sta
     return updated?.status === 'needs_review' ? updated : { ...row, status: 'needs_review' }
   }
   // Staff confirm the packed parcel before booking against a carrier account.
-  if (row.resolved_delivery.provider === 'nipost' || row.resolved_delivery.provider === 'guo' || row.resolved_delivery.provider === 'gig_counter' || row.resolved_delivery.provider === 'dhl_counter' ||
+  if (row.resolved_delivery.provider === 'nipost' || row.resolved_delivery.provider === 'guo' || row.resolved_delivery.provider === 'gig_counter' || row.resolved_delivery.provider === 'fedex_counter' || row.resolved_delivery.provider === 'dhl_counter' ||
     (row.resolved_delivery.provider === 'nipost_api' && (!staffConfirmed || !isNipostMerchantEnabled())) ||
     (row.resolved_delivery.provider === 'dhl' && (!staffConfirmed || !(row.quote_input.countryCode === 'NG' ? dhlDomesticEnabled() : dhlInternationalEnabled())))) return row
   // Claim is durable and cannot expire into another automatic booking. Once a
@@ -465,7 +465,7 @@ export async function dispatchPaidDelivery(row: DeliveryRow, db: DeliveryDB, sta
   if (!claimed) return row
   if (claimed.status !== 'booking') return claimed
   const destination = claimed.resolved_delivery
-  if (destination.provider === 'nipost' || destination.provider === 'guo' || destination.provider === 'gig_counter' || destination.provider === 'dhl_counter') return claimed
+  if (destination.provider === 'nipost' || destination.provider === 'guo' || destination.provider === 'gig_counter' || destination.provider === 'fedex_counter' || destination.provider === 'dhl_counter') return claimed
   const courier = getCourier()
   const missedPickupDate = destination.provider === 'shipbubble' && destination.pickupDate < new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })
   if ((destination.provider !== 'shipbubble' && destination.provider !== 'nipost_api' && destination.provider !== 'dhl' && courier.name !== 'gig') || missedPickupDate) {

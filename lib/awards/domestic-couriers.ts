@@ -23,7 +23,7 @@ type Quote = {
   ok: true; shippingKobo: number; currency?: string; raw: unknown; services?: DoorstepRate[]; delivery: DomesticDestination
 } | { ok: false; reason: string; raw: unknown; code?: string }
 
-type CounterDestinationFor<P extends 'nipost' | 'guo' | 'gig_counter' | 'dhl_counter'> = {
+type CounterDestinationFor<P extends 'nipost' | 'guo' | 'gig_counter' | 'fedex_counter' | 'dhl_counter'> = {
   mode: 'home' | 'service_centre'
   formattedAddress: string
   assistanceId: string
@@ -31,7 +31,7 @@ type CounterDestinationFor<P extends 'nipost' | 'guo' | 'gig_counter' | 'dhl_cou
   provider: P
 }
 
-export type CounterDestination = CounterDestinationFor<'nipost'> | CounterDestinationFor<'guo'> | CounterDestinationFor<'gig_counter'> | CounterDestinationFor<'dhl_counter'>
+export type CounterDestination = CounterDestinationFor<'nipost'> | CounterDestinationFor<'guo'> | CounterDestinationFor<'gig_counter'> | CounterDestinationFor<'fedex_counter'> | CounterDestinationFor<'dhl_counter'>
 export type PostalDestination = CounterDestinationFor<'nipost'>
 
 export type NipostApiDestination = {
@@ -56,7 +56,7 @@ export function serviceDetails(destination: DomesticDestination | CounterDestina
   if (destination.provider === 'dhl') return { courierName: 'DHL Express', deliveryEta: destination.deliveryEta, ...(destination.selection.shipment?.recipient.postalAddress.countryCode === 'NG' ? {} : { receiverPaysImportCharges: true as const }) }
   if (destination.provider === 'nipost_api') return { courierName: 'NIPOST', deliveryEta: destination.deliveryEta }
   if (destination.provider === 'nipost') return { courierName: 'NIPOST', postalCounter: true as const }
-  if (destination.provider === 'gig_counter' || destination.provider === 'dhl_counter') return { counterProvider: destination.provider, courierName: destination.provider === 'gig_counter' ? 'GIG Logistics' : 'DHL Express' }
+  if (destination.provider === 'gig_counter' || destination.provider === 'fedex_counter' || destination.provider === 'dhl_counter') return { counterProvider: destination.provider, courierName: destination.provider === 'gig_counter' ? 'GIG Logistics' : destination.provider === 'fedex_counter' ? 'FedEx' : 'DHL Express' }
   if (destination.provider === 'guo') return { courierName: 'GUO Logistics' }
   return destination.provider === 'shipbubble' ? { courierName: destination.courierName, deliveryEta: destination.deliveryEta } : {}
 }

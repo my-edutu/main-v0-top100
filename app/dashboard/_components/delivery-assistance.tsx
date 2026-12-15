@@ -24,19 +24,22 @@ export function DeliveryAssistance({ draft, recipientName, phone, onBack, carrie
 }) {
   const carrier = requestedCarrier ?? (nipostOnly ? 'nipost' : 'local')
   const nipost = carrier === 'nipost'
+  const internationalCounterCarrier = carrier === 'gig_counter' || carrier === 'fedex_counter'
   const courierName = assistanceNames[carrier]
   const [saved, setSaved] = useState<Assistance | null>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const draftCountryCode = draft.countryCode || deliveryCountry(draft.country)?.code
-  const useDraftAddress = nipost || draftCountryCode === 'NG'
-  const [country, setCountry] = useState(nipost ? draft.country || 'Nigeria' : 'Nigeria')
+  const useDraftAddress = nipost || (!internationalCounterCarrier && draftCountryCode === 'NG')
+  const [country, setCountry] = useState(nipost || internationalCounterCarrier ? draft.country || 'Nigeria' : 'Nigeria')
   const [region, setRegion] = useState(useDraftAddress ? draft.state : '')
   const [preference, setPreference] = useState(draft.deliveryMode)
   const [nipostOnline, setNipostOnline] = useState(false)
   const [parcel, setParcel] = useState<PostalParcel | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const code = deliveryCountry(country)?.code ?? ''
+  const internationalCounter = internationalCounterCarrier && code !== 'NG'
+  const effectivePreference = internationalCounter ? 'home' : preference
   const matchesDraftCountry = code === draftCountryCode
   const estimate = nipost ? nipostEstimate(parcel, code, region) : null
   const canQuoteOnline = nipost && nipostOnline && code === 'NG' && preference === 'home'
@@ -79,8 +82,23 @@ export function DeliveryAssistance({ draft, recipientName, phone, onBack, carrie
       return
     }
     void load({ action: online ? 'nipost_api_quote' : 'request', recipient: {
-      ...Object.fromEntries(fields), ...(nipost ? { carrier, countryCode: code } : carrier !== 'local' ? { carrier } : {}),
+      ...Object.fromEntries(fields), ...(nipost || internationalCounter ? { carrier, countryCode: code } : carrier !== 'local' ? { carrier } : {}),
     } })
+  }
+  async function acceptAndContinue() {
+    if (!saved || busy) return
+    setError('')
+    setBusy(true)
+    try {
+      const accept = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'accept', id: saved.id, updated_at: saved.updated_at }) })
+      const accepted = await accept.json()
+      if (!accept.ok || !accepted.request) throw new Error(accepted.message || 'Could not accept this delivery quote.')
+      const payment = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'counter_quote', carrier, id: saved.id, updated_at: accepted.request.updated_at }) })
+      const result = await payment.json()
+      if (!payment.ok || !result.deliveryId) throw new Error(result.message || 'Could not prepare payment. Refresh the delivery page and try again.')
+      window.location.assign('/dashboard/me/award/delivery')
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not prepare payment.') }
+    finally { setBusy(false) }
   }
   return <section className="max-w-xl space-y-4 py-2">
     <button type="button" className="min-h-11 text-sm underline" onClick={onBack}>Back to delivery options</button>
@@ -99,7 +117,8 @@ export function DeliveryAssistance({ draft, recipientName, phone, onBack, carrie
       <p className="break-all">Reference {saved.id}</p>
       {saved.route_description && <p>{saved.route_description}</p>}
       {saved.amount_minor !== null && <p className="text-lg font-semibold tabular-nums">Delivery cost {formatNaira(saved.amount_minor)}</p>}
-      {saved.status === 'offered' && <Button disabled={busy} onClick={() => void load({ action: 'accept', id: saved.id, updated_at: saved.updated_at })}>Accept route and price</Button>}
+      {saved.status === 'offered' && (saved.recipient.carrier === 'gig_counter' || saved.recipient.carrier === 'fedex_counter') && <Button disabled={busy} onClick={() => void acceptAndContinue()}>Proceed to payment</Button>}
+      {saved.status === 'offered' && saved.recipient.carrier !== 'gig_counter' && saved.recipient.carrier !== 'fedex_counter' && <Button disabled={busy} onClick={() => void load({ action: 'accept', id: saved.id, updated_at: saved.updated_at })}>Accept route and price</Button>}
       {saved.status === 'accepted' && saved.recipient.carrier &&
         <Button disabled={busy} onClick={() => void load({ ...(saved.recipient.carrier === 'guo' ? { action: 'guo_quote' } : nipost ? { action: 'postal_quote' } : { action: 'counter_quote', carrier }), id: saved.id, updated_at: saved.updated_at })}>Continue to confirmed delivery quote</Button>}
       {!pilotOnly && ['requested','offered'].includes(saved.status) && <Button variant="outline" disabled={busy} onClick={() => void load({ action: 'withdraw', id: saved.id, updated_at: saved.updated_at })}>Withdraw request</Button>}
@@ -107,13 +126,14 @@ export function DeliveryAssistance({ draft, recipientName, phone, onBack, carrie
     {pilotOnly && saved === null && <p>There is no NIPOST pilot request for this account.</p>}
     {!pilotOnly && saved !== undefined && (!saved || saved.status === 'closed') && <form onSubmit={submit}>
       <fieldset disabled={busy} className="space-y-3">
-        {nipost ? <>
-          <DeliveryCountry value={country} onChange={value => { setCountry(value); setRegion('') }} />
-          <p className="text-sm">{nipostOnline ? 'Enter the recipient and delivery address for a quote. Online pricing is available for doorstep delivery within Nigeria.' : 'Choose your destination for a postage estimate. Submit the address for a confirmed NIPOST offer.'}</p>
+        {(nipost || internationalCounter) ? <>
+          <DeliveryCountry value={country} onChange={value => { setCountry(value); setRegion(''); setPreference(internationalCounterCarrier && deliveryCountry(value)?.code !== 'NG' ? 'home' : draft.deliveryMode) }} />
+          <p className="text-sm">{nipost ? nipostOnline ? 'Enter the recipient and delivery address for a quote. Online pricing is available for doorstep delivery within Nigeria.' : 'Choose your destination for a postage estimate. Submit the address for a confirmed NIPOST offer.' : 'Enter your international delivery address. Top100 will confirm the carrier price and show it here before you pay.'}</p>
         </> : <p className="text-sm">{carrier !== 'local' ? 'Choose your destination and handoff. Your confirmed route and full price will appear here for review.' : 'The dispatch team will check local couriers or collection points. Review the route and full price here before agreeing.'}</p>}
         <label className="block">Recipient name<Input name="recipientName" required minLength={2} maxLength={150} defaultValue={recipientName} autoComplete="shipping name" /></label>
         <label className="block">Phone<Input name="phone" type="tel" required maxLength={40} defaultValue={phone} autoComplete="shipping tel" /></label>
-        {!nipost || code === 'NG' ? <label className="block">State or FCT<select name="state" required value={region} onChange={event => setRegion(event.target.value)} className="block min-h-11 w-full rounded-lg border px-3"><option value="">Choose your state</option>{nigeriaStates.map(state => <option key={state.code}>{state.name}</option>)}</select></label>
+        {internationalCounter ? <label className="block">State or region (optional)<Input name="state" value={region} maxLength={100} onChange={event => setRegion(event.target.value)} /></label>
+          : !nipost || code === 'NG' ? <label className="block">State or FCT<select name="state" required value={region} onChange={event => setRegion(event.target.value)} className="block min-h-11 w-full rounded-lg border px-3"><option value="">Choose your state</option>{nigeriaStates.map(state => <option key={state.code}>{state.name}</option>)}</select></label>
           : <label className="block">State or region (optional)<Input name="state" value={region} maxLength={100} onChange={event => setRegion(event.target.value)} /></label>}
         {nipost && !canQuoteOnline && (estimate ? <Postage estimate={estimate} /> : (code === 'NG' ? !!region : !!code) && <p className="text-sm">The dispatch team will request a counter price for this route.</p>)}
         <div key={code} className="space-y-3">
@@ -121,7 +141,7 @@ export function DeliveryAssistance({ draft, recipientName, phone, onBack, carrie
           <label className="block">Street address and landmark<Input name="address" required minLength={4} maxLength={402} defaultValue={matchesDraftCountry ? [draft.addressLine1, draft.addressLine2].filter(Boolean).join(', ') : ''} /></label>
           <label className="block">{canQuoteOnline ? 'Postal code for an online quote' : 'Postal code (optional)'}<Input name="postalCode" autoComplete="shipping postal-code" inputMode={code === 'NG' ? 'numeric' : undefined} maxLength={32} defaultValue={matchesDraftCountry ? draft.postalCode : ''} /></label>
         </div>
-        <label className="block">Preferred delivery<select name="preference" value={preference} onChange={event => setPreference(event.target.value === 'service_centre' ? 'service_centre' : 'home')} className="block min-h-11 w-full rounded-lg border px-3"><option value="home">Doorstep</option><option value="service_centre">Collection point</option></select></label>
+        {internationalCounter ? <input type="hidden" name="preference" value={effectivePreference} /> : <label className="block">Preferred delivery<select name="preference" value={effectivePreference} onChange={event => setPreference(event.target.value === 'service_centre' ? 'service_centre' : 'home')} className="block min-h-11 w-full rounded-lg border px-3"><option value="home">Doorstep</option><option value="service_centre">Collection point</option></select></label>}
         <div className="flex flex-wrap gap-2">
           <Button type="submit">{canQuoteOnline ? 'Get NIPOST quote' : carrier !== 'local' ? 'Request a ' + courierName + ' quote' : 'Send delivery request'}</Button>
           {canQuoteOnline && <Button type="submit" variant="outline" value="assisted">Ask the dispatch team for a quote</Button>}

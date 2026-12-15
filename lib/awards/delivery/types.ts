@@ -23,7 +23,7 @@ export type DeliveryOrderView = {
   pin?: DeliveryPin
   deliveryMode: DeliveryMode
   courierName?: string
-  counterProvider?: 'gig_counter' | 'dhl_counter'
+  counterProvider?: 'gig_counter' | 'fedex_counter' | 'dhl_counter'
   postalCounter?: boolean
   postalDispatchApprovedAt?: string | null
   receiverPaysImportCharges?: boolean

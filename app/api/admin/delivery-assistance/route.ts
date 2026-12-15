@@ -3,6 +3,7 @@ import { type NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { requireAdmin } from '@/lib/api/require-admin'
 import { assistanceFields, staffAssistanceAction } from '@/lib/awards/delivery/assistance'
+import { internationalDeliveryPayableAmount } from '@/lib/awards/delivery/international-rates'
 
 const headers = { 'Cache-Control': 'private, no-store' }
 export async function GET(request: NextRequest) {
@@ -29,8 +30,16 @@ export async function POST(request: NextRequest) {
   if (current.recipient?.postalPilot && (action.action !== 'offer' || !action.postalConfirmed || !action.postalAddress)) {
     return Response.json({ message: 'Confirm the address, full price and handoff with the NIPOST counter before publishing the offer.' }, { status: 400, headers })
   }
+  const internationalCounter = action.action === 'offer' && current.recipient?.countryCode !== 'NG' &&
+    (current.recipient?.carrier === 'gig_counter' || current.recipient?.carrier === 'fedex_counter')
+  if (internationalCounter && !action.carrier_cost_minor) {
+    return Response.json({ message: 'Enter the confirmed 1 kg courier price before offering this quote.' }, { status: 400, headers })
+  }
+  const amountMinor = action.action === 'offer' && internationalCounter
+    ? internationalDeliveryPayableAmount(action.carrier_cost_minor!)
+    : action.action === 'offer' ? action.amount_minor : undefined
   const { data, error } = await db.from('award_delivery_assistance').update({
-    ...(action.action === 'offer' ? { status: 'offered', route_description: action.route_description, amount_minor: action.amount_minor,
+    ...(action.action === 'offer' ? { status: 'offered', route_description: action.route_description, amount_minor: amountMinor,
       ...(current.recipient?.postalPilot ? { recipient: { ...current.recipient, ...action.postalAddress } } : {}) } : { status: 'closed' }),
     handled_by: auth.user.id, updated_at: new Date().toISOString(),
   }).eq('id', action.id).eq('updated_at', action.updated_at).eq('status', action.action === 'offer' ? 'requested' : 'accepted').select('id').maybeSingle()
