@@ -1,18 +1,21 @@
 export type InternationalCounterCarrier = 'gig_counter' | 'fedex_counter'
 
 const rates: Record<string, Partial<Record<InternationalCounterCarrier, number>>> = {
+  // Two Ghana FedEx locations have different quoted prices, so staff enter the
+  // matching address-specific amount instead of receiving a misleading default.
+  ghana: { gig_counter: 52350 },
   benin: { gig_counter: 118321.91, fedex_counter: 230127 },
-  'côte d’ivoire': { gig_counter: 118321.91, fedex_counter: 230127 },
-  "côte d'ivoire": { gig_counter: 118321.91, fedex_counter: 230127 },
-  cameroon: { gig_counter: 118321.91, fedex_counter: 230127 },
+  'côte d’ivoire': { gig_counter: 118321.91, fedex_counter: 280127 },
+  "côte d'ivoire": { gig_counter: 118321.91, fedex_counter: 280127 },
+  cameroon: { gig_counter: 118321.91, fedex_counter: 280127 },
   'south africa': { gig_counter: 155601.63, fedex_counter: 213467 },
   liberia: { gig_counter: 118321.91, fedex_counter: 230127 },
   qatar: { gig_counter: 166474.90, fedex_counter: 209851 },
   canada: { gig_counter: 136961.80 },
   zimbabwe: { gig_counter: 155601.63, fedex_counter: 213467 },
   uganda: { gig_counter: 155601.63, fedex_counter: 213467 },
-  'congo - kinshasa': { fedex_counter: 230127 },
-  'congo-kinshasa': { fedex_counter: 230127 },
+  'congo - kinshasa': { fedex_counter: 280127 },
+  'congo-kinshasa': { fedex_counter: 280127 },
   switzerland: { gig_counter: 152495.07, fedex_counter: 153091 },
   'united arab emirates': { fedex_counter: 201987 },
 }
