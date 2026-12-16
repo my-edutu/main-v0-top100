@@ -112,6 +112,7 @@ export function deliveryView(row: DeliveryRow): DeliveryOrderView {
     trackingCheckedAt: row.tracking_checked_at ?? null,
     trackingEventAt: row.tracking_event_at ?? null,
     paidAt: deliveryPaymentEvidence ? row.paid_at : null,
+    paymentReference: deliveryPaymentEvidence ? row.charge_id : null,
     paymentMode: externalCheckout ? 'external_link' : row.checkout_id ? 'provider' : undefined,
   }
 }
@@ -389,9 +390,10 @@ export async function startDeliveryCheckout(memberId: string, deliveryId: string
   }
   if (row.status !== 'creating') throw new DeliveryError(409, 'This delivery is already paid or being processed. Refresh this page.')
 
-  // Fresh delivery rows use the public Bachs link. It has no order/reference
-  // fields, so its marker remains creating in the ledger and is shown as open
-  // only in the member projection until support verifies a payment reference.
+  // Manually confirmed international courier offers need a Bachs session tied
+  // to this member's immutable quote. The shared public link has no order or
+  // reference fields, so it cannot safely reconcile these payments to the
+  // awardee's dashboard.
   if (isExternalDeliveryCheckout(row)) {
     if (row.updated_at && Date.now() >= Date.parse(row.updated_at) + 30 * 60_000) {
       throw new DeliveryError(409, 'The payment window has closed. Refresh for the payment check before requesting another quote.')
@@ -399,7 +401,8 @@ export async function startDeliveryCheckout(memberId: string, deliveryId: string
     validateExternalDeliveryAmount(row)
     return { checkoutUrl: BACHS_DELIVERY_PAYMENT_LINK, status: 'open' as const, checkoutMode: 'external_link' as const, amountMinor: Number(row.amount_minor) }
   }
-  if (row.resolved_delivery.provider !== 'dhl' && !row.checkout_request && !row.checkout_id) {
+  const recipientSpecificCounterCheckout = row.resolved_delivery.provider === 'gig_counter' || row.resolved_delivery.provider === 'fedex_counter'
+  if (row.resolved_delivery.provider !== 'dhl' && !recipientSpecificCounterCheckout && !row.checkout_request && !row.checkout_id) {
     validateExternalDeliveryAmount(row)
     row = await persistExternalDeliveryCheckout(row, db)
     if (isExternalDeliveryCheckout(row)) {

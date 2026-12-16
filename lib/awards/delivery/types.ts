@@ -42,6 +42,7 @@ export type DeliveryOrderView = {
   trackingCheckedAt?: string | null
   trackingEventAt?: string | null
   paidAt: string | null
+  paymentReference?: string | null
   paymentMode?: 'provider' | 'external_link'
 }
 
