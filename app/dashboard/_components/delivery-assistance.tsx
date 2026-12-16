@@ -6,12 +6,27 @@ import { Input } from '@/components/ui/input'
 import { nigeriaStates } from '@/lib/awards/locations'
 import { formatNaira } from '@/lib/awards/money'
 import { nipostEstimate, type PostalParcel, type PostalEstimate } from '@/lib/courier/nipost'
+import { isHostedCheckoutUrl } from '@/lib/payments/bachs/payment-links'
 import { deliveryCountry } from '@/lib/awards/delivery-preview'
 import { DeliveryCountry } from './delivery-country'
 import { assistanceNames, type Assistance, type AssistanceCarrier } from '@/lib/awards/delivery/assistance'
 import type { DeliveryQuoteDraft } from './delivery-cost-checker'
 
 const endpoint = '/api/member/award/delivery-assistance'
+async function openDeliveryCheckout(deliveryId: string) {
+  const response = await fetch('/api/member/award/delivery/checkout', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ deliveryId }),
+    cache: 'no-store',
+  })
+  const result = await response.json()
+  if (!response.ok) throw new Error(result.message || 'Could not open Bachs payment. Your quote is saved on the delivery dashboard.')
+  if (typeof result.checkoutUrl !== 'string' || !isHostedCheckoutUrl(result.checkoutUrl)) {
+    throw new Error('Bachs did not return a valid payment link. Your quote is saved on the delivery dashboard.')
+  }
+  window.location.assign(result.checkoutUrl)
+}
 function Postage({ estimate }: { estimate: PostalEstimate }) {
   return <div className="space-y-1 rounded-lg bg-stone-50 p-3 text-sm">
     <p className="font-semibold">{formatNaira(estimate.postageMinor)} estimated postage from Lagos to {estimate.destination}</p>
@@ -93,10 +108,32 @@ export function DeliveryAssistance({ draft, recipientName, phone, onBack, carrie
       const accept = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'accept', id: saved.id, updated_at: saved.updated_at }) })
       const accepted = await accept.json()
       if (!accept.ok || !accepted.request) throw new Error(accepted.message || 'Could not accept this delivery quote.')
+      setSaved(accepted.request)
       const payment = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'counter_quote', carrier, id: saved.id, updated_at: accepted.request.updated_at }) })
       const result = await payment.json()
       if (!payment.ok || !result.deliveryId) throw new Error(result.message || 'Could not prepare payment. Refresh the delivery page and try again.')
-      window.location.assign('/dashboard/me/award/delivery')
+      await openDeliveryCheckout(result.deliveryId)
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not prepare payment.') }
+    finally { setBusy(false) }
+  }
+  async function continueAcceptedOffer() {
+    if (!saved || busy) return
+    setError('')
+    setBusy(true)
+    try {
+      const provider = saved.recipient.carrier
+      const action = provider === 'guo' ? { action: 'guo_quote' as const }
+        : provider === 'nipost' ? { action: 'postal_quote' as const }
+        : { action: 'counter_quote' as const, carrier }
+      const payment = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...action, id: saved.id, updated_at: saved.updated_at }),
+      })
+      const result = await payment.json()
+      if (!payment.ok || !result.deliveryId) throw new Error(result.message || 'Could not prepare payment. Refresh the delivery page and try again.')
+      if (provider === 'gig_counter' || provider === 'fedex_counter') await openDeliveryCheckout(result.deliveryId)
+      else window.location.assign('/dashboard/me/award/delivery')
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not prepare payment.') }
     finally { setBusy(false) }
   }
@@ -120,7 +157,7 @@ export function DeliveryAssistance({ draft, recipientName, phone, onBack, carrie
       {saved.status === 'offered' && (saved.recipient.carrier === 'gig_counter' || saved.recipient.carrier === 'fedex_counter') && <Button disabled={busy} onClick={() => void acceptAndContinue()}>Proceed to payment</Button>}
       {saved.status === 'offered' && saved.recipient.carrier !== 'gig_counter' && saved.recipient.carrier !== 'fedex_counter' && <Button disabled={busy} onClick={() => void load({ action: 'accept', id: saved.id, updated_at: saved.updated_at })}>Accept route and price</Button>}
       {saved.status === 'accepted' && saved.recipient.carrier &&
-        <Button disabled={busy} onClick={() => void load({ ...(saved.recipient.carrier === 'guo' ? { action: 'guo_quote' } : nipost ? { action: 'postal_quote' } : { action: 'counter_quote', carrier }), id: saved.id, updated_at: saved.updated_at })}>Continue to confirmed delivery quote</Button>}
+        <Button disabled={busy} onClick={() => void continueAcceptedOffer()}>{saved.recipient.carrier === 'gig_counter' || saved.recipient.carrier === 'fedex_counter' ? 'Continue to payment' : 'Continue to confirmed delivery quote'}</Button>}
       {!pilotOnly && ['requested','offered'].includes(saved.status) && <Button variant="outline" disabled={busy} onClick={() => void load({ action: 'withdraw', id: saved.id, updated_at: saved.updated_at })}>Withdraw request</Button>}
     </div>}
     {pilotOnly && saved === null && <p>There is no NIPOST pilot request for this account.</p>}

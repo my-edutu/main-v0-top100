@@ -493,6 +493,12 @@ export default function AwardDeliveryPage() {
   const freshQuote = shouldRequireFreshDeliveryQuote(delivery, Boolean(handoffDraft), now)
   const isDhl = delivery?.courierName === 'DHL Express' && !delivery.counterProvider && delivery.country !== 'Nigeria'
   const internationalHref = isDhl && delivery.country ? INTERNATIONAL_DISPATCH_PATH + '?country=' + encodeURIComponent(delivery.country) : INTERNATIONAL_DISPATCH_PATH
+  const requestedQuoteCarrier = searchParams.get('quoteCarrier')
+  const linkedQuoteCarrier = requestedQuoteCarrier === 'gig_counter' || requestedQuoteCarrier === 'fedex_counter'
+    ? requestedQuoteCarrier
+    : undefined
+  const initialAssistanceCarrier = linkedQuoteCarrier ?? delivery?.counterProvider
+    ?? (delivery?.courierName === 'GUO Logistics' ? 'guo' : delivery?.courierName === 'NIPOST' ? 'nipost' : undefined)
   const showForm = !showIncludedDelivery && (!delivery || (!delivery.postalCounter && canEditDelivery(delivery, now) && (formOpen || (!isDhl && (freshQuote || delivery.status === 'expired' || deliveryExpired)))))
   const formDraft = handoffDraft ?? (delivery?.country === 'Nigeria' ? {
     deliveryMode: delivery.deliveryMode,
@@ -539,7 +545,7 @@ export default function AwardDeliveryPage() {
         onQuoted={handleQuoted}
         internationalRequestHref={internationalHref}
         nigeriaOnly
-        initialAssistanceCarrier={delivery?.courierName === 'GUO Logistics' ? 'guo' : delivery?.courierName === 'NIPOST' ? 'nipost' : undefined}
+        initialAssistanceCarrier={initialAssistanceCarrier}
         eyebrow={delivery ? 'New delivery quote' : 'Award delivery'}
         title={delivery ? 'Refresh delivery price' : 'Get a delivery quote'}
         description="Choose a courier and review the delivery cost before paying."
