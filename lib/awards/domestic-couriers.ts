@@ -58,6 +58,7 @@ export function serviceDetails(destination: DomesticDestination | CounterDestina
   if (destination.provider === 'nipost') return { courierName: 'NIPOST', postalCounter: true as const }
   if (destination.provider === 'gig_counter' || destination.provider === 'fedex_counter' || destination.provider === 'dhl_counter') return { counterProvider: destination.provider, courierName: destination.provider === 'gig_counter' ? 'GIG Logistics' : destination.provider === 'fedex_counter' ? 'FedEx' : 'DHL Express' }
   if (destination.provider === 'guo') return { courierName: 'GUO Logistics' }
+  if (destination.provider === 'gig' || !destination.provider) return { courierName: 'GIG Logistics' }
   return destination.provider === 'shipbubble' ? { courierName: destination.courierName, deliveryEta: destination.deliveryEta } : {}
 }
 

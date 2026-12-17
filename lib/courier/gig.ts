@@ -727,10 +727,31 @@ function trackingUrlFor(waybill: string, payload: unknown): string | null {
     env('GIG_FIELD_TRACKING_URL', 'Object.TrackingUrl,Object.trackingUrl,TrackingUrl'),
   )
   if (fromField) return fromField.value
-  // Only build a URL from a template the operator configured. Guessing a
-  // customer-facing tracking link that 404s is worse than showing none.
+  // Only build a carrier-specific deep link from a configured template.
+  // GIG's public shipment tracker is the safe fallback for an issued waybill.
   const template = env('GIG_TRACKING_URL_TEMPLATE', '')
-  return template ? template.replace('{waybill}', encodeURIComponent(waybill)) : null
+  return template ? template.replace('{waybill}', encodeURIComponent(waybill)) : 'https://giglogistics.com/track-shipment/'
+}
+
+const TRACKING_DESCRIPTIONS: Record<string, string> = {
+  mcrt: 'Shipment created by customer',
+  mapt: 'Shipment assigned for pickup',
+  crt: 'Shipment received at a GIG service centre',
+  mpik: 'Shipment picked up by GIG',
+  msvc: 'Shipment arrived at a service centre for onward processing',
+  mdse: 'Shipment departed a service centre',
+  mafd: 'Shipment arrived at its final destination',
+  mrte: 'Shipment rerouted',
+  dld: 'Shipment delayed',
+  wc: 'Shipment is with a delivery courier',
+  mahd: 'Shipment delivered',
+  okc: 'Shipment delivered',
+  shd: 'Shipment delivered',
+}
+
+function readableTrackingDescription(value: string | null): string {
+  if (!value) return 'No tracking updates yet.'
+  return TRACKING_DESCRIPTIONS[value.trim().toLowerCase()] ?? value
 }
 
 function logFailure(scope: string, result: Extract<HttpResult, { ok: false }>): void {
@@ -921,7 +942,7 @@ export const gigCourier: CourierAdapter = {
 
     return {
       status: best,
-      description: bestText ?? 'No tracking updates yet.',
+      description: readableTrackingDescription(bestText),
       raw: result.data,
       carrierStatus: bestText,
     }

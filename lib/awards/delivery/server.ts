@@ -50,8 +50,19 @@ type ExternalDeliveryCheckoutMarker = {
 export class DeliveryError extends Error {
   constructor(public status: number, message: string, public code?: string) { super(message) }
 }
+const GIG_TRACKING_PAGE = 'https://giglogistics.com/track-shipment/'
 function safeUrl(value: string | null): string | null {
   try { const url = new URL(value ?? ''); return url.protocol === 'https:' && !url.username && !url.password ? url.href : null } catch { return null }
+}
+function gigTrackingUrl(value: string | null, waybill: string | null): string | null {
+  const saved = safeUrl(value)
+  if (saved && new URL(saved).pathname !== '/') return saved
+  return waybill ? GIG_TRACKING_PAGE : saved
+}
+function deliveryTrackingUrl(row: Pick<DeliveryRow, 'waybill' | 'tracking_url' | 'resolved_delivery'>): string | null {
+  const provider = (row.resolved_delivery as { provider?: string } | null)?.provider
+  const isGig = !provider || provider === 'gig' || provider === 'gig_counter'
+  return isGig ? gigTrackingUrl(row.tracking_url, row.waybill) : safeUrl(row.tracking_url)
 }
 export function buildExternalDeliveryCheckoutRequest(): string {
   const marker: ExternalDeliveryCheckoutMarker = {
@@ -106,7 +117,7 @@ export function deliveryView(row: DeliveryRow): DeliveryOrderView {
     ...serviceDetails(row.resolved_delivery), pickupDate: pickup?.pickupDate ?? null, pickupEtaTime: pickup?.pickupEtaTime ?? null,
     deliveryMode: row.resolved_delivery.mode, serviceCentreId: row.resolved_delivery.serviceCentreId,
     destination: row.resolved_delivery.formattedAddress || [input.addressLine1, input.city, input.state, input.country].filter(Boolean).join(', '),
-    waybill: row.waybill, trackingUrl: safeUrl(row.tracking_url),
+    waybill: row.waybill, trackingUrl: deliveryTrackingUrl(row),
     trackingStatus: row.tracking_status ?? null,
     trackingDescription: row.tracking_description ?? null,
     trackingCheckedAt: row.tracking_checked_at ?? null,
@@ -134,7 +145,7 @@ export async function readDelivery(memberId: string, db: DeliveryDB = createAdmi
   databaseError(error)
   const included = order && order.status !== 'cancelled' && order.award_payment_status !== 'refunded' && order.paid_at && order.paystack_reference && ['paid', 'success', 'successful', 'succeeded', 'complete', 'completed', 'accepted'].includes(String(order.paystack_status ?? '').toLowerCase())
   return { delivery: null, includedDelivery: included ? {
-    waybill: order.gig_waybill || null, trackingUrl: safeUrl(order.gig_tracking_url),
+    waybill: order.gig_waybill || null, trackingUrl: gigTrackingUrl(order.gig_tracking_url, order.gig_waybill || null),
     ...(order.gig_tracking_status ? { trackingStatus: order.gig_tracking_status } : {}),
     ...(order.gig_last_status ? { trackingDescription: order.gig_last_status } : {}),
     ...(order.gig_tracking_checked_at ? { trackingCheckedAt: order.gig_tracking_checked_at } : {}),

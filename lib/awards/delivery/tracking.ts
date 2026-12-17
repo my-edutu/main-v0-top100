@@ -130,9 +130,9 @@ export type DeliveryTrackingPresentation = {
 
 const TRACKING_COPY: Record<DeliveryTrackingState, Omit<DeliveryTrackingPresentation, 'state'>> = {
   booked: {
-    label: 'Awaiting courier pickup',
-    title: 'Your award is awaiting courier pickup',
-    description: 'The courier booking is confirmed, but the parcel has not been collected yet. It is not ready for recipient pickup.',
+    label: 'Awaiting carrier update',
+    title: 'Waiting for a new carrier scan',
+    description: 'Top100 is showing the latest status received from the carrier. Open the carrier tracker below for newer scans, and confirm collection availability with the service centre before travelling.',
   },
   collected: {
     label: 'Collected',
