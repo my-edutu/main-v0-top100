@@ -7,6 +7,13 @@ import { talentDiscoveryEnabled } from '@/lib/talent/features'
 const FORMS_ORIGIN = 'https://forms.top100afl.com'
 const PROJECT100_INFO_URL = 'https://top100afl.com/initiatives/project100'
 
+type FormbricksSurvey = {
+  id: string
+  name: string
+  status: 'inProgress'
+  type: 'link'
+}
+
 type FormsPageProps = {
   params: Promise<{ slug?: string[] }>
 }
@@ -26,22 +33,105 @@ function project100EmbedUrl(): string | null {
   }
 }
 
+function surveySlug(name: string): string {
+  return name
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80)
+}
+
+function surveyEmbedUrl(id: string): string | null {
+  const value = (process.env.FORMBRICKS_BASE_URL || 'https://forms-engine.top100afl.com').trim()
+  try {
+    const url = new URL(value)
+    if (url.protocol !== 'https:' || url.username || url.password) return null
+    return new URL(`/s/${encodeURIComponent(id)}`, url).toString()
+  } catch {
+    return null
+  }
+}
+
+function isPublicSurvey(value: unknown): value is FormbricksSurvey {
+  if (!value || typeof value !== 'object') return false
+  const survey = value as Record<string, unknown>
+  return typeof survey.id === 'string' && survey.id.length > 0 &&
+    typeof survey.name === 'string' && survey.name.trim().length > 0 &&
+    survey.status === 'inProgress' && survey.type === 'link'
+}
+
+async function publishedSurveys(): Promise<FormbricksSurvey[]> {
+  const apiKey = process.env.FORMBRICKS_API_KEY?.trim()
+  if (!apiKey) return []
+
+  const baseUrl = (process.env.FORMBRICKS_BASE_URL || 'https://forms-engine.top100afl.com').trim()
+  let endpoint: URL
+  try {
+    endpoint = new URL('/api/v1/management/surveys', baseUrl)
+    if (endpoint.protocol !== 'https:') return []
+  } catch {
+    return []
+  }
+
+  try {
+    const response = await fetch(endpoint, {
+      headers: { 'x-api-key': apiKey, accept: 'application/json' },
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(5000),
+    })
+    if (!response.ok) return []
+
+    const payload: unknown = await response.json()
+    const rows = Array.isArray(payload)
+      ? payload
+      : payload && typeof payload === 'object' && Array.isArray((payload as { data?: unknown }).data)
+        ? (payload as { data: unknown[] }).data
+        : []
+
+    const seenSlugs = new Set<string>()
+    return rows.filter(isPublicSurvey).filter((survey) => {
+      const slug = surveySlug(survey.name)
+      if (!slug || seenSlugs.has(slug)) return false
+      seenSlugs.add(slug)
+      return true
+    })
+  } catch {
+    return []
+  }
+}
+
+function applicationCard(survey: FormbricksSurvey, href: string) {
+  return <article key={survey.id} className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
+    <p className="text-xs font-semibold uppercase tracking-wide text-orange-800">Programme application</p>
+    <h3 className="mt-3 text-xl font-semibold text-stone-950">{survey.name}</h3>
+    <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600">Applications are open. Submit your details through the secure application form.</p>
+    <Link href={href} className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-stone-950 px-4 text-sm font-medium text-white hover:bg-stone-800">Open application</Link>
+  </article>
+}
+
 export async function generateMetadata({ params }: FormsPageProps): Promise<Metadata> {
   const { slug = [] } = await params
   if (slug.length === 0) {
     return {
       title: 'Open Opportunities',
-      description: 'Explore open opportunities shared with the Top100 network.',
+      description: 'Explore open opportunities and application forms shared with the Top100 network.',
       alternates: { canonical: FORMS_ORIGIN },
     }
   }
 
-  if (slug.length === 1 && slug[0] === 'project100') {
-    return {
-      title: 'Project100 Application',
-      description: 'Apply to Project100 through Top100 Africa Future Leaders.',
-      alternates: { canonical: `${FORMS_ORIGIN}/project100` },
-      robots: { index: false, follow: false },
+  if (slug.length === 1) {
+    const surveys = await publishedSurveys()
+    const survey = surveys.find((item) => surveySlug(item.name) === slug[0])
+    if (survey || (slug[0] === 'project100' && project100EmbedUrl())) {
+      const title = survey?.name || 'Project100 Application'
+      return {
+        title,
+        description: `Apply to ${title} through Top100 Africa Future Leaders.`,
+        alternates: { canonical: `${FORMS_ORIGIN}/${slug[0]}` },
+        robots: { index: false, follow: false },
+      }
     }
   }
 
@@ -50,9 +140,18 @@ export async function generateMetadata({ params }: FormsPageProps): Promise<Meta
 
 export default async function FormsPortalPage({ params }: FormsPageProps) {
   const { slug = [] } = await params
+  const surveys = await publishedSurveys()
 
   if (slug.length === 0) {
-    const project100Url = project100EmbedUrl()
+    const legacyProject100Url = project100EmbedUrl()
+    const cards = surveys.map((survey) => ({ survey, href: `/${surveySlug(survey.name)}` }))
+    if (legacyProject100Url && !cards.some(({ href }) => href === '/project100')) {
+      cards.push({
+        survey: { id: 'project100-configured', name: 'Project100 application', status: 'inProgress', type: 'link' },
+        href: '/project100',
+      })
+    }
+
     return <main className="mx-auto max-w-7xl space-y-10 px-5 py-8 sm:px-8 sm:py-10">
       <header className="rounded-[28px] border border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 p-6 sm:p-9">
         <p className="text-xs font-semibold uppercase tracking-[.18em] text-orange-800">Top100 Africa Future Leaders</p>
@@ -65,12 +164,8 @@ export default async function FormsPortalPage({ params }: FormsPageProps) {
           <p className="text-xs font-semibold uppercase tracking-[.16em] text-orange-800">Apply now</p>
           <h2 id="published-forms-heading" className="mt-2 text-2xl font-semibold text-stone-950">Published application forms</h2>
         </div>
-        {project100Url ? <article className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
-          <p className="text-xs font-semibold uppercase tracking-wide text-orange-800">Programme application</p>
-          <h3 className="mt-3 text-xl font-semibold text-stone-950">Project100 application</h3>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600">Apply to the Project100 programme through Top100 Africa Future Leaders.</p>
-          <Link href="/project100" className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-stone-950 px-4 text-sm font-medium text-white hover:bg-stone-800">Open application</Link>
-        </article> : <p className="rounded-2xl border border-dashed border-stone-300 p-6 text-sm leading-6 text-stone-600">There are no application forms open right now. Published forms will appear here.</p>}
+        {cards.length ? <div className="grid gap-4 md:grid-cols-2">{cards.map(({ survey, href }) => applicationCard(survey, href))}</div>
+          : <p className="rounded-2xl border border-dashed border-stone-300 p-6 text-sm leading-6 text-stone-600">There are no application forms open right now. Published forms will appear here.</p>}
       </section>
 
       {talentDiscoveryEnabled() && <section aria-labelledby="opportunities-heading" className="space-y-4">
@@ -80,9 +175,15 @@ export default async function FormsPortalPage({ params }: FormsPageProps) {
     </main>
   }
 
-  if (slug.length !== 1 || slug[0] !== 'project100') notFound()
+  if (slug.length !== 1) notFound()
 
-  const embedUrl = project100EmbedUrl()
+  const survey = surveys.find((item) => surveySlug(item.name) === slug[0])
+  const legacyProject100Url = slug[0] === 'project100' ? project100EmbedUrl() : null
+  if (!survey && !legacyProject100Url) notFound()
+
+  const formName = survey?.name || 'Project100 application'
+  const embedUrl = survey ? surveyEmbedUrl(survey.id) : legacyProject100Url
+  if (!embedUrl) notFound()
 
   return (
     <div className="mx-auto min-h-[70vh] max-w-5xl px-4 py-8 sm:px-8 sm:py-12">
@@ -91,34 +192,19 @@ export default async function FormsPortalPage({ params }: FormsPageProps) {
           All opportunities
         </Link>
         <p className="mt-6 text-xs font-semibold uppercase tracking-[.16em] text-orange-800">Top100 Africa Future Leaders</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-stone-950 sm:text-4xl">Project100 application</h1>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-stone-950 sm:text-4xl">{formName}</h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-stone-600">
-          Complete the application below. Your responses are submitted to the configured Project100 form provider.
+          Complete the application below. Your responses are submitted securely to the programme team.
         </p>
       </div>
 
-      {embedUrl ? (
-        <iframe
-          title="Project100 application form"
-          src={embedUrl}
-          className="min-h-[780px] w-full rounded-2xl border border-stone-200 bg-white sm:min-h-[900px]"
-          referrerPolicy="strict-origin-when-cross-origin"
-          loading="lazy"
-        />
-      ) : (
-        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:p-7" aria-labelledby="form-unavailable-title">
-          <h2 id="form-unavailable-title" className="text-lg font-semibold text-stone-950">The application form is being prepared</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-700">
-            The Project100 application form is not available here yet. You can read about the programme while it is being set up.
-          </p>
-          <a
-            href={PROJECT100_INFO_URL}
-            className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-stone-950 px-4 text-sm font-medium text-white hover:bg-stone-800"
-          >
-            Read about Project100
-          </a>
-        </section>
-      )}
+      <iframe
+        title={formName}
+        src={embedUrl}
+        className="min-h-[780px] w-full rounded-2xl border border-stone-200 bg-white sm:min-h-[900px]"
+        referrerPolicy="strict-origin-when-cross-origin"
+        loading="lazy"
+      />
     </div>
   )
 }
