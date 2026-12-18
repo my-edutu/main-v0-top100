@@ -35,7 +35,8 @@ export function isProject100Token(value: unknown): value is string {
 export function project100ReturnPath(value: unknown) {
   if (typeof value !== "string" || value.length > 512) return project100Path;
   const [path, query] = value.split("?");
-  if (!isProject100DashboardPath(path) || !/^\/[a-zA-Z0-9/-]+$/.test(path) || path.includes("//")) return project100Path;
+  const isOperationsManagerApplication = path === "/project100/operations-manager";
+  if ((!isProject100DashboardPath(path) && !isOperationsManagerApplication) || !/^\/[a-zA-Z0-9/-]+$/.test(path) || path.includes("//")) return project100Path;
   const kept = new URLSearchParams();
   if (path === project100Path) {
     const params = new URLSearchParams(query);

@@ -37,6 +37,7 @@ import {
 const project100Root = '/admin/project100-scholarship'
 export const project100Sections = [
   { label: 'Communities', href: project100Root + '/communities' },
+  { label: 'Operations managers', href: project100Root + '/operations-managers' },
   { label: 'Participants', href: project100Root + '/participants' },
   { label: 'Candidate referrals', href: project100Root + '/candidates' },
   { label: 'Invitations', href: project100Root + '/invitations' },
