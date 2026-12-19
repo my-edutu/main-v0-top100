@@ -77,7 +77,7 @@ export async function GET(request: NextRequest) {
   if ("error" in auth) return auth.error;
   const db = createAdminClient();
   const { data: applications, error } = await db.from("project100_operations_manager_applications")
-    .select("id,member_id,group_id,experience,coordination_plan,availability,status,whatsapp_invite_url,approval_email_sent_at,approval_email_error,approval_email_attempts,created_at,decided_at")
+    .select("id,member_id,group_id,experience,coordination_plan,eligibility_plan,impact_post,availability,commitments,status,whatsapp_invite_url,approval_email_sent_at,approval_email_error,approval_email_attempts,created_at,decided_at")
     .order("created_at", { ascending: false }).limit(500);
   if (error) return json({ message: "Could not load manager applications." }, 503);
   const memberIds = [...new Set((applications ?? []).map((row) => row.member_id))];
@@ -102,6 +102,8 @@ export async function GET(request: NextRequest) {
       country: group?.country || "", state: group?.state || null, groupActive: group?.active === true,
       currentManager: group?.operations_manager_member_id ?? null,
       experience: row.experience, coordinationPlan: row.coordination_plan,
+      eligibilityPlan: row.eligibility_plan ?? "", impactPost: row.impact_post ?? "",
+      commitments: row.commitments ?? {},
       availability: row.availability, status: row.status,
       whatsappInviteUrl: row.whatsapp_invite_url,
       emailSentAt: row.approval_email_sent_at, emailError: row.approval_email_error,

@@ -6,7 +6,9 @@ import { Check, Copy, LoaderCircle, RefreshCw, X } from "lucide-react";
 type Application = {
   id: string; memberId: string; name: string; email: string; membershipStatus: string;
   groupId: string; groupName: string; country: string; state: string | null; groupActive: boolean;
-  currentManager: string | null; experience: string; coordinationPlan: string; availability: string;
+  currentManager: string | null; experience: string; coordinationPlan: string;
+  eligibilityPlan: string; impactPost: string; availability: string;
+  commitments: Record<string, boolean>;
   status: "pending" | "approved" | "rejected" | "replaced"; whatsappInviteUrl: string | null;
   emailSentAt: string | null; emailError: string | null; emailAttempts: number; createdAt: string; decidedAt: string | null;
 };
@@ -105,7 +107,18 @@ export function OperationsManagerQueue() {
     {!loading && pending.length === 0 && <p className="rounded-xl border border-dashed p-6 text-sm text-zinc-600">There are no applications waiting for review.</p>}
     <div className="space-y-4">{pending.map(application => <article key={application.id} className="admin-panel min-w-0 space-y-4 rounded-xl border p-4 sm:p-5">
       <header className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start"><div className="min-w-0"><h3 className="break-words text-lg font-medium">{application.name}</h3><p className="break-all text-sm text-zinc-600">{application.email || "No email on account"}</p></div><div className="text-sm sm:text-right"><p className="font-medium">{application.groupName}</p><p className="text-zinc-600">{application.state ? `${application.state}, ` : ""}{application.country}</p></div></header>
-      <dl className="grid gap-3 border-t pt-4 text-sm"><div><dt className="font-medium">Experience and skills</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-zinc-700">{application.experience}</dd></div><div><dt className="font-medium">Community coordination plan</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-zinc-700">{application.coordinationPlan}</dd></div><div><dt className="font-medium">Weekly availability and time zone</dt><dd className="mt-1 text-zinc-700">{application.availability}</dd></div></dl>
+      <dl className="grid gap-4 border-t pt-4 text-sm">
+        <div><dt className="font-medium">Relevant experience and result</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-zinc-700">{application.experience}</dd></div>
+        <div><dt className="font-medium">First 90 days: activities and fundraising plan</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-zinc-700">{application.coordinationPlan}</dd></div>
+        <div><dt className="font-medium">Finding and checking eligible people fairly</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-zinc-700">{application.eligibilityPlan || "Not answered on this older application."}</dd></div>
+        <div><dt className="font-medium">Sample impact post</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-zinc-700">{application.impactPost || "Not answered on this older application."}</dd></div>
+        <div><dt className="font-medium">Weekly time and time zone · monthly progress plan</dt><dd className="mt-1 text-zinc-700">{application.availability}</dd></div>
+      </dl>
+      <section className="space-y-2" aria-label="Applicant commitments"><h4 className="text-sm font-medium">Agreed responsibilities</h4><ul className="grid gap-2 text-sm text-zinc-700 sm:grid-cols-2">{[
+        ["fundraise", "Approved fundraising"], ["fair_selection", "Fair eligibility checks"], ["organise", "Organise activities"],
+        ["regular_updates", "Regular truthful updates"], ["tag_top100", "Tag Top100 on impact posts"],
+        ["photo_story_permission", "Get permission for photos and stories"], ["monthly_report", "Monthly progress update"],
+      ].map(([key, label]) => <li key={key} className="flex items-center gap-2"><span aria-hidden="true" className={application.commitments?.[key] ? "text-emerald-700" : "text-stone-400"}>{application.commitments?.[key] ? "✓" : "—"}</span>{label}</li>)}</ul></section>
       {!application.groupActive && <p role="alert" className="text-sm text-rose-800">This community is inactive. The applicant cannot be appointed until it is active again.</p>}
       {application.currentManager && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">A manager is already appointed for this community. Approving this application will replace that appointment.</p>}
       <label className="grid gap-1.5 text-sm font-medium">Leaders’ WhatsApp group invite link
