@@ -14,6 +14,15 @@ type FormbricksSurvey = {
   type: 'link'
 }
 
+// Keep the current Project100 Manager application listed and routable even
+// when the read-only Formbricks Management API key is not configured.
+const PROJECT100_MANAGER_SURVEY: FormbricksSurvey = {
+  id: 'cmxsyznb4000gno014e5n7hii',
+  name: 'Project100Manager',
+  status: 'inProgress',
+  type: 'link',
+}
+
 type FormsPageProps = {
   params: Promise<{ slug?: string[] }>
 }
@@ -102,6 +111,14 @@ async function publishedSurveys(): Promise<FormbricksSurvey[]> {
   }
 }
 
+async function availableSurveys(): Promise<FormbricksSurvey[]> {
+  const surveys = await publishedSurveys()
+  if (surveys.some((survey) => survey.id === PROJECT100_MANAGER_SURVEY.id || surveySlug(survey.name) === 'project100manager')) {
+    return surveys
+  }
+  return [...surveys, PROJECT100_MANAGER_SURVEY]
+}
+
 function applicationCard(survey: FormbricksSurvey, href: string) {
   return <article key={survey.id} className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
     <p className="text-xs font-semibold uppercase tracking-wide text-orange-800">Programme application</p>
@@ -122,7 +139,7 @@ export async function generateMetadata({ params }: FormsPageProps): Promise<Meta
   }
 
   if (slug.length === 1) {
-    const surveys = await publishedSurveys()
+    const surveys = await availableSurveys()
     const survey = surveys.find((item) => surveySlug(item.name) === slug[0])
     if (survey || (slug[0] === 'project100' && project100EmbedUrl())) {
       const title = survey?.name || 'Project100 Application'
@@ -140,7 +157,7 @@ export async function generateMetadata({ params }: FormsPageProps): Promise<Meta
 
 export default async function FormsPortalPage({ params }: FormsPageProps) {
   const { slug = [] } = await params
-  const surveys = await publishedSurveys()
+  const surveys = await availableSurveys()
 
   if (slug.length === 0) {
     const legacyProject100Url = project100EmbedUrl()
