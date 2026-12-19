@@ -213,6 +213,12 @@ html.light .site-header .text-zinc-200 {
   color: #ffffff !important;
 }
 
+/* Keep the photographic forms heroes genuinely dark in the light theme. */
+html.light .bg-\[\#0d302e\],
+html.light .bg-\[\#0d302e\] .text-white {
+  color: #ffffff !important;
+}
+
 /* The homepage impact series is intentionally dark even in light theme. */
 html.light .impact-series-dark,
 html.light .impact-series-dark .text-white,
