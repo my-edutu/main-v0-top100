@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Image from '@/components/safe-image'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { TalentOpportunities } from '@/components/talent/opportunities'
 import { talentDiscoveryEnabled } from '@/lib/talent/features'
 
@@ -133,7 +133,7 @@ function applicationCard(survey: FormbricksSurvey, href: string) {
       <p className="text-xs font-semibold uppercase tracking-[.14em] text-orange-800">Programme application</p>
       <h3 className="mt-2 text-2xl font-semibold leading-tight tracking-tight text-stone-950 sm:text-3xl">{survey.name}</h3>
       <p className="mt-3 max-w-xl text-sm leading-6 text-stone-700">Applications are open. Submit your details through the secure application form.</p>
-      <Link href={href} className="mt-6 inline-flex min-h-12 items-center justify-center rounded-md bg-orange-500 px-5 text-sm font-semibold text-stone-950 transition-colors hover:bg-orange-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-800">Open application</Link>
+      <a href={href} className="mt-6 inline-flex min-h-12 items-center justify-center rounded-md bg-orange-500 px-5 text-sm font-semibold text-stone-950 transition-colors hover:bg-orange-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-800">Open application</a>
     </div>
     <div className="relative min-h-56 md:min-h-[19rem]">
       <Image src={surveyImage(survey)} alt="" fill sizes="(max-width: 768px) 100vw, 45vw" className="object-cover" />
@@ -174,11 +174,14 @@ export default async function FormsPortalPage({ params }: FormsPageProps) {
 
   if (slug.length === 0) {
     const legacyProject100Url = project100EmbedUrl()
-    const cards = surveys.map((survey) => ({ survey, href: `/${surveySlug(survey.name)}` }))
-    if (legacyProject100Url && !cards.some(({ href }) => href === '/project100')) {
+    const cards = surveys.map((survey) => ({
+      survey,
+      href: surveyEmbedUrl(survey.id) || `/${surveySlug(survey.name)}`,
+    }))
+    if (legacyProject100Url && !surveys.some((survey) => surveySlug(survey.name) === 'project100')) {
       cards.push({
         survey: { id: 'project100-configured', name: 'Project100 application', status: 'inProgress', type: 'link' },
-        href: '/project100',
+        href: legacyProject100Url,
       })
     }
 
@@ -223,30 +226,7 @@ export default async function FormsPortalPage({ params }: FormsPageProps) {
   const legacyProject100Url = slug[0] === 'project100' ? project100EmbedUrl() : null
   if (!survey && !legacyProject100Url) notFound()
 
-  const formName = survey?.name || 'Project100 application'
-  const embedUrl = survey ? surveyEmbedUrl(survey.id) : legacyProject100Url
-  if (!embedUrl) notFound()
-
-  return (
-    <div className="mx-auto min-h-[70vh] max-w-5xl px-4 py-8 sm:px-8 sm:py-12">
-      <div className="mb-6 sm:mb-8">
-        <Link href="/" className="text-sm font-medium text-orange-800 underline-offset-4 hover:underline">
-          All opportunities
-        </Link>
-        <p className="mt-6 text-xs font-semibold uppercase tracking-[.16em] text-orange-800">Top100 Africa Future Leaders</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-stone-950 sm:text-4xl">{formName}</h1>
-        <p className="mt-3 max-w-2xl text-base leading-7 text-stone-600">
-          Complete the application below. Your responses are submitted securely to the programme team.
-        </p>
-      </div>
-
-      <iframe
-        title={formName}
-        src={embedUrl}
-        className="min-h-[780px] w-full rounded-2xl border border-stone-200 bg-white sm:min-h-[900px]"
-        referrerPolicy="strict-origin-when-cross-origin"
-        loading="lazy"
-      />
-    </div>
-  )
+  const formUrl = survey ? surveyEmbedUrl(survey.id) : legacyProject100Url
+  if (!formUrl) notFound()
+  redirect(formUrl)
 }
